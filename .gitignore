@@ -1,14 +1,48 @@
+# Environment
 .env
 .venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# IDE
 .DS_Store
 .idea/
 .vscode/
+*.swp
+*.swo
+
+# Testing/Linting
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets - NEVER commit these
+youtube_token.json
+client_secrets.json
+*.pem
+*.key
+
+# Output files (generated at runtime)
+output/
+temp/
+logs/
+
+# Voice cache (can be large)
+voices/*.wav
+
+# Large model files
+*.onnx
+*.bin
+*.safetensors
+
+# OS files
+Thumbs.db
+*.bak
+
+# Misc
+=6.0
