@@ -1,0 +1,64 @@
+services:
+  clawupload:
+    build: .
+    container_name: clawupload_shorts_farmer
+    volumes:
+      - ./output:/app/output
+      - ./assets/music:/app/assets/music
+      - ./temp:/app/temp
+      - ./logs:/app/logs
+      - ./voices:/app/voices:ro
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - YOUTUBE_ACCESS_TOKEN=${YOUTUBE_ACCESS_TOKEN:-}
+      - YOUTUBE_ACCESS_TOKEN_JSON=${YOUTUBE_ACCESS_TOKEN_JSON:-}
+      - YOUTUBE_TOKEN_FILE=${YOUTUBE_TOKEN_FILE:-}
+      - CLAWUPLOAD_PIPELINE=${CLAWUPLOAD_PIPELINE:-shorts}
+      - CLAWUPLOAD_TOPIC=${CLAWUPLOAD_TOPIC:-}
+      - CLAWUPLOAD_DOMAIN=${CLAWUPLOAD_DOMAIN:-}
+      - CLAWUPLOAD_NICHE=${CLAWUPLOAD_NICHE:-philosophy}
+      - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    restart: no
+    networks:
+      - clawupload_net
+    depends_on:
+      xtts-service:
+        condition: service_healthy
+        required: false
+
+  # XTTS service (optional - can also use docker-compose.tts.yml separately)
+  xtts-service:
+    image: ghcr.io/coqui-ai/xtts-streaming-server:latest
+    container_name: clawupload_xtts
+    profiles:
+      - tts  # Only starts with: docker compose --profile tts up
+    volumes:
+      - xtts_models:/root/.local/share/tts
+      - ./voices:/app/voices:ro
+    environment:
+      - COQUI_TOS_AGREED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - clawupload_net
+
+volumes:
+  xtts_models:
+    driver: local
+
+networks:
+  clawupload_net:
+    driver: bridge

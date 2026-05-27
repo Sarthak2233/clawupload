@@ -1,0 +1,168 @@
+# Playlist routing profiles
+# Each playlist defines routing, metadata, and style for a content type + domain/niche combination.
+# YouTube category IDs: https://developers.google.com/youtube/v3/docs/videoCategories/list
+#   22 = People & Blogs, 24 = Entertainment, 25 = News & Politics, 27 = Education, 28 = Science & Technology
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SHORTS PLAYLISTS (RSS-driven, domain-routed)
+# ─────────────────────────────────────────────────────────────────────────────
+
+shorts_playlists:
+  - name: Tech Shorts
+    type: shorts
+    domain: techy
+    youtube_playlist: Tech Shorts
+    category_id: "28"  # Science & Technology
+    tags: ["Shorts", "Tech", "Technology", "AI", "Innovation", "Viral"]
+    style: viral_fast
+    pipeline: shorts_rss
+    title_template: "{topic} #Shorts #Tech"
+    description_template: "{script}\n\n#Shorts #Tech #Technology #Viral #AI"
+
+  - name: Space Shorts
+    type: shorts
+    domain: space
+    youtube_playlist: Space Shorts
+    category_id: "28"  # Science & Technology
+    tags: ["Shorts", "Space", "NASA", "Universe", "Astronomy", "Viral"]
+    style: cinematic
+    pipeline: shorts_rss
+    title_template: "{topic} #Shorts #Space"
+    description_template: "{script}\n\n#Shorts #Space #NASA #Universe #Astronomy"
+
+  - name: Health Shorts
+    type: shorts
+    domain: health
+    youtube_playlist: Health Shorts
+    category_id: "22"  # People & Blogs
+    tags: ["Shorts", "Health", "Wellness", "Medical", "Fitness", "Viral"]
+    style: viral_fast
+    pipeline: shorts_rss
+    title_template: "{topic} #Shorts #Health"
+    description_template: "{script}\n\n#Shorts #Health #Wellness #Fitness #Viral"
+
+  - name: Finance Shorts
+    type: shorts
+    domain: finance
+    youtube_playlist: Finance Shorts
+    category_id: "22"  # People & Blogs
+    tags: ["Shorts", "Finance", "Money", "Investing", "Stocks", "Viral"]
+    style: viral_fast
+    pipeline: shorts_rss
+    title_template: "{topic} #Shorts #Finance"
+    description_template: "{script}\n\n#Shorts #Finance #Money #Investing #Viral"
+
+  - name: General Shorts
+    type: shorts
+    domain: general
+    youtube_playlist: General Shorts
+    category_id: "25"  # News & Politics
+    tags: ["Shorts", "News", "Trending", "Viral", "Breaking"]
+    style: viral_fast
+    pipeline: shorts_rss
+    title_template: "{topic} #Shorts #Viral"
+    description_template: "{script}\n\n#Shorts #News #Trending #Viral"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# LONG-FORM PLAYLISTS (topic_generator driven, niche-routed)
+# ─────────────────────────────────────────────────────────────────────────────
+
+long_playlists:
+  - name: Mind Bending Ideas
+    type: long
+    niche: philosophy
+    youtube_playlist: Mind Bending Ideas
+    category_id: "27"  # Education
+    tags: ["Philosophy", "Mind", "Consciousness", "Deep Thoughts", "Documentary"]
+    style: documentary
+    pipeline: long_idea
+    title_template: "{topic} | Mind Bending Ideas"
+    description_template: "{script_excerpt}\n\n#Philosophy #Consciousness #MindBending #Documentary"
+    topic_domains:
+      - philosophy
+      - consciousness
+      - existential questions
+      - reality and perception
+    topic_selection_strategy: first  # first | random | ranked
+    default_topic_count: 5
+    default_duration_minutes: 5
+
+  - name: Simulation Theory
+    type: long
+    niche: simulation
+    youtube_playlist: Simulation Theory
+    category_id: "27"  # Education
+    tags: ["Simulation", "Reality", "Matrix", "Universe", "Science", "Documentary"]
+    style: documentary
+    pipeline: long_idea
+    title_template: "{topic} | Simulation Theory"
+    description_template: "{script_excerpt}\n\n#Simulation #Reality #Matrix #Documentary"
+    topic_domains:
+      - simulation hypothesis
+      - virtual reality
+      - nature of reality
+      - digital universe
+    topic_selection_strategy: first
+    default_topic_count: 5
+    default_duration_minutes: 5
+
+  - name: Mysteries of Science
+    type: long
+    niche: science_mysteries
+    youtube_playlist: Mysteries of Science
+    category_id: "28"  # Science & Technology
+    tags: ["Science", "Mysteries", "Unexplained", "Universe", "Documentary"]
+    style: documentary
+    pipeline: long_idea
+    title_template: "{topic} | Mysteries of Science"
+    description_template: "{script_excerpt}\n\n#Science #Mysteries #Unexplained #Documentary"
+    topic_domains:
+      - unsolved science
+      - quantum mysteries
+      - cosmic anomalies
+      - unexplained phenomena
+    topic_selection_strategy: random
+    default_topic_count: 5
+    default_duration_minutes: 5
+
+  - name: Ancient Wisdom
+    type: long
+    niche: ancient_wisdom
+    youtube_playlist: Ancient Wisdom
+    category_id: "27"  # Education
+    tags: ["Ancient", "History", "Wisdom", "Philosophy", "Civilization", "Documentary"]
+    style: documentary
+    pipeline: long_idea
+    title_template: "{topic} | Ancient Wisdom"
+    description_template: "{script_excerpt}\n\n#Ancient #History #Wisdom #Documentary"
+    topic_domains:
+      - ancient philosophy
+      - lost civilizations
+      - ancient knowledge
+      - historical mysteries
+    topic_selection_strategy: first
+    default_topic_count: 5
+    default_duration_minutes: 5
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DEFAULT PROFILES (fallbacks)
+# ─────────────────────────────────────────────────────────────────────────────
+
+defaults:
+  shorts:
+    category_id: "24"  # Entertainment
+    tags: ["Shorts", "Viral", "Trending"]
+    style: viral_fast
+    title_template: "{topic} #Shorts #Viral"
+    description_template: "{script}\n\n#Shorts #Viral #Trending #AI"
+
+  long:
+    category_id: "27"  # Education
+    tags: ["Documentary", "Mind Bending", "Philosophy"]
+    style: documentary
+    title_template: "{topic} | Documentary"
+    description_template: "{script_excerpt}\n\n#Documentary #AI"
+    niche: philosophy
+    topic_selection_strategy: first
+    default_topic_count: 5
+    default_duration_minutes: 5

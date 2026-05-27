@@ -1,0 +1,47 @@
+2026-03-22 12:34:10 [INFO] __main__: Loaded 5 playlist definitions.
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: ==================================================
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: ClawUpload — Auto YouTube Shorts Pipeline
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: ==================================================
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: Storage: articles=/run/media/sbasnet/New Volume1/Codes/clawupload/output/articles_active.csv  topics=/run/media/sbasnet/New Volume1/Codes/clawupload/output/topics_processed.csv
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: Selecting article from queue …
+2026-03-22 12:34:10 [INFO] pipelines.shorts_pipeline: Active queue exhausted — fetching fresh trending articles.
+2026-03-22 12:34:10 [INFO] services.content.rss_service: Fetching feed: BBC News (https://feeds.bbci.co.uk/news/rss.xml)
+2026-03-22 12:34:11 [INFO] services.content.rss_service: Fetching feed: Reuters World (https://feeds.reuters.com/reuters/worldNews)
+2026-03-22 12:34:11 [WARNING] services.content.rss_service: No entries found for feed: Reuters World
+2026-03-22 12:34:11 [INFO] services.content.rss_service: Fetching feed: Reuters Technology (https://feeds.reuters.com/reuters/technologyNews)
+2026-03-22 12:34:11 [WARNING] services.content.rss_service: No entries found for feed: Reuters Technology
+2026-03-22 12:34:11 [INFO] services.content.rss_service: Fetching feed: TechCrunch (https://techcrunch.com/feed/)
+2026-03-22 12:34:11 [INFO] services.content.rss_service: Fetching feed: Ars Technica (https://feeds.arstechnica.com/arstechnica/index)
+2026-03-22 12:34:12 [INFO] services.content.rss_service: Fetching feed: NASA (https://www.nasa.gov/rss/dyn/breaking_news.rss)
+2026-03-22 12:34:13 [INFO] services.content.rss_service: Fetching feed: WHO (https://www.who.int/feeds/entity/csr/don/en/rss.xml)
+2026-03-22 12:34:13 [WARNING] services.content.rss_service: No entries found for feed: WHO
+2026-03-22 12:34:13 [INFO] services.content.rss_service: Fetching feed: Yahoo Finance (https://finance.yahoo.com/news/rssindex)
+2026-03-22 12:34:14 [INFO] services.content.rss_service: Queue refresh complete: fetched=40, processed_topics=0
+2026-03-22 12:34:14 [INFO] pipelines.shorts_pipeline: Selected: 'Why Lemonade Stock Soared by 16% This Week' | source=Yahoo Finance | domain=finance
+2026-03-22 12:34:14 [INFO] pipelines.shorts_pipeline: Generating script …
+2026-03-22 12:34:43 [INFO] pipelines.shorts_pipeline: Script: Ever wondered why Lemonade’s shares jumped 16% in just seven days? According to a fresh report from  …
+2026-03-22 12:34:43 [INFO] pipelines.shorts_pipeline: Generating scene images …
+2026-03-22 12:34:44 [WARNING] services.media.image_generator: All image generation attempts failed; using fallback placeholders.
+2026-03-22 12:34:44 [INFO] pipelines.shorts_pipeline: Images ready in /run/media/sbasnet/New Volume1/Codes/clawupload/temp/images
+2026-03-22 12:34:44 [INFO] pipelines.shorts_pipeline: Assembling video …
+2026-03-22 12:34:49 [INFO] services.media.audio_generator: Voiceover saved to /run/media/sbasnet/New Volume1/Codes/clawupload/temp/audio/voiceover.mp3
+2026-03-22 12:34:50 [INFO] services.media.audio_generator: Determined script mood: finance
+2026-03-22 12:34:50 [INFO] services.media.audio_generator: Using background music: /run/media/sbasnet/New Volume1/Codes/clawupload/assets/music/finance/Aylex - Option (freetouse.com).mp3
+2026-03-22 12:34:53 [INFO] services.media.audio_generator: Final audio exported to /run/media/sbasnet/New Volume1/Codes/clawupload/temp/audio/final_audio.mp3 (38.0s)
+2026-03-22 12:35:03 [INFO] services.video.assembler: Rendering video to /run/media/sbasnet/New Volume1/Codes/clawupload/output/shorts/short.mp4 …
+2026-03-22 12:42:08 [INFO] services.video.assembler: Video created: /run/media/sbasnet/New Volume1/Codes/clawupload/output/shorts/short.mp4
+2026-03-22 12:42:08 [INFO] pipelines.shorts_pipeline: Video created: /run/media/sbasnet/New Volume1/Codes/clawupload/output/shorts/short.mp4
+2026-03-22 12:42:08 [INFO] pipelines.shorts_pipeline: Uploading to YouTube …
+2026-03-22 12:42:08 [INFO] pipelines.shorts_pipeline: Title: Why Lemonade Stock Soared by 16% This Week #Shorts #Viral
+2026-03-22 12:42:08 [ERROR] services.youtube.auth: Failed to load credentials from YOUTUBE_ACCESS_TOKEN: Expecting value: line 1 column 1 (char 0)
+2026-03-22 12:42:08 [WARNING] utils.retry: upload_to_youtube attempt 1/3 failed: Expecting value: line 1 column 1 (char 0) — retrying in 10.0s
+2026-03-22 12:42:18 [ERROR] services.youtube.auth: Failed to load credentials from YOUTUBE_ACCESS_TOKEN: Expecting value: line 1 column 1 (char 0)
+2026-03-22 12:42:18 [WARNING] utils.retry: upload_to_youtube attempt 2/3 failed: Expecting value: line 1 column 1 (char 0) — retrying in 20.0s
+2026-03-22 12:42:38 [ERROR] services.youtube.auth: Failed to load credentials from YOUTUBE_ACCESS_TOKEN: Expecting value: line 1 column 1 (char 0)
+2026-03-22 12:42:38 [ERROR] utils.retry: upload_to_youtube failed after 3 attempts: Expecting value: line 1 column 1 (char 0)
+2026-03-22 12:42:38 [ERROR] pipelines.shorts_pipeline: YouTube upload failed: Expecting value: line 1 column 1 (char 0)
+2026-03-22 12:42:38 [WARNING] pipelines.shorts_pipeline: Upload failed — video saved locally at /run/media/sbasnet/New Volume1/Codes/clawupload/output/shorts/short.mp4
+2026-03-22 12:42:38 [INFO] pipelines.base_pipeline: Cleaned up temp dir: /run/media/sbasnet/New Volume1/Codes/clawupload/temp/images
+2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: ==================================================
+2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: Pipeline complete.
+2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: ==================================================

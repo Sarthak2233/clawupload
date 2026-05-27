@@ -1,0 +1,35 @@
+viral_fast:
+  font: DejaVu-Sans-Bold
+  font_size: 60
+  font_color: white
+  stroke_color: black
+  stroke_width: 2
+  text_position: center
+  overlay_opacity: 0.0
+  zoom_ratio: 0.04
+  music_volume_db: -10
+  transition: cut
+
+cinematic:
+  font: DejaVu-Sans
+  font_size: 52
+  font_color: white
+  stroke_color: black
+  stroke_width: 1
+  text_position: bottom
+  overlay_opacity: 0.25
+  zoom_ratio: 0.02
+  music_volume_db: -8
+  transition: fade
+
+documentary:
+  font: DejaVu-Sans
+  font_size: 48
+  font_color: white
+  stroke_color: black
+  stroke_width: 1
+  text_position: bottom
+  overlay_opacity: 0.30
+  zoom_ratio: 0.01
+  music_volume_db: -10
+  transition: dissolve

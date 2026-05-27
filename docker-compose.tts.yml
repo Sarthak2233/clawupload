@@ -1,0 +1,78 @@
+# XTTS Voice Synthesis Service
+# Separate deployment stack for TTS/voice cloning to isolate GPU dependencies
+#
+# USAGE:
+#   docker compose -f docker-compose.tts.yml up -d
+#
+# GPU REQUIREMENTS:
+#   - NVIDIA GPU with CUDA support
+#   - nvidia-docker2 installed
+#   - Minimum 8GB VRAM (12GB+ recommended for optimal performance)
+#
+# CPU FALLBACK:
+#   Comment out the deploy section to run on CPU (slower but functional)
+
+services:
+  xtts-service:
+    image: ghcr.io/coqui-ai/xtts-streaming-server:latest
+    container_name: clawupload_xtts
+    ports:
+      - "8020:80"
+    volumes:
+      # Model cache to avoid re-downloading
+      - xtts_models:/root/.local/share/tts
+      # Speaker reference WAVs
+      - ./voices:/app/voices:ro
+    environment:
+      - COQUI_TOS_AGREED=1
+      - XTTS_BASE_PATH=/root/.local/share/tts
+    # GPU deployment - comment out for CPU-only
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - clawupload_net
+
+  # Alternative: Kokoro TTS for lightweight/fast synthesis
+  # Uncomment to use instead of or alongside XTTS
+  #
+  # kokoro-service:
+  #   image: ghcr.io/hexgrad/kokoro:latest
+  #   container_name: clawupload_kokoro
+  #   ports:
+  #     - "8021:8080"
+  #   volumes:
+  #     - kokoro_models:/app/models
+  #   environment:
+  #     - MODEL_NAME=kokoro-v0_9
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: 1
+  #             capabilities: [gpu]
+  #   restart: unless-stopped
+  #   networks:
+  #     - clawupload_net
+
+volumes:
+  xtts_models:
+    driver: local
+  # kokoro_models:
+  #   driver: local
+
+networks:
+  clawupload_net:
+    driver: bridge
