@@ -31,7 +31,7 @@ client_secrets.json
 output/
 temp/
 logs/
-assets/
+
 # Voice cache (can be large)
 voices/*.wav
 
