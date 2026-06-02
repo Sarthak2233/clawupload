@@ -79,10 +79,56 @@ def generate_script(topic: str, article_context: dict | None = None) -> str | No
     """Generate a 30-45 second YouTube Shorts script via OpenRouter."""
     context = _build_context(topic, article_context)
     try:
-        return _call_script_api(topic, context)
+        raw_script = _call_script_api(topic, context)
+        if not raw_script:
+            return None
+            
+        # Clean LLM fluff (removes instructions or conversational filler)
+        cleaned = _clean_llm_script(raw_script)
+        
+        # Safety cap: If it's still way too long for a Short (e.g. > 2000 chars), truncate
+        if len(cleaned) > 1500:
+            logger.warning("Script too long (%d chars), truncating for safety.", len(cleaned))
+            cleaned = cleaned[:1500] + "..."
+            
+        return cleaned
     except Exception as exc:
         logger.error("Script generation failed for topic '%s': %s", topic, exc)
         return None
+
+
+def _clean_llm_script(text: str) -> str:
+    """Remove instructions, prefixes, and formatting often added by LLMs."""
+    # Remove common prefixes
+    prefixes = [
+        "Here is a viral YouTube Shorts script",
+        "Here is the script",
+        "Script:",
+        "Spoken words only:",
+        "YouTube Shorts Script:",
+    ]
+    
+    lines = text.split("\n")
+    processed_lines = []
+    
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+            
+        # Skip lines that look like instructions or metadata
+        if any(line.lower().startswith(p.lower()) for p in ["requirements:", "hook:", "duration:", "sentences:", "format:"]):
+            continue
+        if any(line.lower().endswith(p.lower()) for p in ["seconds", "short sentences", "nothing else"]):
+            if "script" in line.lower() or "produce" in line.lower():
+                continue
+                
+        # Remove markdown bolding/italics
+        line = line.replace("**", "").replace("__", "").replace("*", "")
+        
+        processed_lines.append(line)
+        
+    return " ".join(processed_lines)
 
 
 @retry(max_attempts=3, delay=5.0)

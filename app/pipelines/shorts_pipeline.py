@@ -25,6 +25,7 @@ from services.storage.metadata_store import (
     select_random_unuploaded,
     select_unuploaded_by_domain,
 )
+from services.audio.voice_generator import get_voice_config_from_pipeline
 from services.video.assembler import create_video
 from services.youtube.playlist_manager import organize_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
@@ -154,6 +155,8 @@ class ShortsPipeline(BasePipeline):
         style_cfg = get_styles_config().get(style_name, {})
         music_volume_db = self.config.get("music_volume_db", -10)
         tts_language = self.config.get("tts_language", "en")
+        voice_config = get_voice_config_from_pipeline(self.config)
+
         video_path = create_video(
             script,
             image_dir,
@@ -161,6 +164,7 @@ class ShortsPipeline(BasePipeline):
             style_cfg=style_cfg,
             music_volume_db=music_volume_db,
             tts_language=tts_language,
+            voice_config=voice_config,
         )
         logger.info("Video created: %s", video_path)
 

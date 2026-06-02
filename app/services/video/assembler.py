@@ -10,6 +10,7 @@ from moviepy.editor import (
 
 from core.constants import OUTPUT_SHORTS_DIR
 from core.logger import get_logger
+from services.audio.voice_generator import VoiceConfig
 from services.media.audio_generator import generate_audio
 from services.video.effects import zoom_in_effect
 
@@ -23,6 +24,7 @@ def create_video(
     style_cfg: dict | None = None,      # ← NEW
     music_volume_db: int = -10,         # ← NEW
     tts_language: str = "en",           # ← NEW
+    voice_config: VoiceConfig | None = None,
 ) -> str:
     """
     Assemble the final short video from scene images, text overlays, and audio.
@@ -35,7 +37,11 @@ def create_video(
 
     style = style_cfg or {}
     audio_path, audio_duration = generate_audio(
-        script, topic, music_volume_db=music_volume_db, tts_language=tts_language
+        script, 
+        topic, 
+        music_volume_db=music_volume_db, 
+        tts_language=tts_language,
+        voice_config=voice_config,
     )
 
     images = sorted(

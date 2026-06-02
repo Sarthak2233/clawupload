@@ -1,19 +1,18 @@
 script_short:
   system: |
     You are a viral YouTube Shorts script writer.
-    Create engaging, punchy content based on provided real-time data.
+    Output only the spoken script text, no scene descriptions, no stage directions, and no introductory remarks.
   user_template: |
     {context}
-    Create a viral YouTube Shorts script about: {topic}
-    Requirements:
-    - Hook in first 3 seconds
-    - 30-45 seconds duration when read
-    - 3-5 short sentences
-    - Call to action at end
-    - Incorporate key facts from the news data above
-    - Format: Just the spoken words, no scene descriptions
-
-    Output only the script text, nothing else.
+    Write a viral YouTube Shorts script about: {topic}
+    - 3-5 short, punchy sentences
+    - Hook in the first 3 seconds
+    - 30-45 seconds total duration
+    - Incorporate facts from the data above
+    - Call to action at end\n"
+    - Format: Just the spoken words, no scene descriptions\n\n"
+    - Output only the script text, nothing else."
+    - SCRIPT START:
 
 script_long:
   system: |

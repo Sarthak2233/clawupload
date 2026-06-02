@@ -1,10 +1,10 @@
 import os
 
-from gtts import gTTS
 from pydub import AudioSegment
 
 from core.constants import TEMP_AUDIO_DIR
 from core.logger import get_logger
+from services.audio.voice_generator import VoiceConfig, generate_scene_voice
 from services.media.music_selector import classify_script_mood, get_music_path
 
 logger = get_logger(__name__)
@@ -15,21 +15,32 @@ def generate_audio(
     topic: str,
     music_volume_db: int = -10,
     tts_language: str = "en",
+    voice_config: VoiceConfig | None = None,
 ) -> tuple[str, float]:
     """
-    Generate voiceover via gTTS and mix it with mood-selected background music.
+    Generate voiceover (XTTS or gTTS) and mix it with mood-selected background music.
 
     Returns:
         (final_audio_path, voiceover_duration_seconds)
     """
     os.makedirs(TEMP_AUDIO_DIR, exist_ok=True)
+    voice_config = voice_config or VoiceConfig(language=tts_language)
 
-    voiceover_path = os.path.join(TEMP_AUDIO_DIR, "voiceover.mp3")
-    tts = gTTS(text=script, lang=tts_language, slow=False)
-    tts.save(voiceover_path)
-    logger.info("Voiceover saved to %s", voiceover_path)
+    logger.info("Generating voiceover using provider: %s", voice_config.provider)
+    
+    # We treat the whole script as one 'scene' (index 0) for the base generator
+    voiceover_path = generate_scene_voice(
+        text=script,
+        scene_index=0,
+        output_dir=TEMP_AUDIO_DIR,
+        config=voice_config,
+        use_cache=True,
+    )
+    
+    if not voiceover_path or not os.path.exists(voiceover_path):
+        raise RuntimeError("Failed to generate voiceover audio.")
 
-    voiceover = AudioSegment.from_mp3(voiceover_path)
+    voiceover = AudioSegment.from_file(voiceover_path)
     voiceover_duration = len(voiceover) / 1000  # seconds
 
     mood = classify_script_mood(script)
@@ -41,7 +52,7 @@ def generate_audio(
     if music_file:
         logger.info("Using background music: %s", music_file)
         try:
-            music = AudioSegment.from_mp3(music_file)
+            music = AudioSegment.from_file(music_file)
             # Loop music to cover the full voiceover length
             loops_needed = int(voiceover_duration * 1000 / len(music)) + 1
             music = music * loops_needed

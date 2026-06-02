@@ -15,6 +15,7 @@ from moviepy.editor import (
 
 from core.constants import OUTPUT_LONG_DIR, TEMP_IMAGES_DIR
 from core.logger import get_logger
+from services.audio.voice_generator import VoiceConfig
 from services.content.scene_builder import Scene
 from services.media.audio_generator import generate_audio
 from services.media.image_generator import create_fallback_images, generate_scene_images
@@ -68,6 +69,7 @@ def create_long_video(
     style_cfg: dict | None = None,
     music_volume_db: int = -8,
     tts_language: str = "en",
+    voice_config: VoiceConfig | None = None,
     video_config: dict | None = None,
     image_dir: str | None = None,
     clips_dir: str | None = None,
@@ -77,7 +79,7 @@ def create_long_video(
     Compose a long-form video from hybrid scene assets:
     - image scenes: OpenRouter stills + Ken Burns
     - video scenes: silent OpenRouter model clips (generate_audio=false at source)
-    Final output always includes app-stitched gTTS voiceover + background music.
+    Final output always includes app-stitched voiceover + background music.
     """
     os.makedirs(OUTPUT_LONG_DIR, exist_ok=True)
     output_path = os.path.join(OUTPUT_LONG_DIR, output_filename)
@@ -101,7 +103,11 @@ def create_long_video(
                     image_paths[scene.index] = fallback
 
     audio_path, audio_duration = generate_audio(
-        script, topic, music_volume_db=music_volume_db, tts_language=tts_language
+        script, 
+        topic, 
+        music_volume_db=music_volume_db, 
+        tts_language=tts_language,
+        voice_config=voice_config,
     )
     _sync_scene_durations(scenes, audio_duration)
 

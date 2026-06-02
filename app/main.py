@@ -1,6 +1,10 @@
 import os
 import sys
 
+# Fix for Matplotlib backend issues in headless/Colab environments
+import matplotlib
+matplotlib.use('Agg')
+
 from core.config import (
     get_all_long_niches,
     get_all_shorts_domains,

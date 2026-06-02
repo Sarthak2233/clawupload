@@ -18,7 +18,7 @@ shorts_rss:
     speaker_wav: null              # Path to reference speaker WAV (for XTTS)
     language: en
     base_speed: 1.0
-    xtts_service_url: http://xtts-service:8020
+    xtts_service_url: http://localhost:8020
     emotion_speed_modifiers:
       calm: 0.95
       reflective: 0.9
@@ -60,7 +60,7 @@ long_idea:
     speaker_wav: null              # Path to reference speaker WAV (for XTTS)
     language: en
     base_speed: 0.95               # Slightly slower for documentary style
-    xtts_service_url: http://xtts-service:8020
+    xtts_service_url: http://localhost:8020
     emotion_speed_modifiers:
       calm: 0.9
       reflective: 0.85

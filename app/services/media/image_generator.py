@@ -11,7 +11,7 @@ from utils.retry import retry
 
 logger = get_logger(__name__)
 
-IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "black-forest-labs/flux.2-klein-4b")
+IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "x-ai/grok-imagine-image-quality")
 
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
 
