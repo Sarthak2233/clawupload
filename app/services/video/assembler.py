@@ -90,7 +90,7 @@ def create_video(
                 method="caption",
                 font=style.get("font", "DejaVu-Sans"),
             )
-            .set_position(("bottom", style.get("text_position", "center")))
+            .set_position((style.get("text_position", "center"), "bottom"))
             .set_start(i * duration_per_scene)
             .set_duration(duration_per_scene)
         )

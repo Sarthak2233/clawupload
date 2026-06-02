@@ -138,6 +138,9 @@ def _generate_xtts(
     
     if config.speaker_wav:
         payload["speaker_wav"] = config.speaker_wav
+    else:
+        # If no reference WAV is provided, the server requires a speaker name
+        payload["speaker"] = "Ana-Maria-Lucia"
     
     try:
         resp = requests.post(
@@ -191,6 +194,9 @@ def _generate_xtts_streaming(
     
     if config.speaker_wav:
         payload["speaker_wav"] = config.speaker_wav
+    else:
+        # If no reference WAV is provided, the server requires a speaker name
+        payload["speaker"] = "Ana-Maria-Lucia"
     
     try:
         with requests.post(

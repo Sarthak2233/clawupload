@@ -139,7 +139,7 @@ def create_long_video(
                 method="caption",
                 font=style.get("font", "DejaVu-Sans"),
             )
-            .set_position(("bottom", style.get("text_position", "bottom")))
+            .set_position((style.get("text_position", "center"), "bottom"))
             .set_start(scene.audio_start)
             .set_duration(scene.duration)
         )

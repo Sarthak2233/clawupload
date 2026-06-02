@@ -36,7 +36,7 @@ long_idea:
   scene_duration_min: 6
   scene_duration_max: 8
   video_clip_ratio: 0.3          # ~30% of scenes use silent OpenRouter video clips
-  video_model: google/veo-3.1-lite
+  video_model: x-ai/grok-imagine-video
   video_resolution: 720p
   video_aspect_ratio: "9:16"
   video_clip_duration: 6
