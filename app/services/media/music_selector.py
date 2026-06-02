@@ -54,6 +54,26 @@ MOOD_KEYWORDS = {
         "motivation", "inspire", "hero", "dream", "courage", "success", "goal",
         "vision", "empower", "leadership",
     ],
+    "philosophy": [
+        "philosophy", "consciousness", "existence", "reality", "thought", "mind",
+        "existential", "wisdom", "knowledge", "truth", "meaning", "perception",
+        "theory", "reasoning", "contemplation", "question",
+    ],
+    "simulation": [
+        "simulation", "virtual", "matrix", "digital", "artificial", "reality",
+        "universe", "nature of reality", "simulated", "hypothesis", "program",
+        "code", "computational", "illusion",
+    ],
+    "science_mysteries": [
+        "mystery", "unexplained", "phenomenon", "mystery", "science", "unknown",
+        "quantum", "anomaly", "cosmic", "secret", "discovery", "puzzle",
+        "paradox", "unsolved", "enigma", "weird", "strange",
+    ],
+    "ancient_wisdom": [
+        "ancient", "wisdom", "history", "civilization", "lost", "knowledge",
+        "past", "historical", "archaeology", "secret", "legacy", "tradition",
+        "cultural", "heritage", "ancestors", "forgotten",
+    ],
     "general": [
         "news", "update", "trend", "breaking", "today", "latest", "viral",
         "information", "report", "story", "headline", "event", "hot", "alert", "announcement",
