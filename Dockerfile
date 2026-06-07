@@ -37,4 +37,7 @@ ENV YOUTUBE_ACCESS_TOKEN=""
 ENV YOUTUBE_ACCESS_TOKEN_JSON=""
 ENV CLAWUPLOAD_PIPELINE="shorts"
 
+# Add alias for easy CLI usage inside container
+RUN echo 'alias studio="PYTHONPATH=/app python app/cli/main.py"' >> ~/.bashrc
+
 CMD ["python", "app/main.py"]

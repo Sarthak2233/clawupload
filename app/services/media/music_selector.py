@@ -5,6 +5,9 @@ import requests
 from core.constants import API_URL, MUSIC_BASE_DIR
 from core.logger import get_logger
 from utils.retry import retry
+from collections import defaultdict
+import re
+
 
 logger = get_logger(__name__)
 
@@ -118,27 +121,49 @@ def _classify_with_ai(script: str) -> str | None:
 
 def classify_script_mood(script: str) -> str:
     """
-    Classify the script into a music mood.
-    First tries keyword matching; falls back to an AI call; defaults to 'general'.
+    Score-based mood classification.
+    Returns the mood with the highest score.
     """
+
     script_lower = script.lower()
+    scores = defaultdict(float)
+
+    # Normalize text
+    words = re.findall(r"\b\w+\b", script_lower)
+
     for mood, keywords in MOOD_KEYWORDS.items():
         if mood == "general":
             continue
+
+        mood_score = 0
+
         for keyword in keywords:
-            if keyword in script_lower:
-                return mood
+            keyword_lower = keyword.lower()
 
-    try:
-        ai_mood = _classify_with_ai(script)
-        if ai_mood:
-            logger.info("AI classified mood as: %s", ai_mood)
-            return ai_mood
-    except Exception as exc:
-        logger.warning("AI mood classification failed: %s", exc)
+            # Multi-word phrase
+            if " " in keyword_lower:
+                count = script_lower.count(keyword_lower)
+                mood_score += count * 3  # phrases get extra weight
 
-    logger.info("No specific mood detected, falling back to 'general'.")
-    return "general"
+            # Single word
+            else:
+                count = words.count(keyword_lower)
+                mood_score += count
+
+        scores[mood] = mood_score
+
+    # No matches found
+    if not scores or max(scores.values()) == 0:
+        try:
+            ai_mood = _classify_with_ai(script)
+            if ai_mood:
+                return ai_mood
+        except Exception as exc:
+            logger.warning("AI mood classification failed: %s", exc)
+
+        return "general"
+
+    return max(scores, key=scores.get)
 
 
 def get_music_path(mood: str) -> str | None:

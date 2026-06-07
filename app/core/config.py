@@ -181,3 +181,25 @@ def merge_playlist_with_pipeline_config(
     
     merged["playlist_profile"] = playlist_profile
     return merged
+
+
+def validate_env(*, require_youtube: bool = True) -> None:
+    """Raise EnvironmentError if required environment variables are missing."""
+    from services.youtube.auth import YouTubeAuthError, validate_youtube_auth_config
+    
+    missing = []
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not api_key or api_key == "your_openrouter_api_key_here":
+        missing.append("OPENROUTER_API_KEY")
+
+    if missing:
+        raise EnvironmentError(
+            f"Missing required environment variables: {', '.join(missing)}. "
+            "Please configure your .env file."
+        )
+
+    if require_youtube:
+        try:
+            validate_youtube_auth_config()
+        except YouTubeAuthError as exc:
+            raise EnvironmentError(str(exc)) from exc

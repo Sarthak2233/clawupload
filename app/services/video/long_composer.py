@@ -18,6 +18,7 @@ from core.logger import get_logger
 from services.audio.voice_generator import VoiceConfig
 from services.content.scene_builder import Scene
 from services.media.audio_generator import generate_audio
+from services.video.subtitles import create_positioned_textclip
 from services.media.image_generator import create_fallback_images, generate_scene_images
 from services.video.effects import zoom_in_effect
 from services.video.openrouter_video_generator import generate_clips_for_scenes
@@ -102,14 +103,32 @@ def create_long_video(
                 if os.path.isfile(fallback):
                     image_paths[scene.index] = fallback
 
-    audio_path, audio_duration = generate_audio(
-        script, 
-        topic, 
-        music_volume_db=music_volume_db, 
+    # Request per-scene audio generation using the provided `scenes` list.
+    # `generate_audio` will return either (path, total_duration) or
+    # (path, total_duration, offsets, durations) when per-scene generation succeeds.
+    audio_result = generate_audio(
+        script,
+        topic,
+        music_volume_db=music_volume_db,
         tts_language=tts_language,
         voice_config=voice_config,
+        scene_texts=scenes,
     )
-    _sync_scene_durations(scenes, audio_duration)
+
+    if isinstance(audio_result, (list, tuple)) and len(audio_result) == 4:
+        audio_path, audio_duration, scene_offsets, scene_durations = audio_result
+        # Apply measured durations/offsets to scenes
+        for i, scene in enumerate(scenes):
+            if i < len(scene_durations):
+                scene.duration = scene_durations[i]
+            if i < len(scene_offsets):
+                scene.audio_start = scene_offsets[i]
+    else:
+        audio_path, audio_duration = audio_result
+        scene_offsets = None
+        scene_durations = None
+        # Fallback: distribute durations proportionally to existing scene.duration values
+        _sync_scene_durations(scenes, audio_duration)
 
     visual_clips = []
     for scene in scenes:
@@ -128,22 +147,17 @@ def create_long_video(
 
     txt_clips = []
     for scene in scenes:
-        txt_clip = (
-            TextClip(
-                scene.text,
-                fontsize=style.get("font_size", 48),
-                color=style.get("font_color", "white"),
-                stroke_color=style.get("stroke_color", "black"),
-                stroke_width=style.get("stroke_width", 1),
-                size=(900, None),
-                method="caption",
-                font=style.get("font", "DejaVu-Sans"),
-            )
-            .set_position((style.get("text_position", "center"), "bottom"))
-            .set_start(scene.audio_start)
-            .set_duration(scene.duration)
+        start = getattr(scene, "audio_start", 0.0)
+        dur = getattr(scene, "duration", None)
+        txt = create_positioned_textclip(
+            scene.text,
+            video,
+            style=style,
+            start=start,
+            duration=dur,
+            max_width=900,
         )
-        txt_clips.append(txt_clip)
+        txt_clips.append(txt)
 
     audio_clip = AudioFileClip(audio_path)
     final_video = CompositeVideoClip([video] + txt_clips).set_audio(audio_clip)

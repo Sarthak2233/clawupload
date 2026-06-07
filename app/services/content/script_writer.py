@@ -49,7 +49,7 @@ def _get_prompt() -> tuple[str, str]:
 def _call_script_api(topic: str, context: str) -> str | None:
     system_prompt, user_template = _get_prompt()          # ← load from YAML
     payload = {
-        "model": "nvidia/nemotron-3-super-120b-a12b:free",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         "max_tokens": 1200,
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -147,7 +147,7 @@ def _call_long_script_api(topic: str, num_scenes: int) -> str | None:
         )
 
     payload = {
-        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-super-120b-a12b:free"),
+        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
         "max_tokens": 4000,
         "messages": [
             {"role": "system", "content": system},

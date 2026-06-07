@@ -45,3 +45,4 @@
 2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: ==================================================
 2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: Pipeline complete.
 2026-03-22 12:42:38 [INFO] pipelines.shorts_pipeline: ==================================================
+2026-06-07 12:20:07 [INFO] core.state: State file output/studio_state.json not found. Creating default.

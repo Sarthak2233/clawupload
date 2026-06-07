@@ -11,9 +11,10 @@ from core.config import (
     get_long_pipeline_config,
     get_playlists_config,
     get_shorts_pipeline_config,
+    validate_env,
 )
-from core.env import validate_env
 from core.logger import get_logger
+from core.state import state
 from pipelines.long_video_pipeline import LongVideoPipeline
 from pipelines.shorts_pipeline import ShortsPipeline
 
@@ -21,39 +22,42 @@ logger = get_logger(__name__)
 
 
 def _resolve_pipeline_name() -> str:
-    name = os.getenv("CLAWUPLOAD_PIPELINE", "shorts").strip().lower()
+    # Check Env first, then State
+    name = os.getenv("CLAWUPLOAD_PIPELINE")
+    if not name:
+        # Default to shorts if nothing specified
+        name = "shorts"
+    
+    name = name.strip().lower()
     if name in ("shorts", "short", "shorts_rss"):
         return "shorts"
     if name in ("long", "long_idea", "longform", "long-form"):
         return "long"
     raise ValueError(
-        f"Unknown CLAWUPLOAD_PIPELINE={name!r}. Use 'shorts' or 'long'."
+        f"Unknown pipeline={name!r}. Use 'shorts' or 'long'."
     )
 
 
 def main() -> None:
     validate_env()
 
+    # Check for global pause in state
+    if state.get("runtime_overrides.pause_all_uploads"):
+        logger.warning("All uploads are paused via StudioState. Exiting.")
+        return
+
     pipeline_name = _resolve_pipeline_name()
     playlists_cfg = get_playlists_config()
     
-    shorts_playlists = playlists_cfg.get("shorts_playlists", [])
-    long_playlists = playlists_cfg.get("long_playlists", [])
-    logger.info(
-        "Loaded playlist profiles: %d shorts, %d long-form.",
-        len(shorts_playlists),
-        len(long_playlists),
-    )
-
     if pipeline_name == "long":
         pipeline_cfg = get_long_pipeline_config()
-        target_niche = os.getenv("CLAWUPLOAD_NICHE")
+        # Resolve niche: Env > State
+        target_niche = os.getenv("CLAWUPLOAD_NICHE") or state.get("active_configurations.long.default_niche")
         available_niches = get_all_long_niches()
         
         logger.info("Starting long-form hybrid pipeline …")
         logger.info("Available niches: %s", available_niches)
-        if target_niche:
-            logger.info("Target niche: %s", target_niche)
+        logger.info("Target niche: %s", target_niche)
         
         pipeline = LongVideoPipeline(
             config=pipeline_cfg,
@@ -61,16 +65,13 @@ def main() -> None:
         )
     else:
         pipeline_cfg = get_shorts_pipeline_config()
-        target_domain = os.getenv("CLAWUPLOAD_DOMAIN")
+        # Resolve domain: Env > State
+        target_domain = os.getenv("CLAWUPLOAD_DOMAIN") or state.get("active_configurations.shorts.default_domain")
         available_domains = get_all_shorts_domains()
-        
-        if not pipeline_cfg.get("include_audio", True):
-            logger.warning("Shorts config has include_audio=false; forcing audio on.")
         
         logger.info("Starting Shorts pipeline (XTTS/gTTS + music) …")
         logger.info("Available domains: %s", available_domains)
-        if target_domain:
-            logger.info("Target domain filter: %s", target_domain)
+        logger.info("Target domain: %s", target_domain or "Any")
         
         pipeline = ShortsPipeline(
             config=pipeline_cfg,

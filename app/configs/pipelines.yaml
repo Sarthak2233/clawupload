@@ -1,10 +1,11 @@
+# ClawUpload Technical Pipeline Profiles
+# This file contains "fixed" hardware/encoding settings.
+# Operational settings are now managed via the Studio CLI (state).
+
 shorts_rss:
   source: rss
-  num_images: 3
-  include_audio: true              # Shorts always use gTTS voiceover + background music
   resolution: [1080, 1920]
   fps: 30
-  tts_language: en
   music_volume_db: -10
   default_style: viral_fast
   subtitle_style: bold_centered
@@ -12,41 +13,18 @@ shorts_rss:
   audio_codec: aac
   threads: 4
   preset: ultrafast
-  
-  voice:
-    provider: xtts                 # xtts | gtts
-    speaker_wav: null              # Path to reference speaker WAV (for XTTS)
-    language: en
-    base_speed: 1.0
-    xtts_service_url: http://localhost:8020
-    emotion_speed_modifiers:
-      calm: 0.95
-      reflective: 0.9
-      mysterious: 0.95
-      intense: 1.05
-      neutral: 1.0
-    pace_speed_modifiers:
-      slow: 0.9
-      medium: 1.0
-      fast: 1.1
 
 long_idea:
   source: idea
-  num_scenes: 22
-  scene_duration_min: 6
-  scene_duration_max: 8
-  video_clip_ratio: 0.3          # ~30% of scenes use silent OpenRouter video clips
   video_model: x-ai/grok-imagine-video
   video_resolution: 720p
   video_aspect_ratio: "9:16"
   video_clip_duration: 6
   poll_interval_seconds: 10
   poll_timeout_seconds: 600
-  default_topic: Five mysteries science still cannot explain
   default_style: documentary
   resolution: [1080, 1920]
   fps: 30
-  tts_language: en
   music_volume_db: -8
   subtitle_style: documentary
   video_codec: libx264
@@ -54,20 +32,3 @@ long_idea:
   threads: 4
   preset: medium
   parallel_workers: 4
-  
-  voice:
-    provider: xtts                 # xtts | gtts
-    speaker_wav: null              # Path to reference speaker WAV (for XTTS)
-    language: en
-    base_speed: 0.95               # Slightly slower for documentary style
-    xtts_service_url: http://localhost:8020
-    emotion_speed_modifiers:
-      calm: 0.9
-      reflective: 0.85
-      mysterious: 0.88
-      intense: 1.05
-      neutral: 1.0
-    pace_speed_modifiers:
-      slow: 0.85
-      medium: 1.0
-      fast: 1.1
