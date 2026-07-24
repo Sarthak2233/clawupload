@@ -56,6 +56,13 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 - **Automated Organization:** Automatic YouTube playlist creation and categorization.
 - **Content-hash Caching:** Avoids redundant audio synthesis for the same script content.
 
+## Operations
+
+**Full operator guide (all 8 control planes, commands, recipes, troubleshooting):**  
+[`docs/OPERATIONS_MANUAL.md`](docs/OPERATIONS_MANUAL.md)
+
+Quick smoke test pointer: [`FIRST_TEST.md`](FIRST_TEST.md)
+
 ---
 
 ## Autonomous Mode (Shorts Farmer)
@@ -86,19 +93,19 @@ docker compose up -d
 
 ## Studio CLI (Dynamic Control Plane)
 
-The CLI is your single command center. Use `./run.sh` to execute commands inside the Docker environment.
+Day-to-day entry point: `./run.sh <command>` (builds + runs the CLI in Docker).
+
+Full command bible, precedence rules, and recipes: **[`docs/OPERATIONS_MANUAL.md`](docs/OPERATIONS_MANUAL.md)**.
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
 | `setup` | `./run.sh setup` | Interactive key/OAuth/asset validation. |
 | `status` | `./run.sh status` | Full dashboard: settings, health, and activity. |
-| `run` | `./run.sh run [args]` | Trigger manual pipelines. |
-| | `--prompt-override` | **[NEW]** Direct instructions for the AI. |
-| `scheduler` | `./run.sh scheduler <cmd>`| Manage background Shorts automation. |
+| `run` | `./run.sh run [args]` | Trigger manual pipelines (`--music-file`, `--prompt-override`, …). |
+| `scheduler` | `./run.sh scheduler <cmd>` | Manage background Shorts automation. |
 | `config` | `./run.sh config <cmd>` | Update studio settings in real-time. |
-| `diagrams` | `./run.sh diagrams sync` | **[NEW]** Synchronize all SVG architecture diagrams with code. |
+| `diagrams` | `./run.sh diagrams sync` | Synchronize SVG architecture diagrams with code. |
 | `list` | `./run.sh list <item>` | View configured playlists, domains, or niches. |
-| `cleanup` | `./run.sh cleanup` | Interactive temporary file purging. |
 
 ---
 

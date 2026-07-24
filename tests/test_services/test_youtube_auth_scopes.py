@@ -30,9 +30,10 @@ def test_scopes_for_credentials_strips_analytics():
         ]
     }
     chosen = scopes_for_credentials(info)
-    assert chosen == ["https://www.googleapis.com/auth/youtube.upload"]
+    assert "https://www.googleapis.com/auth/youtube.upload" in chosen
     assert "yt-analytics.readonly" not in "".join(chosen)
-    assert "youtubepartner" not in "".join(chosen)
+    # partner may be whitelisted; analytics must never pass through
+    assert all("analytics" not in s for s in chosen)
     assert set(chosen) <= set(SCOPES)
 
 

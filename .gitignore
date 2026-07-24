@@ -46,3 +46,6 @@ Thumbs.db
 
 # Misc
 =6.0
+
+output/shorts/
+output/voice_cache/

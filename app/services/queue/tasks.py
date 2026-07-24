@@ -27,7 +27,7 @@ def run_shorts_pipeline_task(self, domain=None):
     from pipelines.shorts_pipeline import ShortsPipeline
     from core.config import get_shorts_pipeline_config
     from core.state import state
-    from utils.audio_options import resolve_include_music, resolve_music_path
+    from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
     
     logger.info("Executing Celery Task: Shorts Pipeline (domain=%s)", domain or "Any")
     
@@ -38,16 +38,22 @@ def run_shorts_pipeline_task(self, domain=None):
             env_value=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC"),
             state_value=state.get("audio.include_music"),
         )
-        music_path = resolve_music_path(
-            cli_path=None,
-            env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
-            state_path=state.get("audio.music_path"),
-        )
+        try:
+            music_path = resolve_music_path(
+                cli_path=None,
+                env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
+                state_path=state.get("audio.music_path"),
+            )
+        except MusicPathError as exc:
+            logger.error("Invalid music path for Celery task: %s", exc)
+            raise
         if music_path:
             config["music_path"] = music_path
         pipeline = ShortsPipeline(config=config, target_domain=domain)
         pipeline.run()
         return f"Successfully ran shorts pipeline for {domain or 'Any'}"
+    except MusicPathError:
+        raise
     except Exception as exc:
         logger.error("Shorts pipeline task failed: %s", exc)
         # Retry after 5 minutes

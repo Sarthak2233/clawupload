@@ -116,9 +116,11 @@ def test_generate_audio_uses_explicit_music_path(tmp_path, monkeypatch):
     _ensure_pydub_stub()
     from services.media import audio_generator as ag
     import importlib
+    import utils.audio_options as ao
 
     importlib.reload(ag)
     monkeypatch.setattr(ag, "TEMP_AUDIO_DIR", str(tmp_path))
+    monkeypatch.setattr(ao, "MUSIC_BASE_DIR", str(tmp_path))
     voice = tmp_path / "v.wav"
     voice.write_bytes(b"RIFF")
     bed = tmp_path / "bed.mp3"
@@ -142,6 +144,35 @@ def test_generate_audio_uses_explicit_music_path(tmp_path, monkeypatch):
     assert dur > 0
 
 
+def test_generate_audio_rejects_music_outside_allowed_root(tmp_path, monkeypatch):
+    _ensure_pydub_stub()
+    from services.media import audio_generator as ag
+    import importlib
+    import utils.audio_options as ao
+    import pytest
+
+    importlib.reload(ag)
+    music_root = tmp_path / "music"
+    music_root.mkdir()
+    outside = tmp_path / "outside.mp3"
+    outside.write_bytes(b"ID3")
+    monkeypatch.setattr(ag, "TEMP_AUDIO_DIR", str(tmp_path))
+    monkeypatch.setattr(ao, "MUSIC_BASE_DIR", str(music_root))
+    voice = tmp_path / "v.wav"
+    voice.write_bytes(b"RIFF")
+
+    with (
+        patch.object(ag, "generate_scene_voice", return_value=str(voice)),
+        pytest.raises(ao.MusicPathError, match="must be under"),
+    ):
+        ag.generate_audio(
+            "Hello world.",
+            "topic",
+            include_music=True,
+            music_path=str(outside),
+        )
+
+
 def test_resolve_include_music_cli_overrides_state():
     from utils.audio_options import resolve_include_music, resolve_music_path
 
@@ -150,7 +181,46 @@ def test_resolve_include_music_cli_overrides_state():
     assert resolve_include_music(cli_music=None, env_value="false", state_value=True) is False
     assert resolve_include_music(cli_music=None, env_value=None, state_value=None) is True
 
-    assert resolve_music_path(cli_path="/a.mp3", env_path="/b.mp3", state_path="/c.mp3") == "/a.mp3"
-    assert resolve_music_path(cli_path=None, env_path="/b.mp3", state_path="/c.mp3") == "/b.mp3"
-    assert resolve_music_path(cli_path=None, env_path=None, state_path="/c.mp3") == "/c.mp3"
+    assert (
+        resolve_music_path(cli_path="/a.mp3", env_path="/b.mp3", state_path="/c.mp3", enforce=False)
+        == "/a.mp3"
+    )
+    assert (
+        resolve_music_path(cli_path=None, env_path="/b.mp3", state_path="/c.mp3", enforce=False)
+        == "/b.mp3"
+    )
+    assert (
+        resolve_music_path(cli_path=None, env_path=None, state_path="/c.mp3", enforce=False)
+        == "/c.mp3"
+    )
     assert resolve_music_path(cli_path=None, env_path=None, state_path=None) is None
+
+
+def test_enforce_music_path_accepts_file_under_root(tmp_path, monkeypatch):
+    import utils.audio_options as ao
+
+    monkeypatch.setattr(ao, "MUSIC_BASE_DIR", str(tmp_path))
+    track = tmp_path / "techy" / "bed.mp3"
+    track.parent.mkdir()
+    track.write_bytes(b"ID3")
+
+    resolved = ao.enforce_music_path(str(track))
+    assert resolved == str(track.resolve())
+    assert ao.resolve_music_path(cli_path="techy/bed.mp3") == str(track.resolve())
+
+
+def test_enforce_music_path_rejects_missing_and_outside(tmp_path, monkeypatch):
+    import pytest
+    import utils.audio_options as ao
+
+    music_root = tmp_path / "music"
+    music_root.mkdir()
+    monkeypatch.setattr(ao, "MUSIC_BASE_DIR", str(music_root))
+
+    with pytest.raises(ao.MusicPathError, match="not found"):
+        ao.enforce_music_path("missing.mp3")
+
+    outside = tmp_path / "escape.mp3"
+    outside.write_bytes(b"ID3")
+    with pytest.raises(ao.MusicPathError, match="must be under"):
+        ao.enforce_music_path(str(outside))

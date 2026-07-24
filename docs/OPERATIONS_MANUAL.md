@@ -1,201 +1,507 @@
 # ClawUpload Operations Manual
 
-Complete guide to configure, run, and troubleshoot the ClawUpload autonomous studio with XTTS voice cloning and automatic playlist organization.
+Single source of truth for operators: **what** each control plane is, **when** to use it, **how** to run it, and **where** files and knobs live.
+
+Agent contribution rules live in [`AGENTS.md`](../AGENTS.md) — this manual is for running the studio, not for coding policy.
 
 ---
 
-## 1. What ClawUpload Does
+## 0. Quick decision tree
 
-### Shorts Pipeline (`./run.sh run --pipeline shorts`)
-
-1. **RSS Scrape:** Fetches trending articles from RSS feeds (domain-filtered).
-2. **Profile Mapping:** Resolves playlist profile based on the article domain.
-3. **Scripting:** Writes a 30–45s viral script via OpenRouter (AI).
-4. **Visuals:** Generates **3 vertical images** via OpenRouter.
-5. **Voiceover:** Generates scene-level narration via **XTTS** (or gTTS fallback).
-6. **Audio Shaping:** Applies emotion-based audio shaping (pauses, pitch, speed).
-7. **Mixing:** Mixes voiceover with **background music** filtered by mood.
-8. **Assembly:** Stitches images with Ken Burns effects and burnt-in subtitles.
-9. **Upload:** Sends to YouTube with profile-driven metadata.
-10. **Organization:** Automatically adds the video to the domain-specific playlist.
-
-### Long-Form Pipeline (`./run.sh run --pipeline long`)
-
-1. **Idea Generation:** Generates topics using the `topic_generator` prompt (niche-based).
-2. **Topic Selection:** Selects topic based on strategy (first, random, or ranked).
-3. **Scripting:** Writes a 3–5 minute comprehensive documentary script.
-4. **Scene Building:** Splits into ~22 scenes with **emotion/pace detection**.
-5. **Hybrid Visuals:** Generates **silent video clips** for ~30% of scenes; images for the rest.
-6. **Voiceover:** Generates per-scene narration via **XTTS** with emotional pacing.
-7. **Audio Shaping:** Applies scene-level pauses and volume normalization.
-8. **Mixing:** Blends full narration with curated background music.
-9. **Assembly:** Stitches all scenes, video clips, and subtitles into a final video.
-10. **Upload:** Sends to YouTube with niche-specific metadata.
-11. **Organization:** Adds the video to the correct niche-based playlist.
+| You want… | Use this | Exact start |
+|-----------|----------|-------------|
+| One Shorts video now | Directed CLI run | `./run.sh run --pipeline shorts --domain general` |
+| One long documentary (steered) | Directed CLI run | `./run.sh run --pipeline long --niche philosophy --prompt-override "…"` |
+| Daily Shorts without babysitting | Docker stack + farmer | `docker compose up -d` then `./run.sh scheduler enable` |
+| Check if keys / Redis / XTTS work | Studio status / setup | `./run.sh setup` then `./run.sh status` |
+| Change default domain without rebuild | StudioState | `./run.sh config set active_configurations.shorts.default_domain techy` |
+| Force a music bed | CLI or `.env` | `--music-file techy/track.mp3` or `CLAWUPLOAD_INCLUDE_MUSIC_PATH=…` |
+| Resume after upload failed | Checkpoint (automatic) | Re-run same `./run.sh run …` |
+| Full redo (new script/video) | Clear checkpoint | Delete `temp/run_state.json` (and usually `temp/images`, `output/shorts/short.mp4`) |
+| Pre-commit / agent gate | Harness | `bash harness/verify.sh` |
 
 ---
 
-## 2. First-Time Setup Checklist
+## 1. The eight control planes
 
-### Core Setup
-- [ ] Install Docker + Docker Compose.
-- [ ] Create [OpenRouter](https://openrouter.ai/keys) account and add credits.
-- [ ] Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY`.
-
-### YouTube Setup
-- [ ] Google Cloud: enable **YouTube Data API v3**.
-- [ ] Google Cloud: create **OAuth Desktop** client and download `client_secrets.json`.
-- [ ] Run: `PYTHONPATH=app python scripts/youtube_oauth_setup.py`.
-- [ ] Paste full token JSON into `YOUTUBE_ACCESS_TOKEN_JSON` in `.env`.
-- [ ] **Important:** Ensure scopes include `youtube` for playlist management.
-
-### Assets
-- [ ] Add MP3 files under `assets/music/<mood>/` (finance, techy, space, etc.).
-- [ ] (Optional) Add speaker reference WAV under `voices/` for XTTS.
-
----
-
-## 3. The Studio CLI (Command Center)
-
-All operations are handled via the `./run.sh` wrapper, which invokes the `studio` CLI inside the Docker container. This is your single point of control for the entire project.
-
-### Comprehensive Command Reference
-
-| Group | Command | Usage | Description |
-| :--- | :--- | :--- | :--- |
-| **System** | `setup` | `./run.sh setup` | Interactive wizard to validate API keys, OAuth, and assets. |
-| | `status` | `./run.sh status` | Dashboard showing settings, activity, and service health (Redis, XTTS). |
-| | `cleanup` | `./run.sh cleanup` | Purge the `temp/` folder to save disk space. |
-| **View** | `list playlists` | `./run.sh list playlists` | Show all configured channels, categories, and routing rules. |
-| | `list domains` | `./run.sh list domains` | Show available Shorts domains from `playlists.yaml`. |
-| | `list niches` | `./run.sh list niches` | Show available Long-form niches from `playlists.yaml`. |
-| **Run** | `run` | `./run.sh run [args]` | Trigger a manual pipeline (Shorts or Long-form). |
-| | | `--pipeline <name>` | Select `shorts` or `long`. |
-| | | `--domain <name>` | Filter Shorts by domain. |
-| | | `--niche <name>` | Filter Long-form by niche. |
-| | | `--prompt-override "..."` | **[CRITICAL]** Direct instructions for the AI script writer. |
-| **State** | `config get` | `./run.sh config get` | View the current dynamic state (`studio_state.json`). |
-| | `config set` | `./run.sh config set <k> <v>`| Update settings in real-time (e.g., `voice.provider`). |
-| **Farmer** | `scheduler status`| `./run.sh scheduler status`| Show background Shorts automation queue and next runs. |
-| | `scheduler enable`| `./run.sh scheduler enable`| Activate the autonomous Shorts farmer. |
-| | `scheduler disable`| `./run.sh scheduler disable`| Stop the autonomous Shorts farmer. |
-| | `worker` | `./run.sh worker` | Manually start the Celery worker (if not using `docker compose`). |
-
----
-
-## 4. Autonomous Mode (Shorts Farmer)
-
-ClawUpload can run as a fully autonomous "farmer" that produces Shorts based on your defined schedules. 
-
-### ⚠️ CRITICAL WARNINGS
-1. **Shorts Only:** The scheduler is intentionally restricted to **Shorts**. Long-form documentaries are high-cost and require human "Directed" control.
-2. **Quota Management:** Running autonomously can quickly consume your YouTube API quota and OpenRouter credits. Monitor your usage via `./run.sh status`.
-3. **Infrastructure Dependent:** The farmer **requires** the `redis`, `worker`, and `scheduler` containers to be running.
-4. **State Persistence:** Autonomy is **disabled by default**. Even if you start the containers, nothing will happen until you run `./run.sh scheduler enable`.
-
-### How to Activate
-1. **Start the Stack:**
-   ```bash
-   docker compose up -d
-   ```
-2. **Verify Connectivity:**
-   Check the `Infra` section in the status dashboard:
-   ```bash
-   ./run.sh status
-   ```
-3. **Enable the Logic:**
-   Tell the "Brain" to start triggering tasks:
-   ```bash
-   ./run.sh scheduler enable
-   ```
-
-### When to use Autonomous vs. Directed
-- **Use Autonomous (Farmer):** When you want to populate multiple niche channels with trending Shorts daily without manual intervention.
-- **Use Directed (Manual):** For high-quality, 3-5 minute documentaries where you want to use the `--prompt-override` to tell a specific story.
-
----
-
-## 5. Environment Variables Reference
-
-### Required Variables
-| Variable | Description |
-|----------|-------------|
-| `OPENROUTER_API_KEY` | OpenRouter API key for LLM and image calls. |
-| `YOUTUBE_ACCESS_TOKEN_JSON` | Full OAuth JSON with `refresh_token` and `youtube` scope. |
-
-### Infrastructure Defaults
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `XTTS_SERVICE_URL` | `http://xtts-service:8020` | XTTS API endpoint (Docker internal). |
-| `LOG_LEVEL` | `INFO` | Logging verbosity (DEBUG, INFO, WARNING, ERROR). |
-
----
-
-## 5. Playlist & Routing Reference
-
-The studio automatically routes content to specific playlists based on the **Domain** (Shorts) or **Niche** (Long-form).
-
-### Shorts (RSS-driven)
-| Domain | Playlist Name | YouTube Category |
-|--------|---------------|------------------|
-| techy | Tech Shorts | Science & Technology |
-| space | Space Shorts | Science & Technology |
-| health | Health Shorts | People & Blogs |
-| finance | Finance Shorts | People & Blogs |
-| general | General Shorts | News & Politics |
-
-### Long-form (Topic-driven)
-| Niche | Playlist Name | Category | Topic Domains |
-|-------|---------------|----------|---------------|
-| philosophy | Mind Bending Ideas | Education | philosophy, consciousness, existential questions |
-| simulation | Simulation Theory | Education | simulation hypothesis, virtual reality |
-| science_mysteries | Mysteries of Science | Science & Technology | quantum mysteries, cosmic anomalies |
-| ancient_wisdom | Ancient Wisdom | Education | ancient philosophy, lost civilizations |
-
----
-
-## 6. Scaling the Voice Service (Bigger Picture)
-
-For production deployments, it is recommended to decouple the **ClawUpload App** (CPU) from the **XTTS Service** (GPU).
-
-### Standalone Server (Non-Docker / Colab)
-If you are running on Google Colab or a bare-metal GPU server without Docker, use the provided wrapper script:
-```bash
-PYTHONPATH=app python scripts/start_xtts_api.py --port 8020 --device cuda
+```text
+Operator
+   │
+   ├─► 1. ./run.sh          (host wrapper → Docker → studio CLI)
+   │         │
+   │         └─► 2. Studio CLI (`studio …`)
+   │                   │
+   │                   ├─► 4. StudioState (output/studio_state.json)
+   │                   ├─► 6. YAML configs (app/configs/)
+   │                   └─► 7. Checkpoint (temp/run_state.json)
+   │
+   ├─► 3. Docker Compose    (redis, worker, scheduler, optional xtts)
+   ├─► 5. .env              (secrets + music toggles)
+   └─► 8. harness/verify.sh (architecture + tests — not video production)
 ```
-*This will automatically install dependencies, download the model, and start the FastAPI server.*
 
-### Robust Voice Cloning Flow
-1. **Preparation:** Place your 5-15s voice sample in `voices/my_voice.mp3` (or `.wav`).
-2. **Auto-Conversion:** The studio automatically detects `.mp3` files and converts them to the required `.wav` format for the XTTS engine.
-3. **Execution:** The system strictly uses `/app/voices/my_voice.wav` for cloning. If this file is missing when XTTS is active, the run will log a critical error to prevent generic voice generation.
+| # | Plane | Where on disk | When to use |
+|---|--------|---------------|-------------|
+| 1 | Host wrapper | [`run.sh`](../run.sh) | Every day-to-day command (builds image, loads `.env`, runs CLI in container) |
+| 2 | Studio CLI | [`app/cli/main.py`](../app/cli/main.py) | Runs, status, list, config, scheduler, diagrams |
+| 3 | Compose stack | [`docker-compose.yml`](../docker-compose.yml) | Long-lived Redis / Celery worker / scheduler / optional XTTS |
+| 4 | StudioState | `output/studio_state.json` | Runtime knobs without rebuilding images |
+| 5 | Environment | `.env` (from [`.env.example`](../.env.example)) | API keys, OAuth JSON, music path, Redis/XTTS URLs |
+| 6 | YAML configs | `app/configs/*.yaml` | Domains, niches, playlists, prompts, pipeline defaults |
+| 7 | Checkpoint | `temp/run_state.json` + `temp/images` + `output/shorts` | Resume mid-pipeline after failures |
+| 8 | Harness | [`harness/verify.sh`](../harness/verify.sh) | Verify layering/tests before shipping code |
 
-### Distributed Topology
-- **Main Studio:** Can run on a small VPS (e.g., AWS t3.medium).
-- **Voice Worker:** Runs on a GPU-enabled instance (e.g., AWS g4dn.xlarge).
-- **Connection:** Update your studio state to point to the worker:
-  `./run.sh config set voice.xtts_service_url http://<gpu-worker-ip>:8020`
+Supporting scripts (not daily control planes):
 
----
-
-## 7. Troubleshooting & Logs
-
-### Log Locations
-| Log | Location |
-|-----|----------|
-| Application log | `logs/app.log` |
-| Docker console | `docker compose up` stdout |
-| Voice cache | `output/voice_cache/` |
-| Studio State | `output/studio_state.json` |
-
-### Failure Matrix
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `Expecting value: line 1 column 1` | Raw token, not JSON | Use full `YOUTUBE_ACCESS_TOKEN_JSON`. |
-| `Insufficient permission` | Missing scope | Add `youtube` scope and re-run OAuth setup. |
-| `non-retryable (billing)` | No AI credits | Add credits at openrouter.ai. |
-| `Cannot connect to XTTS service` | Service not running | Start with `./run.sh --with-tts`. |
+| Script | When |
+|--------|------|
+| `PYTHONPATH=app python scripts/youtube_oauth_setup.py` | Mint / refresh YouTube OAuth JSON (local, browser) |
+| `PYTHONPATH=app python scripts/start_xtts_api.py` | Standalone GPU XTTS outside Compose |
+| `python3 scripts/sync_diagrams.py` or `./run.sh diagrams sync` | Refresh SVG architecture diagrams |
 
 ---
 
-*ClawUpload Operations Manual — v2.2 (Dynamic & Comprehensive Edition)*
+## 2. First-time setup
+
+### 2.1 Prerequisites
+
+- [ ] Docker + Docker Compose installed
+- [ ] OpenRouter account with credits → [openrouter.ai/keys](https://openrouter.ai/keys)
+- [ ] Google Cloud project with **YouTube Data API v3** enabled
+- [ ] OAuth **Desktop** client → download `client_secrets.json` to repo root
+
+### 2.2 Environment
+
+```bash
+cp .env.example .env
+# Edit .env — set at least:
+#   OPENROUTER_API_KEY=...
+#   YOUTUBE_ACCESS_TOKEN_JSON=...   (after OAuth below)
+```
+
+Quote any value with spaces or parentheses (bash `source .env` and Compose both care):
+
+```bash
+CLAWUPLOAD_INCLUDE_MUSIC_PATH="/app/assets/music/philosophy/Whispers of echo (online-audio-converter.com).mp3"
+```
+
+### 2.3 YouTube OAuth
+
+1. Place `client_secrets.json` at repo root (gitignored).
+2. Locally (outside Docker):
+
+   ```bash
+   PYTHONPATH=app python scripts/youtube_oauth_setup.py
+   ```
+
+3. Copy `youtube_token.json` contents into `.env` as `YOUTUBE_ACCESS_TOKEN_JSON=…` (prefer double quotes around the JSON).
+4. Scopes used by ClawUpload live in [`app/services/youtube/scopes.py`](../app/services/youtube/scopes.py). After changing scopes, **re-run OAuth** and replace the JSON — Console checkboxes alone do not repair an old refresh token.
+5. `invalid_scope` on refresh → mint a new token; do not keep requesting invalid analytics scopes.
+
+### 2.4 Assets
+
+| Asset | Path (host) | Path (container) |
+|-------|-------------|------------------|
+| Mood music beds | `assets/music/<mood>/*.mp3` | `/app/assets/music/<mood>/` |
+| Explicit music path | Must be under `assets/music/` | Must be under `/app/assets/music/` |
+| Voice clone sample | `voices/` or `app/voices/` (see mount) | `/app/voices/my_voice.wav` (mp3 auto-converted) |
+
+Compose mounts `./voices` → `/app/voices:ro` and `./assets/music` → `/app/assets/music`.
+
+### 2.5 Validate
+
+```bash
+./run.sh setup
+./run.sh status
+```
+
+---
+
+## 3. Plane 1 — `./run.sh` (host wrapper)
+
+**What:** Loads `.env`, optionally enables TTS profile, `docker compose build`, then `docker compose run … studio <args>`.
+
+**When:** Prefer this over calling `studio` on the host.
+
+```bash
+./run.sh                          # prints usage
+./run.sh status                   # → studio status
+./run.sh bash                     # interactive shell in container
+./run.sh --with-tts run --pipeline shorts --domain space   # start XTTS profile for this run
+```
+
+Flags:
+
+| Flag | Effect |
+|------|--------|
+| `--with-tts` | Passes `--profile tts` so `xtts-service` can start |
+
+Everything after the wrapper is forwarded to the Studio CLI.
+
+---
+
+## 4. Plane 2 — Studio CLI command bible
+
+All examples assume repo root. Inside the container the binary is `studio`.
+
+### 4.1 System
+
+| Command | What it does |
+|---------|----------------|
+| `./run.sh setup` | Checks OpenRouter key, YouTube token, Redis URL, music mood folders |
+| `./run.sh status` | Dashboard: pause flag, scheduler enabled, Redis ping, XTTS health, output counts |
+| `./run.sh bash` | Shell in `clawupload` container |
+
+### 4.2 List (read config)
+
+```bash
+./run.sh list playlists    # Shorts + Long playlist routing table
+./run.sh list domains      # Shorts domains from playlists.yaml
+./run.sh list niches       # Long niches from playlists.yaml
+```
+
+### 4.3 Run (directed production)
+
+```bash
+./run.sh run --pipeline shorts [--domain NAME] [--prompt-override "..."] \
+  [--music | --no-music] [--music-file REL_OR_ABS]
+
+./run.sh run --pipeline long [--niche NAME] [--topic "..."] [--prompt-override "..."] \
+  [--music | --no-music] [--music-file REL_OR_ABS]
+```
+
+| Flag | Which pipeline | What |
+|------|----------------|------|
+| `--pipeline shorts\|long` | both | Required mode selector (default `shorts`) |
+| `--domain` | shorts | e.g. `techy`, `space`, `health`, `finance`, `general` |
+| `--niche` | long | e.g. `philosophy`, `simulation`, `science_mysteries`, `ancient_wisdom` |
+| `--topic` | long | Override topic string (also sets `CLAWUPLOAD_TOPIC`) |
+| `--prompt-override` | both | Extra instructions for the script writer |
+| `--music` / `--no-music` | both | Force background music on/off |
+| `--music-file` | both | Explicit bed; must exist under `assets/music` (see §6) |
+
+Domain / niche resolution order for runs:
+
+1. CLI `--domain` / `--niche`
+2. Env `CLAWUPLOAD_DOMAIN` / `CLAWUPLOAD_NICHE`
+3. StudioState `active_configurations.shorts.default_domain` / `…long.default_niche`
+
+### 4.4 Config (StudioState)
+
+```bash
+./run.sh config get
+./run.sh config get scheduler.enabled
+./run.sh config set scheduler.enabled false
+./run.sh config set active_configurations.shorts.default_domain techy
+./run.sh config set voice.provider xtts
+./run.sh config set voice.xtts_service_url http://xtts-service:8020
+./run.sh config set audio.include_music true
+./run.sh config set audio.music_path techy/bed.mp3
+./run.sh config reset          # interactive confirm → defaults
+```
+
+Useful keys (dot notation):
+
+| Key | Meaning |
+|-----|---------|
+| `scheduler.enabled` | Farmer may enqueue jobs when true |
+| `active_configurations.shorts.default_domain` | Default Shorts domain |
+| `active_configurations.long.default_niche` | Default long niche |
+| `voice.provider` | `gtts` or `xtts` |
+| `voice.xtts_service_url` | XTTS base URL |
+| `voice.speaker_wav` | Clone reference path in container |
+| `audio.include_music` | Default music on/off |
+| `audio.music_path` | Default explicit music (still must pass enforce) |
+| `runtime_overrides.pause_all_uploads` | Block uploads |
+| `runtime_overrides.max_uploads_per_run` | Cap uploads |
+| `infrastructure.redis_url` | Redis for Celery / status |
+
+### 4.5 Scheduler (farmer control plane surface)
+
+```bash
+./run.sh scheduler status     # enabled flag + next job times
+./run.sh scheduler enable     # sets StudioState scheduler.enabled=true
+./run.sh scheduler disable    # sets false — stops new triggers
+./run.sh worker               # foreground Celery worker (usually use Compose instead)
+```
+
+Farmer is **Shorts only**. Long-form stays directed.
+
+### 4.6 Diagrams
+
+```bash
+./run.sh diagrams status
+./run.sh diagrams sync
+```
+
+Interactive viewer: [`docs/architecture_viewer.html`](architecture_viewer.html).
+
+---
+
+## 5. Plane 3 — Docker Compose stack
+
+| Service | Role | Start with |
+|---------|------|------------|
+| `clawupload` | One-shot CLI / pipeline runs via `./run.sh` | `./run.sh …` |
+| `redis` | Broker/backend for Celery | `docker compose up -d` |
+| `worker` | Celery executes Shorts tasks | `docker compose up -d` |
+| `scheduler` | APScheduler → enqueue Shorts | `docker compose up -d` |
+| `xtts-service` | GPU voice (profile `tts`) | `./run.sh --with-tts …` or `docker compose --profile tts up -d` |
+
+**Autonomous Shorts farmer checklist**
+
+1. `docker compose up -d` (redis + worker + scheduler)
+2. `./run.sh status` → Redis Online
+3. `./run.sh scheduler enable`
+4. `./run.sh scheduler status` → inspect jobs
+5. Ensure playlist / domain schedules are configured in YAML when you rely on cron-driven jobs; without schedule entries, enable alone may show no jobs
+
+**When not to use farmer:** long documentaries, first-ever smoke test, quota-sensitive days, or when you need `--prompt-override`.
+
+---
+
+## 6. Planes 4–5 — Precedence (state vs env vs CLI)
+
+### 6.1 Music
+
+Priority (highest first):
+
+1. CLI `--music` / `--no-music` and `--music-file`
+2. Env `CLAWUPLOAD_INCLUDE_MUSIC` and `CLAWUPLOAD_INCLUDE_MUSIC_PATH`
+3. StudioState `audio.include_music` / `audio.music_path`
+4. Default: music **on**, mood-based track from `assets/music/<mood>/`
+
+**Enforcement:** any explicit path must:
+
+- Resolve under `MUSIC_BASE_DIR` (`assets/music` locally, `/app/assets/music` in Docker)
+- Exist as a file
+
+Otherwise the CLI exits with `Music path error` (no silent mood fallback).
+
+Relative paths are joined under the music root, e.g. `--music-file philosophy/Whispers of echo (online-audio-converter.com).mp3`.
+
+### 6.2 Secrets (env only)
+
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `OPENROUTER_API_KEY` | yes | Scripts, images, video clips |
+| `YOUTUBE_ACCESS_TOKEN_JSON` | yes for upload | Full OAuth JSON + refresh_token |
+| `XTTS_SERVICE_URL` | no | Default `http://xtts-service:8020` |
+| `REDIS_URL` | no | Compose sets `redis://redis:6379/0` |
+| `CLAWUPLOAD_INCLUDE_MUSIC` | no | `true`/`false` |
+| `CLAWUPLOAD_INCLUDE_MUSIC_PATH` | no | Under music root; quote if needed |
+| `CLAWUPLOAD_DOMAIN` / `CLAWUPLOAD_NICHE` | no | Defaults when CLI omits flags |
+
+---
+
+## 7. Plane 6 — YAML routing & content knobs
+
+| File | Controls |
+|------|----------|
+| [`app/configs/playlists.yaml`](../app/configs/playlists.yaml) | Domains → playlists, niches → playlists, tags, titles, styles |
+| [`app/configs/pipelines.yaml`](../app/configs/pipelines.yaml) | Pipeline defaults (`include_music`, image counts, etc.) |
+| [`app/configs/prompts.yaml`](../app/configs/prompts.yaml) | LLM prompt templates |
+| [`app/configs/styles.yaml`](../app/configs/styles.yaml) | Visual/edit styles (`viral_fast`, `cinematic`, `documentary`) |
+
+### Shorts domains (current)
+
+| Domain | YouTube playlist | Category |
+|--------|------------------|----------|
+| `techy` | Tech Shorts | 28 Science & Technology |
+| `space` | Space Shorts | 28 |
+| `health` | Health Shorts | 22 People & Blogs |
+| `finance` | Finance Shorts | 22 |
+| `general` | General Shorts | 25 News & Politics |
+
+### Long niches (current)
+
+| Niche | YouTube playlist | Category |
+|-------|------------------|----------|
+| `philosophy` | Mind Bending Ideas | 27 Education |
+| `simulation` | Simulation Theory | 27 |
+| `science_mysteries` | Mysteries of Science | 28 |
+| `ancient_wisdom` | Ancient Wisdom | 27 |
+
+Edit YAML → rebuild/rerun (`./run.sh` rebuilds). List with `./run.sh list …` to confirm.
+
+---
+
+## 8. Plane 7 — Checkpoint resume & redo
+
+**Where:** `temp/run_state.json`  
+**Related assets:** `temp/images/`, `temp/scripts/`, `output/shorts/short.mp4`, `output/long/`
+
+Typical Shorts stages: `articles_selected` → `script_generated` → `images_generated` → `video_created` → `uploaded`.
+
+| Situation | Behavior |
+|-----------|----------|
+| Re-run after upload OAuth failure | Reuses script/images/video if stages + files exist; retries upload |
+| `images_generated` but `temp/images` empty | Logs “Checkpoint images missing on disk; regenerating” |
+| Success | Checkpoint cleared; voice cache cleared |
+| Bad script in checkpoint | Delete `temp/run_state.json` (and preferably regenerate video assets) before re-run |
+| Want upload-only of existing mp4 | Keep `video_created` + file on disk; fix OAuth; re-run |
+
+**YouTube Shorts shelf:** vertical 9:16 alone is not enough. Keep final duration **≤ ~180 seconds** (prefer ~60s). Longer uploads still go to the channel/playlist but may not appear under Shorts.
+
+---
+
+## 9. Plane 8 — Harness verification
+
+```bash
+bash harness/verify.sh
+```
+
+Runs architecture layering sensors, design-token checks, pytest, and light Compose smoke. Use before committing code. This does **not** upload videos.
+
+Agent rules: [`AGENTS.md`](../AGENTS.md).
+
+---
+
+## 10. Pipelines (what each run does)
+
+### Shorts — `./run.sh run --pipeline shorts`
+
+1. Refresh/select RSS articles for domain  
+2. Write digest script (OpenRouter)  
+3. Generate scene images  
+4. TTS + optional music mix  
+5. Assemble vertical video + captions  
+6. Upload + create/add playlist  
+
+### Long — `./run.sh run --pipeline long`
+
+1. Generate/select topics for niche  
+2. Write long script  
+3. Scene build (emotion/pace)  
+4. Hybrid images + optional silent clips  
+5. Per-scene voice + music  
+6. Compose, upload, playlist  
+
+---
+
+## 11. Recipes (exact sequences)
+
+### A. First Shorts smoke test
+
+```bash
+./run.sh setup
+./run.sh status
+./run.sh list domains
+./run.sh run --pipeline shorts --domain general
+# Watch logs; on success: https://youtube.com/shorts/<id>
+# Files: output/shorts/short.mp4, logs/app.log
+```
+
+### B. Shorts with forced music bed
+
+```bash
+# Host path under assets/music; relative path is fine:
+./run.sh run --pipeline shorts --domain techy \
+  --music-file "techy/your_track.mp3"
+
+# Or set in .env (quoted), then:
+./run.sh run --pipeline shorts --domain techy --music
+```
+
+### C. Directed long-form
+
+```bash
+./run.sh run --pipeline long --niche philosophy \
+  --prompt-override "Explain the ship of Theseus in a clear 3-minute narration."
+```
+
+### D. Shorts with XTTS profile
+
+```bash
+# Put reference audio in voices/ (mounted read-only)
+./run.sh --with-tts run --pipeline shorts --domain space
+# Or set: ./run.sh config set voice.provider xtts
+```
+
+### E. Enable autonomous Shorts farmer
+
+```bash
+docker compose up -d
+./run.sh status
+./run.sh scheduler enable
+./run.sh scheduler status
+# Stop new work:
+./run.sh scheduler disable
+```
+
+### F. Full content redo after a bad checkpoint
+
+```bash
+rm -f temp/run_state.json
+rm -rf temp/images temp/scripts
+rm -f output/shorts/short.mp4
+./run.sh run --pipeline shorts --domain general
+```
+
+### G. Re-auth YouTube after `invalid_scope`
+
+```bash
+PYTHONPATH=app python scripts/youtube_oauth_setup.py
+# Paste new JSON into YOUTUBE_ACCESS_TOKEN_JSON in .env
+./run.sh run --pipeline shorts --domain general   # resumes video if checkpoint intact
+```
+
+---
+
+## 12. Paths & logs
+
+| Path | Purpose |
+|------|---------|
+| `output/shorts/` | Assembled Shorts mp4 |
+| `output/long/` | Assembled long mp4 |
+| `output/studio_state.json` | Dynamic StudioState |
+| `output/playlist_cache.json` | Cached YouTube playlist IDs |
+| `output/articles_active.csv` | Shorts article queue |
+| `output/voice_cache/` | TTS segment cache |
+| `temp/run_state.json` | Pipeline checkpoint |
+| `temp/images/` | Scene stills (resume assets) |
+| `temp/scripts/` | Saved script text |
+| `temp/audio/` | Voiceover / mix intermediates |
+| `logs/app.log` | Application log |
+| `assets/music/<mood>/` | Music library |
+| `assets/svg_files/` | Architecture SVGs |
+
+Do **not** commit `output/shorts/*.mp4`, `temp/`, or `logs/` (gitignored). Large mp4s will be rejected by GitHub (>100 MB).
+
+---
+
+## 13. Troubleshooting matrix
+
+| Symptom | Cause | What to do |
+|---------|--------|------------|
+| `invalid_scope: Bad Request` | Refresh token / scope mismatch | Re-run `youtube_oauth_setup.py`; replace `YOUTUBE_ACCESS_TOKEN_JSON` |
+| `Music path error` / must be under … | Path outside `assets/music` or missing file | Use path under music root; quote spaces/parens in `.env` |
+| `.env: syntax error near unexpected token '('` | Unquoted path with `()` | Quote: `CLAWUPLOAD_INCLUDE_MUSIC_PATH="…"` |
+| Upload OK but not on Shorts shelf | Duration > ~180s (or not vertical) | Clear checkpoint; regenerate shorter script/audio |
+| Images regenerate every run | Old bug wiped `temp/images`; or files missing | Confirm resume logs “Reusing N scene images”; keep dir between failed uploads |
+| Redis Offline in `status` | Compose not up | `docker compose up -d` |
+| XTTS Offline (gTTS fallback) | No TTS profile / no GPU service | `./run.sh --with-tts …` or point `voice.xtts_service_url` |
+| `Insufficient permission` | Missing `youtube` manage scope | Re-OAuth with upload + youtube scopes |
+| OpenRouter billing / empty JSON | No credits or bad key | Fund OpenRouter; fix `OPENROUTER_API_KEY` |
+| `GH001: Large files` on push | Committed `short.mp4` | Remove from git; keep under `output/` only (gitignored) |
+| Scheduler enabled, no jobs | No cron/schedule wiring for domains | Check `scheduler status`; configure schedules in playlist config when using farmer |
+| Playlist created, video not Shorts | Same as duration issue | Shorten; keep `#Shorts` in title/description as metadata only |
+
+---
+
+## 14. Voice service (optional scale-out)
+
+```bash
+# Bare metal / Colab GPU:
+PYTHONPATH=app python scripts/start_xtts_api.py --port 8020 --device cuda
+
+# Point studio at it:
+./run.sh config set voice.xtts_service_url http://<gpu-host>:8020
+./run.sh config set voice.provider xtts
+```
+
+Reference clip: place under `voices/`; system targets `/app/voices/my_voice.wav` after conversion.
+
+---
+
+*ClawUpload Operations Manual — single-file operator edition*

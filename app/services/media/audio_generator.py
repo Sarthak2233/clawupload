@@ -24,10 +24,13 @@ def _resolve_music_file(
         logger.info("Background music disabled")
         return None
     if music_path:
-        if os.path.isfile(music_path):
-            logger.info("Using explicit background music: %s", music_path)
-            return music_path
-        logger.warning("Explicit music path not found: %s — falling back to mood select", music_path)
+        # Explicit path must already be allowed + exist (CLI/Celery enforce);
+        # re-check here so direct callers cannot silently fall back.
+        from utils.audio_options import enforce_music_path
+
+        resolved = enforce_music_path(music_path)
+        logger.info("Using explicit background music: %s", resolved)
+        return resolved
     mood = classify_script_mood(script)
     logger.info("Determined script mood: %s", mood)
     return get_music_path(mood)

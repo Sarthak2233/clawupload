@@ -111,25 +111,29 @@ def run(
     music_file: Optional[str] = typer.Option(
         None,
         "--music-file",
-        help="Explicit background music file path (overrides mood selection)",
+        help="Background music under assets/music (overrides mood selection)",
     ),
 ):
     """Trigger a pipeline run."""
     from pipelines.long_video_pipeline import LongVideoPipeline
     from pipelines.shorts_pipeline import ShortsPipeline
     from core.config import get_long_pipeline_config, get_shorts_pipeline_config
-    from utils.audio_options import resolve_include_music, resolve_music_path
+    from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
 
     include_music = resolve_include_music(
         cli_music=music,
         env_value=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC"),
         state_value=state.get("audio.include_music"),
     )
-    resolved_music_path = resolve_music_path(
-        cli_path=music_file,
-        env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
-        state_path=state.get("audio.music_path"),
-    )
+    try:
+        resolved_music_path = resolve_music_path(
+            cli_path=music_file,
+            env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
+            state_path=state.get("audio.music_path"),
+        )
+    except MusicPathError as exc:
+        rprint(f"[bold red]Music path error:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
     
     # Resolve overrides: State < Env < CLI
     if pipeline == "long":
