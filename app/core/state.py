@@ -26,7 +26,11 @@ DEFAULT_STATE = {
         "language": "en",
         "base_speed": 1.0,
         "xtts_service_url": os.getenv("XTTS_SERVICE_URL", "http://xtts-service:8020"),
-        "speaker_wav": None,
+        "speaker_wav": "/app/voices/my_voice.wav",
+    },
+    "audio": {
+        "include_music": True,
+        "music_path": None,
     },
     "runtime_overrides": {
         "pause_all_uploads": False,

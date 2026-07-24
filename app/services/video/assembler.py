@@ -4,7 +4,6 @@ from moviepy.editor import (
     AudioFileClip,
     CompositeVideoClip,
     ImageClip,
-    TextClip,
     concatenate_videoclips,
 )
 
@@ -12,7 +11,7 @@ from core.constants import OUTPUT_SHORTS_DIR
 from core.logger import get_logger
 from services.audio.voice_generator import VoiceConfig
 from services.media.audio_generator import generate_audio
-from services.video.subtitles import create_positioned_textclip
+from services.video.subtitles import build_timed_captions, create_positioned_textclip
 from services.video.effects import zoom_in_effect
 
 logger = get_logger(__name__)
@@ -22,14 +21,15 @@ def create_video(
     script: str,
     image_dir: str,
     topic: str,
-    style_cfg: dict | None = None,      # ← NEW
-    music_volume_db: int = -10,         # ← NEW
-    tts_language: str = "en",           # ← NEW
+    style_cfg: dict | None = None,
+    music_volume_db: int = -10,
+    tts_language: str = "en",
     voice_config: VoiceConfig | None = None,
+    include_music: bool = True,
+    music_path: str | None = None,
 ) -> str:
     """
     Assemble the final short video from scene images, text overlays, and audio.
-    Shorts always include gTTS voiceover and background music stitched by the app.
 
     Returns the path to the output MP4 file.
     """
@@ -64,6 +64,8 @@ def create_video(
         tts_language=tts_language,
         voice_config=voice_config,
         scene_texts=scene_texts,
+        include_music=include_music,
+        music_path=music_path,
     )
 
     # Unpack result with backward compatibility
@@ -98,20 +100,23 @@ def create_video(
 
     video = concatenate_videoclips(clips, method="compose")
 
-    # Create positioned text clips using measured offsets/durations when available
+    # Sentence-level captions timed to scene (or full-script) audio windows
+    timed_captions = build_timed_captions(
+        scene_texts,
+        scene_offsets,
+        scene_durations,
+        audio_duration,
+    )
+    max_caption_w = style.get("max_text_width", 980)
     txt_clips = []
-    # We already have scene_texts list built above
-    for i, scene_text in enumerate(scene_texts):
-        start = scene_offsets[i] if scene_offsets and i < len(scene_offsets) else (i * duration_per_scene)
-        dur = scene_durations[i] if scene_durations and i < len(scene_durations) else duration_per_scene
-
+    for cap in timed_captions:
         txt = create_positioned_textclip(
-            scene_text,
+            cap["text"],
             video,
             style=style,
-            start=start,
-            duration=dur,
-            max_width=680,
+            start=cap["start"],
+            duration=cap["duration"],
+            max_width=max_caption_w,
         )
         txt_clips.append(txt)
 

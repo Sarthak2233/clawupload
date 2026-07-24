@@ -1,0 +1,21 @@
+---
+description: Interactive 8-state machine requirements and state styles.
+globs: "docs/**/*.html", "docs/**/*.css", "docs/**/*.js"
+---
+
+# Interactive State Machine Transitions
+
+Interactive UI components (e.g. nodes, selector cards, links) must support the following 8 states:
+
+| State | Visual Response |
+| :--- | :--- |
+| **Idle** | Base canvas token styles. |
+| **Hover** | Glow borders, subtle lift offset (`translateY(-2px)`). |
+| **Focus** | High contrast outline ring (`--outline-ring`). |
+| **Pressed** | Scale down (`scale(0.97)`), deep background change. |
+| **Loading** | Pulse opacity, showing progress bar or spinner. |
+| **Success** | Neon green pulse check indicator. |
+| **Failure** | Neon pink wobble or red alert warning indicator. |
+| **Disabled**| Dimmed opacity (0.4), pointer events set to none. |
+
+Ensure focus transitions have proper visual properties.

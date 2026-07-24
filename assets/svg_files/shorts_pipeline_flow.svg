@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+
+    <linearGradient id="shortsHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e" />
+    </marker>
+    <marker id="arrow-sub" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#312e81" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+
+  <!-- Title -->
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Shorts RSS Pipeline &amp; Autonomous Scheduler Flow</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">High-velocity RSS feed ingestion, prompt structuring, 9:16 portrait compositing &amp; playlist routing</text>
+  </g>
+
+  <!-- PIPELINE STEPS FLOW (Horizontal Pipeline) -->
+
+  <!-- STEP 1: RSS TRIGGER / SCHEDULER -->
+  <g transform="translate(40, 110)">
+    <rect x="0" y="0" width="165" height="150" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1.5" rx="8" filter="url(#glow)"/>
+    <rect x="0" y="0" width="165" height="28" fill="url(#shortsHeader)" rx="8"/>
+    <rect x="0" y="18" width="165" height="10" fill="url(#shortsHeader)"/>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">1. Trigger &amp; Domains</text>
+
+    <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">Inputs:</text>
+    <text x="12" y="66" fill="#cbd5e1" font-size="11">• Domain: techy, space</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• RSS Feed Parser</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">• APScheduler trigger</text>
+    
+    <rect x="10" y="115" width="145" height="24" fill="#881337" rx="4"/>
+    <text x="82" y="131" fill="#fecdd3" font-size="10" font-weight="600" text-anchor="middle">Extract Top Story</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 205 185 L 225 185" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- STEP 2: SCRIPT GENERATION -->
+  <g transform="translate(225, 110)">
+    <rect x="0" y="0" width="175" height="150" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1.5" rx="8" filter="url(#glow)"/>
+    <rect x="0" y="0" width="175" height="28" fill="url(#shortsHeader)" rx="8"/>
+    <rect x="0" y="18" width="175" height="10" fill="url(#shortsHeader)"/>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">2. Shorts Script Writer</text>
+
+    <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">OpenRouter LLM:</text>
+    <text x="12" y="66" fill="#cbd5e1" font-size="11">• Prompts (prompts.yaml)</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Fast 30-50s Hook</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">• Scene Visual Tags</text>
+
+    <rect x="10" y="115" width="155" height="24" fill="#0f172a" stroke="#334155" rx="4"/>
+    <text x="87" y="131" fill="#38bdf8" font-size="10" font-weight="600" text-anchor="middle">Script JSON + Prompts</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 400 185 L 420 185" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- STEP 3: ASSET GENERATION (IMAGE & AUDIO) -->
+  <g transform="translate(420, 110)">
+    <rect x="0" y="0" width="185" height="150" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1.5" rx="8" filter="url(#glow)"/>
+    <rect x="0" y="0" width="185" height="28" fill="url(#shortsHeader)" rx="8"/>
+    <rect x="0" y="18" width="185" height="10" fill="url(#shortsHeader)"/>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">3. Asset Generation</text>
+
+    <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">Parallel Synthesis:</text>
+    <text x="12" y="66" fill="#cbd5e1" font-size="11">• Images: OpenRouter/FLUX</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Audio: gTTS / XTTS</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">• Audio Hash Cache Check</text>
+
+    <rect x="10" y="115" width="165" height="24" fill="#0f172a" stroke="#334155" rx="4"/>
+    <text x="92" y="131" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">Audio + Image Frames</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <path d="M 605 185 L 625 185" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- STEP 4: VIDEO ASSEMBLY -->
+  <g transform="translate(625, 110)">
+    <rect x="0" y="0" width="175" height="150" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1.5" rx="8" filter="url(#glow)"/>
+    <rect x="0" y="0" width="175" height="28" fill="url(#shortsHeader)" rx="8"/>
+    <rect x="0" y="18" width="175" height="10" fill="url(#shortsHeader)"/>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">4. Video Assembler</text>
+
+    <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">MoviePy / FFmpeg:</text>
+    <text x="12" y="66" fill="#cbd5e1" font-size="11">• Vertical 1080x1920</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Burn-in Subtitles</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">• Domain Music Mix</text>
+
+    <rect x="10" y="115" width="155" height="24" fill="#0f172a" stroke="#334155" rx="4"/>
+    <text x="87" y="131" fill="#fbbf24" font-size="10" font-weight="600" text-anchor="middle">output/.../short.mp4</text>
+  </g>
+
+  <!-- Arrow 4 -> 5 -->
+  <path d="M 800 185 L 820 185" stroke="#f43f5e" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- STEP 5: YOUTUBE UPLOAD -->
+  <g transform="translate(820, 110)">
+    <rect x="0" y="0" width="140" height="150" fill="url(#cardGrad)" stroke="#ff0000" stroke-width="1.5" rx="8"/>
+    <rect x="0" y="0" width="140" height="28" fill="#cc0000" rx="8"/>
+    <rect x="0" y="18" width="140" height="10" fill="#cc0000"/>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">5. YouTube</text>
+
+    <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">Distribution:</text>
+    <text x="12" y="66" fill="#cbd5e1" font-size="11">• OAuth Upload</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Add to Domain</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">  Playlist</text>
+
+    <rect x="8" y="115" width="124" height="24" fill="#991b1b" rx="4"/>
+    <text x="70" y="131" fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle">Published #Shorts</text>
+  </g>
+
+  <!-- BOTTOM DETAILED PANEL: DYNAMIC STATE & CACHING INTEGRATION -->
+  <g transform="translate(40, 290)">
+    <rect x="0" y="0" width="920" height="260" fill="#1e293b" stroke="#334155" stroke-width="1" rx="10"/>
+    <text x="20" y="30" fill="#f8fafc" font-size="15" font-weight="700">Shorts Farmer Infrastructure &amp; Technical Subsystems</text>
+
+    <!-- Subsystem 1: Content-Hash Audio Cache -->
+    <g transform="translate(20, 50)">
+      <rect x="0" y="0" width="280" height="185" fill="#0f172a" stroke="#38bdf8" stroke-width="1" rx="6"/>
+      <text x="15" y="25" fill="#38bdf8" font-size="13" font-weight="600">Content-Hash Audio Caching</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">Prevent duplicate XTTS/gTTS API costs:</text>
+      <text x="15" y="70" fill="#94a3b8" font-size="11">1. Compute SHA-256 hash of line text</text>
+      <text x="15" y="88" fill="#94a3b8" font-size="11">2. Look up in output/audio_cache/</text>
+      <text x="15" y="106" fill="#94a3b8" font-size="11">3. Hit → Reuse existing .wav asset</text>
+      <text x="15" y="124" fill="#94a3b8" font-size="11">4. Miss → Synthesize &amp; store hash entry</text>
+
+      <rect x="15" y="145" width="250" height="26" fill="#0369a1" rx="4"/>
+      <text x="140" y="162" fill="#e0f2fe" font-size="10" font-weight="600" text-anchor="middle">Zero-Redundancy Voice Synthesis</text>
+    </g>
+
+    <!-- Subsystem 2: Domain Audio Matching -->
+    <g transform="translate(320, 50)">
+      <rect x="0" y="0" width="280" height="185" fill="#0f172a" stroke="#f43f5e" stroke-width="1" rx="6"/>
+      <text x="15" y="25" fill="#f43f5e" font-size="13" font-weight="600">Domain Music Matching</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">Smart background music selection:</text>
+      <text x="15" y="70" fill="#94a3b8" font-size="11">• Domain: techy → assets/music/techy/</text>
+      <text x="15" y="88" fill="#94a3b8" font-size="11">• Domain: space → assets/music/space/</text>
+      <text x="15" y="106" fill="#94a3b8" font-size="11">• Domain: general → assets/music/general/</text>
+      <text x="15" y="124" fill="#94a3b8" font-size="11">• Dynamic ducking under voice track</text>
+
+      <rect x="15" y="145" width="250" height="26" fill="#be123c" rx="4"/>
+      <text x="140" y="162" fill="#ffe4e6" font-size="10" font-weight="600" text-anchor="middle">Automated Audio Ducking &amp; Mix</text>
+    </g>
+
+    <!-- Subsystem 3: Playlist Categorization -->
+    <g transform="translate(620, 50)">
+      <rect x="0" y="0" width="280" height="185" fill="#0f172a" stroke="#10b981" stroke-width="1" rx="6"/>
+      <text x="15" y="25" fill="#10b981" font-size="13" font-weight="600">Automatic Playlist Engine</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">YouTube API auto-routing:</text>
+      <text x="15" y="70" fill="#94a3b8" font-size="11">1. Reads playlists.yaml rules</text>
+      <text x="15" y="88" fill="#94a3b8" font-size="11">2. Queries existing channel playlists</text>
+      <text x="15" y="106" fill="#94a3b8" font-size="11">3. Creates playlist if non-existent</text>
+      <text x="15" y="124" fill="#94a3b8" font-size="11">4. Inserts video into targeted domain list</text>
+
+      <rect x="15" y="145" width="250" height="26" fill="#047857" rx="4"/>
+      <text x="140" y="162" fill="#d1fae5" font-size="10" font-weight="600" text-anchor="middle">Dynamic Channel Organization</text>
+    </g>
+  </g>
+</svg>

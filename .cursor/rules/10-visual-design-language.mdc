@@ -1,0 +1,21 @@
+---
+description: Establishes visual brain aesthetics, palette mapping, and variables.
+globs: "docs/**/*.html", "docs/**/*.css", "assets/**/*.css"
+---
+
+# Visual Design Language & Palette tokens
+
+All dashboards and visual assets must align with the Sleek Dark Math aesthetic:
+
+## 1. Core Color System
+- Absolute Background: Dark/mathematical depth (`#05070a`, `--canvas-bg`).
+- Panel Overlays: Semi-transparent glass (`rgba(9, 14, 23, 0.7)`, `--panel-bg`).
+- Highlights & Accent Neon:
+  - Cyan Accent (`#00f0ff`, `--color-cyan`)
+  - Pink/Magenta indicator (`#ff007f`, `--color-pink`)
+  - Purple line glow (`#8f00ff`, `--color-purple`)
+
+## 2. Enforcing Tokens
+- Direct hexadecimal color definitions inside CSS files or tags are forbidden.
+- Always use CSS variables from the design system (e.g. `var(--accent-blue)`).
+- Compliance is enforced by `harness/sensors/token_fitness.py`.

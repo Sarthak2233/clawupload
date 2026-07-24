@@ -17,8 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 
 from google_auth_oauthlib.flow import InstalledAppFlow  # noqa: E402
-
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+from services.youtube.scopes import SCOPES  # noqa: E402
 
 
 def main() -> None:
@@ -29,6 +28,7 @@ def main() -> None:
         sys.exit(1)
 
     print("Opening browser for YouTube OAuth consent …")
+    print("Scopes:", ", ".join(SCOPES))
     flow = InstalledAppFlow.from_client_secrets_file(str(secrets), SCOPES)
     creds = flow.run_local_server(port=0)
 

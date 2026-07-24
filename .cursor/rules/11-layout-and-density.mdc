@@ -1,0 +1,23 @@
+---
+description: Layout grid systems, typography, and mathematical margins.
+globs: "docs/**/*.html", "docs/**/*.css"
+---
+
+# Layout, Densities & Typography
+
+Respect structural hierarchies for layout spacing:
+
+## 1. 4px Vertical Grid System
+- All margins, paddings, gaps, and line-heights must be multiples of 4px.
+- Use variable values:
+  - `--space-xxs`: 4px
+  - `--space-xs`: 8px
+  - `--space-sm`: 12px
+  - `--space-md`: 16px
+  - `--space-lg`: 24px
+  - `--space-xl`: 32px
+
+## 2. Typography
+- Standard system uses modern geometrical sans-serif fonts (e.g. `Inter`, `Outfit`) and clean monospace (`Fira Code`, `JetBrains Mono`) for logs/tables/metrics.
+- Headers should have light/medium weights with distinct spacing.
+- Always use relative sizing (`rem` or `em`) instead of absolute pixels.

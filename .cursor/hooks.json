@@ -1,0 +1,4 @@
+{
+  "afterFileEdit": "bash harness/sensors/run-fast-sensors.sh",
+  "afterShellExecution": "bash harness/hooks/audit-log.sh"
+}

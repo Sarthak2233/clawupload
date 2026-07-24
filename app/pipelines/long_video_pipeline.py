@@ -15,9 +15,14 @@ from services.content.script_writer import (
     write_long_script,
 )
 from services.audio.voice_generator import get_voice_config_from_pipeline
+from services.content.script_store import save_script_to_temp
 from services.video.long_composer import create_long_video
-from services.youtube.playlist_manager import organize_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
+from utils.checkpoint import (
+    PipelineCheckpoint,
+    load_checkpoint,
+    save_checkpoint,
+)
 
 logger = get_logger(__name__)
 
@@ -40,10 +45,12 @@ class LongVideoPipeline(BasePipeline):
         config: dict,
         output_dir: str | None = None,
         target_niche: str | None = None,
+        prompt_override: str | None = None,
     ):
         super().__init__(config)
         self.output_dir = output_dir
         self.target_niche = target_niche or os.getenv("CLAWUPLOAD_NICHE")
+        self.prompt_override = prompt_override
 
     def _resolve_playlist_profile(self, niche: str) -> dict:
         """Resolve playlist profile for the target niche."""
@@ -108,6 +115,8 @@ class LongVideoPipeline(BasePipeline):
         logger.info("ClawUpload — Long-Form Hybrid Video Pipeline")
         logger.info("=" * 50)
 
+        cp = load_checkpoint("long") or PipelineCheckpoint(pipeline_type="long")
+
         available_niches = get_all_long_niches()
         logger.info("Available niches: %s", available_niches)
 
@@ -124,20 +133,37 @@ class LongVideoPipeline(BasePipeline):
             playlist_profile.get("category_id", "27"),
         )
 
-        topic = self._determine_topic(playlist_profile)
-        if not topic:
-            logger.error("Could not determine topic. Aborting.")
-            return
+        if cp.has_stage("topic_selected") and cp.topic:
+            logger.info("RESUMING: Using checkpointed topic '%s'", cp.topic)
+            topic = cp.topic
+        else:
+            topic = self._determine_topic(playlist_profile)
+            if not topic:
+                logger.error("Could not determine topic. Aborting.")
+                return
+            cp.topic = topic
+            cp.mark_stage("topic_selected")
+            save_checkpoint(cp)
         
         num_scenes = self.config.get("num_scenes", 22)
         video_clip_ratio = float(self.config.get("video_clip_ratio", 0.3))
 
         logger.info("Topic: %s", topic)
         logger.info("Generating long script (%d scenes) …", num_scenes)
-        script = write_long_script(topic, num_scenes=num_scenes)
-        if not script:
-            logger.error("Long script generation failed. Aborting.")
-            return
+        
+        if cp.has_stage("script_generated") and cp.script:
+            logger.info("RESUMING: Using checkpointed script …")
+            script = cp.script
+        else:
+            script = write_long_script(topic, num_scenes=num_scenes, prompt_override=self.prompt_override)
+            if not script:
+                logger.error("Long script generation failed. Aborting.")
+                return
+            cp.script = script
+            cp.mark_stage("script_generated")
+            save_checkpoint(cp)
+            
+        save_script_to_temp(script, pipeline="long")
         logger.info("Script: %d words", len(script.split()))
 
         style_cfg = get_styles_config().get(style_name, {})
@@ -160,17 +186,29 @@ class LongVideoPipeline(BasePipeline):
         music_volume_db = self.config.get("music_volume_db", -8)
         tts_language = self.config.get("tts_language", "en")
         voice_config = get_voice_config_from_pipeline(self.config)
+        include_music = bool(self.config.get("include_music", True))
+        music_path = self.config.get("music_path")
 
-        video_path = create_long_video(
-            script,
-            topic,
-            scenes,
-            style_cfg=style_cfg,
-            music_volume_db=music_volume_db,
-            tts_language=tts_language,
-            voice_config=voice_config,
-            video_config=self.config,
-        )
+        if cp.has_stage("video_created") and cp.video_path and os.path.exists(cp.video_path):
+            logger.info("RESUMING: Using existing assembled video at %s", cp.video_path)
+            video_path = cp.video_path
+        else:
+            video_path = create_long_video(
+                script,
+                topic,
+                scenes,
+                style_cfg=style_cfg,
+                music_volume_db=music_volume_db,
+                tts_language=tts_language,
+                voice_config=voice_config,
+                video_config=self.config,
+                include_music=include_music,
+                music_path=music_path,
+            )
+            cp.video_path = video_path
+            cp.mark_stage("video_created")
+            save_checkpoint(cp)
+            
         logger.info("Video created: %s", video_path)
 
         upload_meta = build_upload_metadata(topic, script, playlist_profile)
@@ -178,17 +216,22 @@ class LongVideoPipeline(BasePipeline):
         logger.info("Title: %s", upload_meta["title"])
         logger.info("Category: %s | Tags: %s", upload_meta["category_id"], upload_meta["tags"][:5])
 
-        video_id = None
-        try:
-            video_id = upload_to_youtube(
-                video_path,
-                upload_meta["title"],
-                upload_meta["description"],
-                tags=upload_meta["tags"],
-                category_id=upload_meta["category_id"],
-            )
-        except Exception as exc:
-            logger.error("YouTube upload failed: %s", exc)
+        video_id = cp.video_id if cp.has_stage("uploaded") else None
+        if not video_id:
+            try:
+                video_id = upload_to_youtube(
+                    video_path,
+                    upload_meta["title"],
+                    upload_meta["description"],
+                    tags=upload_meta["tags"],
+                    category_id=upload_meta["category_id"],
+                )
+                if video_id:
+                    cp.video_id = video_id
+                    cp.mark_stage("uploaded")
+                    save_checkpoint(cp)
+            except Exception as exc:
+                logger.error("YouTube upload failed: %s", exc)
 
         if video_id:
             logger.info("SUCCESS! https://youtube.com/watch?v=%s", video_id)
@@ -200,6 +243,8 @@ class LongVideoPipeline(BasePipeline):
                     logger.info("Video added to playlist: %s", target_playlist)
                 else:
                     logger.warning("Failed to add video to playlist: %s", target_playlist)
+            
+            self.finalize_successful_run()
         else:
             logger.warning("Upload failed — video saved locally at %s", video_path)
 

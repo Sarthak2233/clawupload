@@ -1,88 +1,205 @@
 # ClawUpload — Automated YouTube Content Studio
 
-ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTube videos. It features a **Dynamic Control Plane** (CLI) for real-time orchestration of Shorts and Long-form content.
+ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTube videos. It features a **Dynamic Control Plane** (CLI) for real-time orchestration of Shorts and Long-form content, with XTTS voice cloning and automatic playlist organization.
 
-## Key Features
-- **Dynamic Control Plane:** Manage domains, niches, and global overrides via CLI without restarts.
-- **Shorts Pipeline:** RSS-driven, domain-filtered viral content with automated image/voice synthesis.
-- **Long-form Pipeline:** Topic-generator driven documentaries with hybrid video clips and emotional pacing.
-- **XTTS Voice Cloning:** Scene-level emotional control with high-quality voiceover.
-- **Automated YouTube Management:** Auto-playlist creation and video organization.
+## Architecture
+
+![ClawUpload System Overview](assets/svg_files/system_overview.svg)
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        ClawUpload Studio                            │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  [Shorts]                           [Long-form]                     │
+│     │                                    │                          │
+│     ▼                                    ▼                          │
+│  RSS Feeds ───────────────────► Topic Generator                     │
+│  (domain-filtered)              (niche-based)                       │
+│     │                                    │                          │
+│     ▼                                    ▼                          │
+│  Script Writer ◄──────────────────► Script Writer                   │
+│     │                                    │                          │
+│     ▼                                    ▼                          │
+│  Scene Builder ◄──────────────────► Scene Builder                   │
+│  (images only)                    (emotion/pace metadata)           │
+│     │                                    │                          │
+│     ├─────────────────┐   ┌──────────────┤                          │
+│     ▼                 │   │              ▼                          │
+│  Image Gen         XTTS Voice Gen    Image/Video Gen                │
+│     │                 │   │              │                          │
+│     │                 ▼   ▼              │                          │
+│     │        Audio Shaper ◄──────────────┤                          │
+│     │        (pauses, pitch, mix)        │                          │
+│     │                 │                  │                          │
+│     ▼                 ▼                  ▼                          │
+│  Video Assembler ◄──────────────► Long Composer                     │
+│     │                                    │                          │
+│     ▼                                    ▼                          │
+│  YouTube Upload + Playlist Manager ◄────┘                           │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+## Pipeline Modes
+
+| Mode | Trigger | Topics From | Visuals | Voice | Organization |
+|------|---------|-------------|---------|-------|--------------|
+| **Shorts** | `./run.sh run --pipeline shorts` | RSS feeds (domain-filtered) | OpenRouter images | XTTS or gTTS | Auto-playlist by domain |
+| **Long-form** | `./run.sh run --pipeline long` | AI topic_generator (niche-based) | Hybrid: silent clips + images | XTTS with emotion/pace | Auto-playlist by niche |
+
+**Key Features:**
+- **Dynamic Control Plane:** Manage studio behavior (pausing, niches, domains) via CLI without restarts.
+- **Model-generated Video Clips:** Hybrid visual approach using AI video clips and high-quality images.
+- **XTTS Voice Cloning:** Scene-level emotional pacing and voice cloning via reference audio.
+- **Autonomous Mode (Shorts Only):** Set-and-forget automation for Shorts production using a background scheduler and task queue.
+- **Automated Organization:** Automatic YouTube playlist creation and categorization.
+- **Content-hash Caching:** Avoids redundant audio synthesis for the same script content.
 
 ---
 
-## Quick Start
+## Autonomous Mode (Shorts Farmer)
 
-### 1. Prerequisites
-- Docker & Docker Compose
-- [OpenRouter](https://openrouter.ai/keys) API Key
-- YouTube Data API v3 enabled (OAuth 2.0 Desktop credentials)
+ClawUpload can run as a fully autonomous "farmer" for YouTube Shorts. This mode uses **APScheduler** and **Celery** to trigger runs based on your `playlists.yaml` schedules.
 
-### 2. Configure Environment
+### ⚠️ IMPORTANT: Before Enabling
+- **Shorts Only:** Autonomy is strictly for **Shorts**. Long-form videos remain manual (Directed) to ensure high-quality storytelling.
+- **Costs:** Background production will consume API credits and YouTube quotas. Use `studio status` to monitor.
+- **Activation:** Autonomy is **DISABLED BY DEFAULT**. Starting Docker containers will not trigger runs until enabled via CLI.
+
+### 1. Start the Automation Stack
 ```bash
-cp .env.example .env
-# Edit .env with your OPENROUTER_API_KEY and YOUTUBE_ACCESS_TOKEN_JSON
+# Start Redis, Worker, and Scheduler
+docker compose up -d
 ```
 
-### 3. Setup & Run
+### 2. Enable & Monitor
 ```bash
-# Verify studio status
-./run.sh status
+# Enable the farmer
+./run.sh scheduler enable
 
-# List available configurations
-./run.sh list playlists
-
-# Run a pipeline manually
-./run.sh run --pipeline shorts --domain techy
+# Check the queue
+./run.sh scheduler status
 ```
 
 ---
 
 ## Studio CLI (Dynamic Control Plane)
 
-The CLI is the primary way to interact with your studio. Inside the Docker container, use the `studio` alias.
+The CLI is your single command center. Use `./run.sh` to execute commands inside the Docker environment.
 
-| Command | Description |
-|---------|-------------|
-| `./run.sh status` | Show current settings, activity, and infrastructure health. |
-| `./run.sh list [playlists\|domains\|niches]` | List available configuration profiles. |
-| `./run.sh config set <key> <value>` | Update settings dynamically (e.g., `active_configurations.shorts.default_domain`). |
-| `./run.sh run` | Trigger a pipeline with optional flag overrides. |
-| `./run.sh cleanup` | Purge temporary processing files. |
+| Command | Usage | Description |
+| :--- | :--- | :--- |
+| `setup` | `./run.sh setup` | Interactive key/OAuth/asset validation. |
+| `status` | `./run.sh status` | Full dashboard: settings, health, and activity. |
+| `run` | `./run.sh run [args]` | Trigger manual pipelines. |
+| | `--prompt-override` | **[NEW]** Direct instructions for the AI. |
+| `scheduler` | `./run.sh scheduler <cmd>`| Manage background Shorts automation. |
+| `config` | `./run.sh config <cmd>` | Update studio settings in real-time. |
+| `diagrams` | `./run.sh diagrams sync` | **[NEW]** Synchronize all SVG architecture diagrams with code. |
+| `list` | `./run.sh list <item>` | View configured playlists, domains, or niches. |
+| `cleanup` | `./run.sh cleanup` | Interactive temporary file purging. |
 
-### Dynamic Overrides Example
+---
+
+## 🎨 Visual Architecture & Interactive Viewer
+
+ClawUpload features a suite of 8 self-contained SVG visual diagrams in `assets/svg_files/` that automatically synchronize with codebase configurations via `./run.sh diagrams sync`.
+
+Explore the interactive dark-mode dashboard:
+- **Interactive Studio Dashboard:** [`docs/architecture_viewer.html`](docs/architecture_viewer.html)
+- **AI Storytelling Matrix:** [`assets/svg_files/ai_storytelling_matrix.svg`](assets/svg_files/ai_storytelling_matrix.svg)
+- **Pipeline Execution Lifecycle:** [`assets/svg_files/pipeline_execution_lifecycle.svg`](assets/svg_files/pipeline_execution_lifecycle.svg)
+- **Control Plane & State Hierarchy:** [`assets/svg_files/control_plane_and_state.svg`](assets/svg_files/control_plane_and_state.svg)
+- **Distributed GPU Infrastructure:** [`assets/svg_files/distributed_gpu_topology.svg`](assets/svg_files/distributed_gpu_topology.svg)
+
+---
+
+## Directed Content (Long-form Overrides)
+
+For high-quality documentaries, use the **Directed Mode** to steer the AI's creativity:
+
 ```bash
-# Pause all scheduled uploads
-./run.sh config set runtime_overrides.pause_all_uploads true
+# Manual run with a specific story hook
+./run.sh run --pipeline long --niche simulation --prompt-override "Tell the story of the 1930s simulation experiment, keep it dark and moody."
+```
 
-# Change the default long-form niche
-./run.sh config set active_configurations.long.default_niche simulation
+### 2. Configure Environment
+```bash
+cp .env.example .env
+# Edit .env with your keys
+# YOUTUBE_ACCESS_TOKEN_JSON={"token":"...","refresh_token":"...", ...}
+```
+
+### 3. Setup Assets
+- **Background Music:** Place MP3s in `assets/music/{finance,techy,general,space,health,documentary}`.
+- **Voice Reference:** (Optional) Add a reference WAV in `voices/` for XTTS.
+
+### 4. Interactive Control
+The **Studio CLI** is the primary way to manage your content.
+```bash
+# View studio status and settings
+./run.sh status
+
+# List configured playlists and niches
+./run.sh list playlists
+
+# Manually trigger a Shorts run for a specific domain
+./run.sh run --pipeline shorts --domain techy
+```
+
+---
+
+## Run Command Matrix (CLI)
+
+### Shorts Pipeline (RSS-driven)
+```bash
+# Run for a specific domain
+./run.sh run --pipeline shorts --domain techy
+./run.sh run --pipeline shorts --domain space
+./run.sh run --pipeline shorts --domain health
+```
+
+### Long-Form Pipeline (Topic Generator)
+```bash
+# Run for a specific niche
+./run.sh run --pipeline long --niche philosophy
+./run.sh run --pipeline long --niche simulation
+
+# Explicit topic override
+./run.sh run --pipeline long --topic "Why the universe might be a simulation"
+```
+
+### Deployment with XTTS
+```bash
+# Start with XTTS service (GPU required)
+./run.sh --with-tts run --pipeline long
+
+# OR: Run a standalone XTTS server (e.g. on Colab or remote GPU)
+PYTHONPATH=app python scripts/start_xtts_api.py
 ```
 
 ---
 
 ## Configuration Reference
 
-### Pipeline Settings (`app/configs/pipelines.yaml`)
-Contains "fixed" technical settings like resolution, fps, and codecs.
-
-### Playlist Profiles (`app/configs/playlists.yaml`)
-Defines the structure, tags, and metadata templates for your YouTube channels.
-
-### Prompts & Styles
-- `app/configs/prompts.yaml`: LLM templates for scripts and topics.
-- `app/configs/styles.yaml`: Visual styling (fonts, positions, animations) per profile.
+| File | Purpose |
+|------|---------|
+| `app/configs/playlists.yaml` | Defines playlist names, categories, and routing rules. |
+| `app/configs/pipelines.yaml` | Technical settings (resolution, fps, worker counts). |
+| `app/configs/prompts.yaml` | AI prompt templates for scripts and topics. |
+| `app/configs/styles.yaml` | Visual branding (fonts, colors, positions) per profile. |
+| `output/studio_state.json` | Dynamic runtime settings (managed via CLI). |
 
 ---
 
-## Deployment
+## Troubleshooting Summary
 
-```bash
-# Run with XTTS voice cloning (GPU required)
-./run.sh --with-tts run --pipeline long
+| Symptom | Fix |
+|---------|-----|
+| `Insufficient permission` | Ensure scopes include `youtube` in OAuth JSON. |
+| Image placeholders only | Check OpenRouter billing and credits. |
+| XTTS not working | Start service with `./run.sh --with-tts`. |
+| Playlist not created | Verify `youtube` scope is present in OAuth credentials. |
 
-# Inspect the container shell
-./run.sh bash
-```
-
-See [docs/OPERATIONS_MANUAL.md](docs/OPERATIONS_MANUAL.md) for the full runbook.
+See [docs/OPERATIONS_MANUAL.md](docs/OPERATIONS_MANUAL.md) for the full detailed runbook.

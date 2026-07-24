@@ -19,6 +19,8 @@ ClawUpload is an autonomous content studio designed to generate and manage YouTu
 
 ## 2. Target Architecture
 
+![ClawUpload System Overview](assets/svg_files/system_overview.svg)
+
 ```
        [ User / Scheduler ]
                 │
@@ -73,7 +75,28 @@ Change the behavior of the deployed server without restarts:
 
 ---
 
-## 5. Migration History (v1 → v2)
+## 5. Deployment Topology (Bigger Picture)
+
+ClawUpload is designed for a **Distributed Service Architecture**. This allows for cost-efficient scaling by separating high-performance GPU tasks from general orchestration.
+
+### Scaled Infrastructure Diagram
+
+```
+[ Management Plane (Local/CPU VPS) ]           [ Generation Plane (GPU Instances) ]
+│                                              │
+├── Studio CLI (Typer/Rich)                    ├── XTTS v2 API Server (scripts/start_xtts_api.py)
+├── Scheduler (APScheduler)                    ├── FFmpeg Video Rendering
+└── Task Queue (Redis/Celery) <─── Network ───>└── Model Inference
+                                  (HTTP)
+```
+
+### High Availability Considerations
+- **Voice Service:** The XTTS server can be hosted on a dedicated spot instance. The studio will automatically fallback to gTTS (CPU) if the GPU service becomes unreachable.
+- **State Synchronization:** In distributed environments, the `/app/output` and `/app/voices` volumes should be shared via a network filesystem (e.g., EFS) or synced via object storage (e.g., S3).
+
+---
+
+## 6. Migration History (v1 → v2)
 - **Refactored** from a monolithic script to a modular service-oriented architecture.
 - **Introduced** the `StudioState` to replace rigid environment-variable configurations.
 - **Implemented** a Typer-based CLI with Rich formatting for professional orchestration.

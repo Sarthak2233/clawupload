@@ -9,8 +9,52 @@ from services.audio.voice_generator import (
     generate_scene_voice,
 )
 from services.media.music_selector import classify_script_mood, get_music_path
+from utils.parallel import run_parallel
 
 logger = get_logger(__name__)
+
+
+def _resolve_music_file(
+    script: str,
+    *,
+    include_music: bool,
+    music_path: str | None,
+) -> str | None:
+    if not include_music:
+        logger.info("Background music disabled")
+        return None
+    if music_path:
+        if os.path.isfile(music_path):
+            logger.info("Using explicit background music: %s", music_path)
+            return music_path
+        logger.warning("Explicit music path not found: %s — falling back to mood select", music_path)
+    mood = classify_script_mood(script)
+    logger.info("Determined script mood: %s", mood)
+    return get_music_path(mood)
+
+
+def _overlay_music(
+    voiceover: AudioSegment,
+    music_file: str | None,
+    music_volume_db: int,
+) -> AudioSegment:
+    if not music_file:
+        return voiceover
+    try:
+        music = AudioSegment.from_file(music_file)
+        loops_needed = int(len(voiceover) / max(len(music), 1)) + 1
+        music = music * loops_needed
+        music = music[: len(voiceover)]
+        music = music.fade_in(2000).fade_out(2000)
+        logger.info("Using background music: %s", music_file)
+        return voiceover.overlay(music + music_volume_db)
+    except Exception as exc:
+        logger.warning(
+            "Failed to mix background music '%s': %s — using voiceover only.",
+            music_file,
+            exc,
+        )
+        return voiceover
 
 
 def generate_audio(
@@ -20,12 +64,15 @@ def generate_audio(
     tts_language: str = "en",
     voice_config: VoiceConfig | None = None,
     scene_texts: list | None = None,
+    include_music: bool = True,
+    music_path: str | None = None,
 ) -> tuple:
     """
-    Generate voiceover (XTTS or gTTS) and mix it with mood-selected background music.
+    Generate voiceover (XTTS or gTTS) and optionally mix background music.
 
     Returns:
         (final_audio_path, voiceover_duration_seconds)
+        or (path, duration, offsets, durations) when per-scene TTS succeeds.
     """
     os.makedirs(TEMP_AUDIO_DIR, exist_ok=True)
     voice_config = voice_config or VoiceConfig(language=tts_language)
@@ -34,33 +81,40 @@ def generate_audio(
 
     # If a scene_texts list is provided, generate per-scene voice files and measure durations
     if scene_texts:
-        # scene_texts may be a list of strings or objects with .text and .index
-        voice_paths: list[str | None] = []
-        for idx, item in enumerate(scene_texts):
+        def _gen_one_voice(item) -> tuple[int, str | None]:
             if isinstance(item, str):
                 text = item
-                scene_index = idx
+                idx = 0
             else:
                 text = getattr(item, "text", str(item))
-                scene_index = getattr(item, "index", idx)
+                idx = getattr(item, "index", 0)
 
             path = generate_scene_voice(
                 text=text,
-                scene_index=scene_index,
+                scene_index=idx,
                 output_dir=TEMP_AUDIO_DIR,
                 config=voice_config,
                 use_cache=True,
             )
-            voice_paths.append(path)
+            return idx, path
 
-        # If any scene failed to generate, fall back to whole-script generation
+        results = run_parallel(_gen_one_voice, scene_texts, desc="Voice Generation")
+
+        valid_results = [r for r in results if r is not None and isinstance(r, (tuple, list)) and len(r) == 2]
+        idx_to_path = dict(valid_results)
+
+        voice_paths = []
+        for i, item in enumerate(scene_texts):
+            if isinstance(item, str):
+                voice_paths.append(idx_to_path.get(i, idx_to_path.get(0)))
+            else:
+                voice_paths.append(idx_to_path.get(getattr(item, "index", i)))
+
         if any(p is None for p in voice_paths):
             logger.warning(
                 "One or more scene voice generations failed; falling back to full-script TTS"
             )
-            # fallthrough to whole-script path below
         else:
-            # Measure each segment and build offsets/durations
             segments = [AudioSegment.from_file(p) for p in voice_paths]
             durations_ms = [len(s) for s in segments]
             offsets_ms = []
@@ -76,33 +130,17 @@ def generate_audio(
             total_ms = len(combined)
             total_s = total_ms / 1000.0
 
-            mood = classify_script_mood(script)
-            logger.info("Determined script mood: %s", mood)
-
-            music_file = get_music_path(mood)
-            mixed_audio = combined
-
-            if music_file:
-                logger.info("Using background music: %s", music_file)
-                try:
-                    music = AudioSegment.from_file(music_file)
-                    loops_needed = int(total_ms / len(music)) + 1
-                    music = music * loops_needed
-                    music = music[: total_ms]
-                    music = music.fade_in(2000).fade_out(2000)
-                    mixed_audio = combined.overlay(music + music_volume_db)
-                except Exception as exc:
-                    logger.warning(
-                        "Failed to mix background music '%s': %s — using voiceover only.", music_file, exc
-                    )
-            else:
-                logger.warning("No background music found for mood '%s'; using voiceover only.", mood)
+            music_file = _resolve_music_file(
+                script, include_music=include_music, music_path=music_path
+            )
+            mixed_audio = _overlay_music(combined, music_file, music_volume_db)
+            if include_music and not music_file:
+                logger.warning("No background music available; using voiceover only.")
 
             final_audio_path = os.path.join(TEMP_AUDIO_DIR, "final_audio.mp3")
             mixed_audio.export(final_audio_path, format="mp3")
             logger.info("Final audio exported to %s (%.1fs)", final_audio_path, total_s)
 
-            # Return final path, total duration (s), offsets (s), per-scene durations (s)
             return (
                 final_audio_path,
                 total_s,
@@ -110,7 +148,6 @@ def generate_audio(
                 [d / 1000.0 for d in durations_ms],
             )
 
-    # Default behavior: generate a single voice file for the whole script
     voiceover_path = generate_scene_voice(
         text=script,
         scene_index=0,
@@ -123,28 +160,14 @@ def generate_audio(
         raise RuntimeError("Failed to generate voiceover audio.")
 
     voiceover = AudioSegment.from_file(voiceover_path)
-    voiceover_duration = len(voiceover) / 1000  # seconds
+    voiceover_duration = len(voiceover) / 1000
 
-    mood = classify_script_mood(script)
-    logger.info("Determined script mood: %s", mood)
-
-    music_file = get_music_path(mood)
-    mixed_audio = voiceover
-
-    if music_file:
-        logger.info("Using background music: %s", music_file)
-        try:
-            music = AudioSegment.from_file(music_file)
-            # Loop music to cover the full voiceover length
-            loops_needed = int(voiceover_duration * 1000 / len(music)) + 1
-            music = music * loops_needed
-            music = music[: len(voiceover)]
-            music = music.fade_in(2000).fade_out(2000)
-            mixed_audio = voiceover.overlay(music + music_volume_db)
-        except Exception as exc:
-            logger.warning("Failed to mix background music '%s': %s — using voiceover only.", music_file, exc)
-    else:
-        logger.warning("No background music found for mood '%s'; using voiceover only.", mood)
+    music_file = _resolve_music_file(
+        script, include_music=include_music, music_path=music_path
+    )
+    mixed_audio = _overlay_music(voiceover, music_file, music_volume_db)
+    if include_music and not music_file:
+        logger.warning("No background music available; using voiceover only.")
 
     final_audio_path = os.path.join(TEMP_AUDIO_DIR, "final_audio.mp3")
     mixed_audio.export(final_audio_path, format="mp3")

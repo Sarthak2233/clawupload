@@ -1,0 +1,18 @@
+---
+description: Governance for ClawUpload Core modules, pipelines, and state configuration.
+globs: "app/**/*.py", "run.sh"
+---
+
+# ClawUpload Core & Pipeline Rules
+
+When modifying or interacting with ClawUpload pipelines or settings:
+
+## 1. Environment & Dynamic States
+- Dynamic configurations are loaded through `core.config` and stored in Redis via `StudioState` (`core.state.state`).
+- Respect CLI overrides, which take precedence: `CLI Override > Environment Variables > StudioState Defaults`.
+- Never modify configuration files in `app/configs/*.yaml` without explicit instructions.
+
+## 2. Pipeline Execution
+- Dynamic triggers run through `pipelines.shorts_pipeline` or `pipelines.long_video_pipeline`.
+- Do not run python files directly if launcher options are available. Always execute using `./run.sh run --pipeline [shorts/long]`.
+- Verify Redis health in status calls using standard sockets timeout connections.

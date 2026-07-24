@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+
+    <linearGradient id="cpuHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+
+    <linearGradient id="gpuHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="glowCpu" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="glowGpu" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+
+    <marker id="arrow-network" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+
+  <!-- Title Header -->
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Deployment Topology — Distributed GPU Infrastructure</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">Separation of low-cost CPU Orchestration &amp; high-performance GPU XTTS v2 Inference Nodes</text>
+  </g>
+
+  <!-- LEFT BOX: MANAGEMENT PLANE (CPU / VPS) -->
+  <g transform="translate(40, 100)">
+    <rect x="0" y="0" width="410" height="460" fill="url(#cardGrad)" stroke="#3b82f6" stroke-width="1.5" rx="10" filter="url(#glowCpu)"/>
+    <rect x="0" y="0" width="410" height="32" fill="url(#cpuHeader)" rx="10"/>
+    <rect x="0" y="20" width="410" height="12" fill="url(#cpuHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Management Plane (CPU / Local / VPS)</text>
+
+    <!-- Component 1 -->
+    <g transform="translate(15, 45)">
+      <rect x="0" y="0" width="380" height="85" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#38bdf8" font-size="12" font-weight="600">Studio CLI &amp; Control Plane</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• Typer / Rich CLI entry points (./run.sh)</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• StudioState manager (output/studio_state.json)</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Fast, low-resource command dispatcher</text>
+    </g>
+
+    <!-- Component 2 -->
+    <g transform="translate(15, 145)">
+      <rect x="0" y="0" width="380" height="85" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#38bdf8" font-size="12" font-weight="600">Task Scheduler &amp; Worker Queue</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• APScheduler cron trigger engine</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Redis broker &amp; Celery background worker</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Autonomous Shorts production orchestration</text>
+    </g>
+
+    <!-- Component 3 -->
+    <g transform="translate(15, 245)">
+      <rect x="0" y="0" width="380" height="85" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#38bdf8" font-size="12" font-weight="600">Video Compositor &amp; YouTube Uploader</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• MoviePy / FFmpeg video rendering</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Subtitle burn-in &amp; music ducking engine</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• OAuth YouTube API video upload &amp; playlisting</text>
+    </g>
+
+    <!-- Component 4: gTTS Fallback -->
+    <g transform="translate(15, 345)">
+      <rect x="0" y="0" width="380" height="95" fill="#0f172a" stroke="#10b981" stroke-width="1" rx="6"/>
+      <text x="15" y="22" fill="#34d399" font-size="12" font-weight="600">gTTS CPU Voice Engine (Fallback)</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• Runs locally when GPU server is unavailable</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Zero GPU required, 100% uptime fallback</text>
+      <text x="15" y="76" fill="#10b981" font-size="10" font-weight="600">High Reliability Guarantee</text>
+    </g>
+  </g>
+
+  <!-- MIDDLE NETWORK BRIDGE -->
+  <g transform="translate(460, 260)">
+    <path d="M 0 0 L 70 0" stroke="#10b981" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrow-network)"/>
+    <path d="M 70 40 L 0 40" stroke="#10b981" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrow-network)"/>
+
+    <rect x="-10" y="-35" width="90" height="25" fill="#0f172a" stroke="#10b981" rx="4"/>
+    <text x="35" y="-18" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">HTTP / REST</text>
+
+    <rect x="-10" y="50" width="90" height="25" fill="#0f172a" stroke="#10b981" rx="4"/>
+    <text x="35" y="67" fill="#34d399" font-size="10" font-weight="600" text-anchor="middle">Audio WAV</text>
+  </g>
+
+  <!-- RIGHT BOX: GENERATION PLANE (GPU SPOT / COLAB / REMOTE) -->
+  <g transform="translate(550, 100)">
+    <rect x="0" y="0" width="410" height="460" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="1.5" rx="10" filter="url(#glowGpu)"/>
+    <rect x="0" y="0" width="410" height="32" fill="url(#gpuHeader)" rx="10"/>
+    <rect x="0" y="20" width="410" height="12" fill="url(#gpuHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Generation Plane (Dedicated GPU Node)</text>
+
+    <!-- Component 1 -->
+    <g transform="translate(15, 45)">
+      <rect x="0" y="0" width="380" height="110" fill="#0f172a" stroke="#a855f7" stroke-width="1" rx="6"/>
+      <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">XTTS v2 API Server</text>
+      <text x="15" y="42" fill="#cbd5e1" font-size="11">Entry: scripts/start_xtts_api.py</text>
+      <text x="15" y="60" fill="#94a3b8" font-size="11">• FastAPI / PyTorch runtime</text>
+      <text x="15" y="76" fill="#94a3b8" font-size="11">• Voice cloning via reference audio (.wav)</text>
+      <text x="15" y="92" fill="#94a3b8" font-size="11">• Deep emotional &amp; pitch modulation</text>
+    </g>
+
+    <!-- Component 2 -->
+    <g transform="translate(15, 170)">
+      <rect x="0" y="0" width="380" height="110" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#ec4899" font-size="12" font-weight="600">GPU Image &amp; Visual Generation</text>
+      <text x="15" y="42" fill="#cbd5e1" font-size="11">OpenRouter / FLUX / AI Video API</text>
+      <text x="15" y="60" fill="#94a3b8" font-size="11">• High-speed batch rendering</text>
+      <text x="15" y="76" fill="#94a3b8" font-size="11">• Visual style matching per niche</text>
+      <text x="15" y="92" fill="#94a3b8" font-size="11">• Silent AI video clip synthesis</text>
+    </g>
+
+    <!-- Component 3: Shared Volume / S3 Sync -->
+    <g transform="translate(15, 295)">
+      <rect x="0" y="0" width="380" height="145" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#f8fafc" font-size="12" font-weight="600">Shared Storage &amp; Asset Sync</text>
+      <text x="15" y="45" fill="#94a3b8" font-size="11">• Synchronized volumes: /app/voices, /app/output</text>
+      <text x="15" y="65" fill="#94a3b8" font-size="11">• Network Filesystem (EFS) or Object Storage (S3)</text>
+      <text x="15" y="85" fill="#94a3b8" font-size="11">• Content-Hash Audio Cache persistence</text>
+
+      <rect x="15" y="105" width="350" height="26" fill="#701a75" rx="4"/>
+      <text x="190" y="122" fill="#fbcfe8" font-size="10" font-weight="600" text-anchor="middle">Scalable Spot Instance Topology</text>
+    </g>
+  </g>
+</svg>

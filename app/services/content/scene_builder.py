@@ -163,8 +163,10 @@ def _generate_visual_prompt(
 ) -> str:
     """Generate visual prompt using template from prompts.yaml."""
     template = _get_visual_prompt_template()
-    keywords = _extract_keywords(text)
-    
+    # Prefer full narration (truncated) over aggressive keyword stripping
+    cleaned = " ".join((text or "").split())
+    scene_text = cleaned[:220] if cleaned else _extract_keywords(text)
+
     emotion_modifiers = {
         "calm": "serene, peaceful atmosphere",
         "intense": "dramatic, high contrast",
@@ -173,15 +175,16 @@ def _generate_visual_prompt(
         "neutral": "",
     }
     emotion_mod = emotion_modifiers.get(emotion, "")
-    
-    scene_text = keywords
     if emotion_mod:
-        scene_text = f"{keywords}, {emotion_mod}"
-    
+        scene_text = f"{scene_text}, {emotion_mod}"
+
     try:
         return template.format(style=style, scene_text=scene_text)
     except KeyError:
-        return f"{style} cinematic still, {scene_text}, dramatic lighting"
+        return (
+            f'Vertical 9:16 cinematic still that literally illustrates this narration: "{scene_text}". '
+            f"Style: {style}. No text overlays or watermarks."
+        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────

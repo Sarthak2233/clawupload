@@ -17,6 +17,7 @@ condacolab.install()
 
 !git clone https://github.com/Sarthak2233/clawupload.git
 
+!git fetch origin
 !git checkout control-plane-cli
 
 # Commented out IPython magic to ensure Python compatibility.

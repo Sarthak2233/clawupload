@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+
+    <linearGradient id="assetHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#065f46" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+
+  <!-- Title Header -->
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Assets &amp; Media Routing Architecture</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">Multi-folder music taxonomy, dynamic asset selection, voice reference &amp; output directory layout</text>
+  </g>
+
+  <!-- TOP SECTION: ASSETS DIRECTORY TAXONOMY -->
+  <g transform="translate(40, 100)">
+    <rect x="0" y="0" width="920" height="230" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect x="0" y="0" width="920" height="32" fill="url(#assetHeader)" rx="10"/>
+    <rect x="0" y="20" width="920" height="12" fill="url(#assetHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">`assets/music/` Niche &amp; Domain Taxonomy Matrix</text>
+
+    <!-- Folder Grid -->
+    <g transform="translate(20, 50)">
+      <!-- Folder 1 -->
+      <rect x="0" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/finance</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">delosound, mondamusic</text>
+
+      <!-- Folder 2 -->
+      <rect x="225" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/techy</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Aylex AI Tech, alexzavesa</text>
+
+      <!-- Folder 3 -->
+      <rect x="450" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/simulation</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Whispers of echo, drill</text>
+
+      <!-- Folder 4 -->
+      <rect x="675" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/space</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Neo Nebula, AlisiaBeats</text>
+    </g>
+
+    <g transform="translate(20, 135)">
+      <!-- Folder 5 -->
+      <rect x="0" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/philosophy</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Anima Mundi, Echoes</text>
+
+      <!-- Folder 6 -->
+      <rect x="225" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/funny</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Silver Grail, Comedy Cue</text>
+
+      <!-- Folder 7 -->
+      <rect x="450" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/somber</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Aftermath, Epic Spectrum</text>
+
+      <!-- Folder 8 -->
+      <rect x="675" y="0" width="200" height="70" fill="#0f172a" stroke="#334155" rx="6"/>
+      <path d="M 12 12 L 35 12 L 42 20 L 70 20 L 70 58 L 12 58 Z" fill="#059669"/>
+      <text x="80" y="32" fill="#34d399" font-size="12" font-weight="600">assets/music/general</text>
+      <text x="80" y="48" fill="#94a3b8" font-size="10">Mindwave, Avanti</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM SECTION: VOICES, OUTPUT & SVGs -->
+  <g transform="translate(40, 350)">
+    <!-- Sub-Box 1: Voice Cloning -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="285" height="210" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1" rx="8"/>
+      <text x="15" y="25" fill="#38bdf8" font-size="13" font-weight="600">Voice Reference Storage (`voices/`)</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">• XTTS Reference WAV files</text>
+      <text x="15" y="66" fill="#cbd5e1" font-size="11">• Default speaker voice samples</text>
+      <text x="15" y="84" fill="#cbd5e1" font-size="11">• Per-niche voice style cloning</text>
+      <text x="15" y="102" fill="#cbd5e1" font-size="11">• Automatic XTTS v2 speaker embedding</text>
+
+      <rect x="15" y="160" width="255" height="26" fill="#0284c7" rx="4"/>
+      <text x="142" y="177" fill="#e0f2fe" font-size="10" font-weight="600" text-anchor="middle">XTTS v2 Voice Cloning</text>
+    </g>
+
+    <!-- Sub-Box 2: Project Architecture SVGs -->
+    <g transform="translate(315, 0)">
+      <rect x="0" y="0" width="290" height="210" fill="url(#cardGrad)" stroke="#fbbf24" stroke-width="1" rx="8"/>
+      <text x="15" y="25" fill="#fbbf24" font-size="13" font-weight="600">System SVG Assets (`assets/svg_files/`)</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">• system_overview.svg</text>
+      <text x="15" y="66" fill="#cbd5e1" font-size="11">• shorts_pipeline_flow.svg</text>
+      <text x="15" y="84" fill="#cbd5e1" font-size="11">• longform_pipeline_flow.svg</text>
+      <text x="15" y="102" fill="#cbd5e1" font-size="11">• control_plane_and_state.svg</text>
+      <text x="15" y="120" fill="#cbd5e1" font-size="11">• distributed_gpu_topology.svg</text>
+
+      <rect x="15" y="160" width="260" height="26" fill="#d97706" rx="4"/>
+      <text x="145" y="177" fill="#fffbeb" font-size="10" font-weight="600" text-anchor="middle">Shared Markdown Documentation SVGs</text>
+    </g>
+
+    <!-- Sub-Box 3: Output Artifacts -->
+    <g transform="translate(635, 0)">
+      <rect x="0" y="0" width="285" height="210" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1" rx="8"/>
+      <text x="15" y="25" fill="#f43f5e" font-size="13" font-weight="600">Rendered Outputs (`output/`)</text>
+      <text x="15" y="48" fill="#cbd5e1" font-size="11">• output/studio_state.json</text>
+      <text x="15" y="66" fill="#cbd5e1" font-size="11">• output/audio_cache/*.wav</text>
+      <text x="15" y="84" fill="#cbd5e1" font-size="11">• output/shorts/{domain}/*.mp4</text>
+      <text x="15" y="102" fill="#cbd5e1" font-size="11">• output/long/{niche}/*.mp4</text>
+
+      <rect x="15" y="160" width="255" height="26" fill="#be123c" rx="4"/>
+      <text x="142" y="177" fill="#ffe4e6" font-size="10" font-weight="600" text-anchor="middle">Final YouTube Video Packages</text>
+    </g>
+  </g>
+</svg>

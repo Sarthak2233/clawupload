@@ -3,6 +3,8 @@ import shutil
 import os
 
 from core.logger import get_logger
+from services.audio.voice_cache import clear_voice_cache
+from utils.checkpoint import clear_checkpoint
 
 logger = get_logger(__name__)
 
@@ -21,6 +23,11 @@ class BasePipeline(ABC):
     def register_temp_dir(self, path: str) -> None:
         """Register a directory for cleanup after the run."""
         self._temp_dirs.append(path)
+
+    def finalize_successful_run(self) -> None:
+        """Clear run checkpoint and voice cache after a successful upload."""
+        clear_checkpoint()
+        clear_voice_cache()
 
     def cleanup(self) -> None:
         """Remove all registered temporary directories."""

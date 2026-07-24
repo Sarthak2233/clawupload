@@ -7,6 +7,7 @@ shorts_rss:
   resolution: [1080, 1920]
   fps: 30
   music_volume_db: -10
+  include_music: true
   default_style: viral_fast
   subtitle_style: bold_centered
   video_codec: libx264
@@ -26,6 +27,7 @@ long_idea:
   resolution: [1080, 1920]
   fps: 30
   music_volume_db: -8
+  include_music: true
   subtitle_style: documentary
   video_codec: libx264
   audio_codec: aac

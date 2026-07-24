@@ -1,0 +1,37 @@
+---
+description: Enforces ClawUpload architectural layering system to prevent circular dependencies and cross-talk.
+globs: "app/**/*.py"
+---
+
+# Architecture Layering & Imports Invariants
+
+All imports inside `app/` must follow a strict downwards import hierarchy:
+
+```
+┌──────────────────┐
+│  cli / scheduler │
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────┐
+│    pipelines     │
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────┐
+│     services     │
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────┐
+│   core / utils   │
+└──────────────────┘
+```
+
+## 1. Upwards Imports Prohibited
+- Lower layers must never import from higher layers (e.g. `services.audio` must never import from `pipelines` or `cli`).
+- Violations will fail the pre-commit fitness sensor (`harness/sensors/architecture_fitness.py`).
+
+## 2. Circular Dependencies Forbidden
+- Avoid transitive cross-imports (e.g. `services.audio` -> `services.video` -> `services.audio`).
+- Group common utilities into `utils/` or configure abstractions to break loops.

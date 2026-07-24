@@ -1,0 +1,18 @@
+---
+description: Visualization standards for system logs, telemetry metrics, and nodes.
+globs: "docs/**/*.html", "docs/**/*.css", "docs/**/*.js"
+---
+
+# Telemetry & Node Visualizations
+
+Dynamic data points (e.g. video files generated, background task timings, pipeline state runs) benefit from structured representation.
+
+## 1. Metrics as Vectors
+- Instead of showing static numeric values, include comparative context:
+  - Trend indicator (e.g., green up-arrow, red down-arrow).
+  - Reference point (e.g. "vs previous run").
+  - Visual sparkline (inline micro-chart showing trend over time).
+
+## 2. Interactive SVG Node Charts
+- Highlight running blocks with custom animated paths (`stroke-dasharray`, `stroke-dashoffset`).
+- Ensure diagram elements scaling feels responsive.

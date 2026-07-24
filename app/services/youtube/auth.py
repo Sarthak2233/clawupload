@@ -7,10 +7,9 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 from core.logger import get_logger
+from services.youtube.scopes import SCOPES, scopes_for_credentials
 
 logger = get_logger(__name__)
-
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _CLIENT_SECRETS_PATH = _PROJECT_ROOT / "client_secrets.json"
@@ -100,8 +99,15 @@ def _load_token_from_file_env() -> dict | None:
     return None
 
 
+def _scopes_for_credentials(info: dict) -> list[str]:
+    """Back-compat alias for scopes_for_credentials."""
+    return scopes_for_credentials(info)
+
+
 def _credentials_from_info(info: dict) -> Credentials:
-    return Credentials.from_authorized_user_info(info, SCOPES)
+    scopes = scopes_for_credentials(info)
+    logger.debug("Using YouTube OAuth scopes: %s", scopes)
+    return Credentials.from_authorized_user_info(info, scopes)
 
 
 def _refresh_if_needed(creds: Credentials) -> Credentials:
