@@ -20,12 +20,12 @@ Long video with explicit scene/image counts (mins: scenes ≥ 8, images ≥ 4, i
 ./run.sh config set active_configurations.long.num_images 8
 
 # Or pass per-run CLI flags (override StudioState):
-./run.sh run --pipeline long --niche philosophy \
-  --topic "What If Humans Never Needed Food?" \
-  --prompt-override "What If Humans Never Needed Food?" \
-  --num-scenes 12 --num-images 8
+./run.sh run --pipeline long --niche religion \
+  --topic "Did Every Religion Begin from the Same Ancient Human Story?" \
+  --prompt-override "$(cat ./script.txt)" \
+  --num-scenes 14 --num-images 9
 ```
 
-That run generates **8 AI stills** + **4 AI silent video clips** (12 scenes total).
+That run generates **9 AI stills** + **5 AI silent video clips** (14 scenes total).
 
 For farmer, XTTS, music paths, checkpoint redo, and OAuth repair, use the Operations Manual — do not duplicate steps here.
