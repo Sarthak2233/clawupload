@@ -1,15 +1,42 @@
 {
-  "version": "1.1.0",
-  "updated": "2026-07-25",
+  "version": "1.3.0",
+  "updated": "2026-07-26",
   "intent": {
-    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); first-class RSS feed audit/rescrape and full safe StudioState micro-config from the control plane.",
+    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); first-class RSS feed audit/rescrape and full safe StudioState micro-config from the control plane; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
     "constraints": [
       "No new public domain purchase required for this remote path",
       "No App Store distribution; private device install or Safari MVP only",
       "Do not rewrite content generators, assemblers, or renderers unless a phase explicitly requires it",
       "Do not require a GPU on the VPS; do not block pipelines when laptop XTTS is down",
-      "Implement one phase at a time; mark status done only after acceptance checks pass"
+      "Implement one phase at a time; mark status done only after acceptance checks pass",
+      "VPS production secrets come from Omni Settings profiles, not from committing .env; never overwrite an existing profile's secret fields in place"
     ]
+  },
+  "product_invariants": {
+    "long_video": {
+      "aspect_ratio": "16:9",
+      "resolution": [1920, 1080],
+      "burn_subtitles": false,
+      "youtube_title": "auto_from_script_with_template_fallback"
+    },
+    "shorts_video": {
+      "aspect_ratio": "9:16",
+      "burn_subtitles": true
+    },
+    "music": {
+      "env_keys": ["CLAWUPLOAD_INCLUDE_MUSIC", "CLAWUPLOAD_INCLUDE_MUSIC_PATH"],
+      "compose_forwarded": true,
+      "path_rule": "relative_under_music_root"
+    },
+    "voice": "See access.voice_plane (laptop XTTS over Tailscale; gTTS if offline)",
+    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps"
+  },
+  "long_scene_limits": {
+    "min_scenes": 8,
+    "min_images": 4,
+    "default_scenes": 22,
+    "default_images": 15,
+    "notes": "num_images <= num_scenes; video clips = num_scenes - num_images; video_clip_ratio is derived/compat optional"
   },
   "access": {
     "transport": "tailscale",
@@ -23,6 +50,20 @@
       "default_url_pattern": "http://<laptop-magicdns>:8020",
       "preferred_provider": "xtts",
       "offline_behavior": "gtts_fallback"
+    },
+    "secrets": {
+      "source_of_truth": "control_plane_omni_settings",
+      "store": "output/operator_secrets.json",
+      "model": "append_only_profiles",
+      "overwrite_policy": "forbid_in_place_secret_mutation",
+      "activation": "active_profile_id",
+      "mandatory_keys": [
+        "OPENROUTER_API_KEY",
+        "YOUTUBE_ACCESS_TOKEN_JSON"
+      ],
+      "local_fallback": ".env",
+      "get_policy": "redacted_presence_only",
+      "notes": "Append new named profiles only; soft-retire allowed; never return raw secrets on GET; never commit operator_secrets.json"
     }
   },
   "how_agents_use_this_file": [
@@ -38,13 +79,16 @@
     "Rewriting video or script generators",
     "Editing playlists.yaml or prompts.yaml from the phone in v1",
     "Running XTTS on the VPS",
-    "Blocking a pipeline run when laptop XTTS is unreachable"
+    "Blocking a pipeline run when laptop XTTS is unreachable",
+    "Committing output/operator_secrets.json or returning raw secrets on GET",
+    "In-place overwrite of an existing Omni secrets profile payload"
   ],
   "config_allowlist": [
     "active_configurations.shorts.default_domain",
     "active_configurations.shorts.num_images",
     "active_configurations.long.default_niche",
     "active_configurations.long.num_scenes",
+    "active_configurations.long.num_images",
     "active_configurations.long.video_clip_ratio",
     "voice.provider",
     "voice.language",
@@ -57,6 +101,32 @@
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
     "scheduler.enabled"
+  ],
+  "secrets_allowlist": [
+    "OPENROUTER_API_KEY",
+    "YOUTUBE_ACCESS_TOKEN_JSON"
+  ],
+  "shipped_studio_features": [
+    {
+      "id": "long_16x9_no_burned_subs_auto_title",
+      "status": "done",
+      "summary": "Long-form 16:9 / 1920x1080, burn_subtitles false, auto YouTube title from script with template fallback"
+    },
+    {
+      "id": "compose_music_env_passthrough",
+      "status": "done",
+      "summary": "Compose forwards CLAWUPLOAD_INCLUDE_MUSIC*; music paths relative under music root"
+    },
+    {
+      "id": "long_scene_image_counts",
+      "status": "done",
+      "summary": "CLI --num-scenes/--num-images and StudioState active_configurations.long.num_scenes/num_images with mins 8/4 and defaults 22/15"
+    },
+    {
+      "id": "post_upload_temp_cleanup",
+      "status": "done",
+      "summary": "finalize_successful_run clears checkpoint, voice cache, and pipeline temp media so the next topic cannot reuse stale scene-index files"
+    }
   ],
   "microcontrollers": [
     {
@@ -81,7 +151,7 @@
     },
     {
       "id": "produce",
-      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options"
+      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options; long runs accept num_scenes and num_images (enforced via long_scene_limits mins)"
     },
     {
       "id": "run_progress",
@@ -93,11 +163,15 @@
     },
     {
       "id": "config",
-      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.*; voice.provider, voice.language, voice.base_speed, voice.xtts_service_url, voice.speaker_wav; audio.*; runtime_overrides.*; scheduler.enabled, scheduler.timer settings. Secrets stay in .env only."
+      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only — account secrets belong to the secrets microcontroller / Omni Settings."
     },
     {
       "id": "voice",
       "responsibility": "Show XTTS online/offline against configured voice.xtts_service_url; set URL/provider/speaker; reflect whether the next run will use XTTS or gTTS fallback"
+    },
+    {
+      "id": "secrets",
+      "responsibility": "BYOK Omni Settings: list profiles (redacted presence only); append new profile; select active_profile_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
     }
   ],
   "phases": [
@@ -174,7 +248,8 @@
         "Bind for Tailnet access; document firewall: no public publish",
         "Bearer token auth header",
         "GET /v1/health and GET /v1/status wrapping existing status logic",
-        "Document MagicDNS URL pattern for the phone client"
+        "Document MagicDNS URL pattern for the phone client",
+        "Bare health/status without requiring Omni secrets profiles (full secrets readiness deferred to P4)"
       ],
       "touches": [
         "app/",
@@ -191,7 +266,8 @@
       "out_of_scope": [
         "RSS HTTP endpoints",
         "Run start endpoints",
-        "iOS app binary"
+        "iOS app binary",
+        "Omni secrets profile CRUD"
       ]
     },
     {
@@ -258,43 +334,51 @@
     },
     {
       "id": "P4",
-      "name": "Produce, scheduler, and config API",
+      "name": "Produce, scheduler, config, and secrets API",
       "status": "pending",
-      "goal": "Complete the control-plane HTTP surface for runs, catalog, farmer, voice, and full safe StudioState micro-config edits.",
+      "goal": "Complete the control-plane HTTP surface for runs, catalog, farmer, voice, full safe StudioState micro-config, and BYOK append-only secrets profiles.",
       "depends_on": ["P3", "P2V"],
-      "microcontrollers": ["produce", "run_progress", "scheduler", "config", "catalog", "voice"],
+      "microcontrollers": ["produce", "run_progress", "scheduler", "config", "catalog", "voice", "secrets"],
       "deliverables": [
         "POST /v1/runs and GET /v1/runs/{id}",
         "Catalog list endpoints for domains, niches, playlists",
         "Scheduler enable/disable and status endpoints",
-        "GET/PATCH /v1/config covering the full config_allowlist including all voice.* and other micro-keys",
-        "Async run execution so the phone does not block on full render"
+        "GET/PATCH /v1/config covering the full config_allowlist including long.num_scenes / long.num_images (mins from long_scene_limits) and all voice.* / other micro-keys",
+        "Async run execution so the phone does not block on full render",
+        "GET /v1/secrets/profiles (redacted presence only)",
+        "POST /v1/secrets/profiles (append-only new profile with mandatory keys)",
+        "PUT /v1/secrets/active (switch active_profile_id without rewriting profile bodies)",
+        "Soft-retire endpoint; reject in-place secret field updates",
+        "Active Omni profile preferred over .env; readiness reports missing/no-active profile"
       ],
       "touches": [
         "app/",
         "docker-compose.yml",
         "tests/",
         "docs/OPERATIONS_MANUAL.md",
-        "harness/state/phases.json"
+        "harness/state/phases.json",
+        "output/operator_secrets.json"
       ],
       "acceptance": [
         "POST /v1/runs returns a job or run id immediately",
         "GET /v1/runs/{id} reports stage progress or terminal state",
         "Scheduler and config endpoints match CLI behavior for the safe allowlist",
         "Phone/API can set voice.xtts_service_url to the laptop Tailscale host and toggle related voice/audio/runtime knobs",
+        "Phone/API can set num_scenes / num_images within long_scene_limits mins",
+        "Secrets profiles are append-only; GET never returns raw keys; active profile selection works",
         "bash harness/verify.sh passes"
       ],
       "out_of_scope": [
         "YAML playlist editing from API",
         "App Store packaging",
-        "Injecting OpenRouter or YouTube secrets via API"
+        "Encrypting secrets at rest (v1 may store filesystem-protected plaintext in gitignored store)"
       ]
     },
     {
       "id": "P5",
       "name": "Phone client MVP",
       "status": "pending",
-      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with RSS Audit and Voice as first-class screens.",
+      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with RSS Audit, Voice, and Omni Settings (BYOK secrets) as first-class screens.",
       "depends_on": ["P4"],
       "microcontrollers": [
         "connection",
@@ -306,14 +390,16 @@
         "run_progress",
         "scheduler",
         "config",
-        "voice"
+        "voice",
+        "secrets"
       ],
       "deliverables": [
         "SwiftUI app or mobile web shell against the Control API over Tailscale",
         "Screens/modules mapped 1:1 to microcontrollers",
         "RSS Audit screen: working/broken feeds, processed vs pending queue, rescrape action",
         "Voice screen: online/offline, xtts_service_url, provider preference, will-use-gTTS-if-offline indicator",
-        "Config screen can edit the full safe micro-config allowlist",
+        "Config screen can edit the full safe micro-config allowlist including long scene/image counts",
+        "Omni Settings: add profile (paste keys), list profiles (redacted), activate, soft-retire; cannot start runs on VPS without an active complete profile",
         "Private install path only (Xcode device or Safari); no App Store"
       ],
       "touches": [
@@ -322,9 +408,10 @@
         "mobile/ or equivalent client tree if added"
       ],
       "acceptance": [
-        "From cellular Tailscale, operator can view status, audit feeds, rescrape, set voice URL, and start a Shorts run",
+        "From cellular Tailscale, operator can view status, audit feeds, rescrape, set voice URL, manage Omni secrets profiles, and start a Shorts run",
         "Connection failure states are visible when Tailscale or API is down",
         "Voice screen shows effective backend when laptop XTTS is offline",
+        "Produce is blocked when no active secrets profile with mandatory keys (VPS path)",
         "No App Store submission artifacts required"
       ],
       "out_of_scope": [
@@ -336,25 +423,28 @@
       "id": "P6",
       "name": "VPS harden and ops polish",
       "status": "pending",
-      "goal": "Document and harden the VPS + Tailscale three-node production loop (phone, VPS, laptop XTTS) for daily phone remote use.",
+      "goal": "Document and harden the VPS + Tailscale three-node production loop (phone, VPS, laptop XTTS) for daily phone remote use, including BYOK secrets backup.",
       "depends_on": ["P5"],
-      "microcontrollers": ["connection", "voice"],
+      "microcontrollers": ["connection", "voice", "secrets"],
       "deliverables": [
         "Compose service wiring finalized for control API on VPS",
         "Tailscale three-node runbook: phone + VPS + laptop XTTS (MagicDNS, voice.xtts_service_url)",
         "API token rotation notes",
-        "Backup note for articles_active.csv, topics_processed.csv, and feeds_audit.json",
-        "Ops manual section: Phone remote (Tailscale) including laptop voice plane"
+        "Backup note for articles_active.csv, topics_processed.csv, feeds_audit.json, and gitignored operator_secrets.json (append-only multi-profile)",
+        "Gitignore checklist confirming output/operator_secrets.json is never committed",
+        "Ops manual section: Phone remote (Tailscale) including laptop voice plane and BYOK Omni Settings"
       ],
       "touches": [
         "docker-compose.yml",
         "docs/OPERATIONS_MANUAL.md",
         ".env.example",
+        ".gitignore",
         "harness/state/phases.json"
       ],
       "acceptance": [
-        "Ops manual documents full loop: phone to status to RSS audit to rescrape to voice check to start Shorts",
+        "Ops manual documents full loop: phone to status to RSS audit to rescrape to voice check to Omni secrets to start Shorts",
         "Control API and XTTS remain Tailscale-private by documented default",
+        "BYOK append-only multi-profile store and backup/gitignore notes are documented",
         "bash harness/verify.sh passes if code changed"
       ],
       "out_of_scope": [

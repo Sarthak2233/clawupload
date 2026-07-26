@@ -24,6 +24,7 @@ htmlcov/
 # Secrets - NEVER commit these
 youtube_token.json
 client_secrets.json
+output/operator_secrets.json
 *.pem
 *.key
 

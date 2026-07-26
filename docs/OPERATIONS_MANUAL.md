@@ -61,7 +61,7 @@ Supporting scripts (not daily control planes):
 
 ### Control-plane roadmap (phone remote)
 
-Phased plan for the Tailscale + VPS private phone control plane (RSS audit, Control API, app microcontrollers, remote laptop XTTS with gTTS fallback, full safe StudioState micro-config) lives in [`harness/state/phases.json`](../harness/state/phases.json). Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
+Phased plan for the Tailscale + VPS private phone control plane lives in [`harness/state/phases.json`](../harness/state/phases.json) (v1.3.0): RSS audit, Control API, app microcontrollers, remote laptop XTTS with gTTS fallback, full safe StudioState micro-config (including long `num_scenes` / `num_images`), BYOK append-only Omni secrets profiles, plus shipped long 16:9 / no burned subs / auto title notes. Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
 
 ---
 

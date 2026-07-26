@@ -23,7 +23,7 @@ Long video with explicit scene/image counts (mins: scenes ≥ 8, images ≥ 4, i
 ./run.sh run --pipeline long --niche religion \
   --topic "Did Every Religion Begin from the Same Ancient Human Story?" \
   --prompt-override "$(cat ./script.txt)" \
-  --num-scenes 14 --num-images 9
+  --num-scenes 10 --num-images 7
 ```
 
 That run generates **9 AI stills** + **5 AI silent video clips** (14 scenes total).

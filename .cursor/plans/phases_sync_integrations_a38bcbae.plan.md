@@ -4,10 +4,10 @@ overview: Amend `harness/state/phases.json` only—to record shipped long-form i
 todos:
   - id: amend-phases-sync
     content: "Amend harness/state/phases.json: product_invariants, BYOK secrets, long num_images/limits, config_allowlist, P4/P5/P6, shipped_studio_features"
-    status: pending
+    status: completed
   - id: ops-validate-phases-sync
     content: Update ops manual roadmap blurb; validate JSON + microcontroller refs; run verify.sh
-    status: pending
+    status: completed
 isProject: false
 ---
 
