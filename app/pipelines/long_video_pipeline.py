@@ -18,6 +18,11 @@ from services.audio.voice_generator import get_voice_config_from_pipeline
 from services.content.script_store import save_script_to_temp
 from services.video.long_composer import create_long_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
+from services.youtube.playlist_manager import organize_video
+from services.content.youtube_title import (
+    finalize_long_title,
+    generate_long_youtube_title,
+)
 from utils.checkpoint import (
     PipelineCheckpoint,
     load_checkpoint,
@@ -147,9 +152,14 @@ class LongVideoPipeline(BasePipeline):
         
         num_scenes = self.config.get("num_scenes", 22)
         video_clip_ratio = float(self.config.get("video_clip_ratio", 0.3))
+        num_images = self.config.get("num_images")
 
         logger.info("Topic: %s", topic)
-        logger.info("Generating long script (%d scenes) …", num_scenes)
+        logger.info(
+            "Generating long script (%d scenes, %s images) …",
+            num_scenes,
+            num_images if num_images is not None else "ratio-based",
+        )
         
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
@@ -172,6 +182,7 @@ class LongVideoPipeline(BasePipeline):
             num_scenes,
             style=style_name,
             video_clip_ratio=video_clip_ratio,
+            num_images=int(num_images) if num_images is not None else None,
             scene_duration_min=float(self.config.get("scene_duration_min", 6)),
         )
         video_scenes = sum(1 for s in scenes if s.media_type == "video")
@@ -211,7 +222,18 @@ class LongVideoPipeline(BasePipeline):
             
         logger.info("Video created: %s", video_path)
 
-        upload_meta = build_upload_metadata(topic, script, playlist_profile)
+        generated_title = generate_long_youtube_title(
+            script,
+            topic=topic,
+            niche=self.target_niche,
+        )
+        final_title = finalize_long_title(generated_title, topic, playlist_profile)
+        upload_meta = build_upload_metadata(
+            topic,
+            script,
+            playlist_profile,
+            title_override=final_title,
+        )
         logger.info("Uploading to YouTube …")
         logger.info("Title: %s", upload_meta["title"])
         logger.info("Category: %s | Tags: %s", upload_meta["category_id"], upload_meta["tags"][:5])

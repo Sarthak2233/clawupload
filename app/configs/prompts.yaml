@@ -43,7 +43,7 @@ script_long:
 
 scene_visual_prompt:
   template: |
-    Vertical 9:16 cinematic still that literally illustrates this narration: "{scene_text}".
+    Horizontal 16:9 cinematic widescreen still that literally illustrates this narration: "{scene_text}".
     Style: {style}. Stay faithful to the described subject; no unrelated scenes, no text overlays, no watermarks.
 
 topic_generator:

@@ -8,57 +8,59 @@ from unittest.mock import MagicMock, patch
 
 
 def _ensure_pydub_stub():
+    class FakeSeg:
+        def __init__(self, ms=500):
+            self._ms = ms
+
+        def __len__(self):
+            return self._ms
+
+        def __add__(self, other):
+            if isinstance(other, (int, float)):
+                return self
+            return FakeSeg(self._ms + len(other))
+
+        def __mul__(self, n):
+            return FakeSeg(self._ms * max(int(n), 1))
+
+        def __getitem__(self, key):
+            if isinstance(key, slice):
+                stop = key.stop if key.stop is not None else self._ms
+                return FakeSeg(max(int(stop), 0))
+            return self
+
+        def fade_in(self, _ms):
+            return self
+
+        def fade_out(self, _ms):
+            return self
+
+        def overlay(self, _other):
+            return self
+
+        def export(self, path, format="mp3"):
+            with open(path, "wb") as f:
+                f.write(b"ID3")
+
+        @classmethod
+        def silent(cls, duration=500):
+            return cls(duration)
+
+        @classmethod
+        def from_file(cls, _path):
+            return cls(500)
+
+        @classmethod
+        def empty(cls):
+            return cls(0)
+
     if "pydub" not in sys.modules:
         pydub = ModuleType("pydub")
-
-        class FakeSeg:
-            def __init__(self, ms=500):
-                self._ms = ms
-
-            def __len__(self):
-                return self._ms
-
-            def __add__(self, other):
-                if isinstance(other, (int, float)):
-                    return self
-                return FakeSeg(self._ms + len(other))
-
-            def __mul__(self, n):
-                return FakeSeg(self._ms * max(int(n), 1))
-
-            def __getitem__(self, key):
-                if isinstance(key, slice):
-                    stop = key.stop if key.stop is not None else self._ms
-                    return FakeSeg(max(int(stop), 0))
-                return self
-
-            def fade_in(self, _ms):
-                return self
-
-            def fade_out(self, _ms):
-                return self
-
-            def overlay(self, _other):
-                return self
-
-            def export(self, path, format="mp3"):
-                with open(path, "wb") as f:
-                    f.write(b"ID3")
-
-            @classmethod
-            def silent(cls, duration=500):
-                return cls(duration)
-
-            @classmethod
-            def from_file(cls, _path):
-                return cls(500)
-
-            @classmethod
-            def empty(cls):
-                return cls(0)
-
-        pydub.AudioSegment = FakeSeg
         sys.modules["pydub"] = pydub
+    else:
+        pydub = sys.modules["pydub"]
+
+    pydub.AudioSegment = FakeSeg
 
     # Soft deps pulled by voice_generator (not exercised in these tests)
     for name in ("gtts", "requests"):

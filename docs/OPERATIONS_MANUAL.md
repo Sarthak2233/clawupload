@@ -59,6 +59,10 @@ Supporting scripts (not daily control planes):
 | `PYTHONPATH=app python scripts/start_xtts_api.py` | Standalone GPU XTTS outside Compose |
 | `python3 scripts/sync_diagrams.py` or `./run.sh diagrams sync` | Refresh SVG architecture diagrams |
 
+### Control-plane roadmap (phone remote)
+
+Phased plan for the Tailscale + VPS private phone control plane (RSS audit, Control API, app microcontrollers, remote laptop XTTS with gTTS fallback, full safe StudioState micro-config) lives in [`harness/state/phases.json`](../harness/state/phases.json). Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
+
 ---
 
 ## 2. First-time setup
@@ -207,6 +211,8 @@ Useful keys (dot notation):
 | `scheduler.enabled` | Farmer may enqueue jobs when true |
 | `active_configurations.shorts.default_domain` | Default Shorts domain |
 | `active_configurations.long.default_niche` | Default long niche |
+| `active_configurations.long.num_scenes` | Long total scenes (min **8**, default 22) |
+| `active_configurations.long.num_images` | Long image scenes (min **4**, ≤ scenes; rest = video clips) |
 | `voice.provider` | `gtts` or `xtts` |
 | `voice.xtts_service_url` | XTTS base URL |
 | `voice.speaker_wav` | Clone reference path in container |
@@ -373,9 +379,12 @@ Agent rules: [`AGENTS.md`](../AGENTS.md).
 1. Generate/select topics for niche  
 2. Write long script  
 3. Scene build (emotion/pace)  
-4. Hybrid images + optional silent clips  
+4. Hybrid images + optional silent clips (**16:9** / 1920×1080)  
 5. Per-scene voice + music  
-6. Compose, upload, playlist  
+6. Compose **without burned-in subtitles** (use YouTube captions)  
+7. Auto-generate YouTube title from script (template fallback), upload, playlist  
+
+Shorts stay **9:16** with burned-in captions. After changing long aspect, clear `temp/run_state.json` and long temp media before a fresh render.
 
 ---
 
@@ -406,8 +415,14 @@ Agent rules: [`AGENTS.md`](../AGENTS.md).
 ### C. Directed long-form
 
 ```bash
+# Optional: persist scene/image counts (mins: scenes ≥ 8, images ≥ 4, images ≤ scenes)
+./run.sh config set active_configurations.long.num_scenes 12
+./run.sh config set active_configurations.long.num_images 8
+
 ./run.sh run --pipeline long --niche philosophy \
-  --prompt-override "Explain the ship of Theseus in a clear 3-minute narration."
+  --prompt-override "Explain the ship of Theseus in a clear 3-minute narration." \
+  --num-scenes 12 --num-images 8
+# → 8 AI stills + 4 AI silent clips (CLI overrides StudioState)
 ```
 
 ### D. Shorts with XTTS profile

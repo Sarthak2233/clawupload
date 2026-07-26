@@ -1,0 +1,385 @@
+sbasnet@sbasnet-laptop:~/projects/clawupload$ ./run.sh run --pipeline long --niche philosophy \
+  --topic "What If Humans Never Needed Food?" \
+  --prompt-override "What If Humans Never Needed Food?" \
+  --num-scenes 12 --num-images 8
+[+] Building 3.1s (22/22) FINISHED                                     
+ => [internal] load local bake definitions                        0.0s
+ => => reading from stdin 1.43kB                                  0.0s
+ => [worker internal] load build definition from Dockerfile       0.0s
+ => => transferring dockerfile: 1.93kB                            0.0s
+ => [clawupload internal] load metadata for docker.io/library/py  1.5s
+ => [clawupload internal] load .dockerignore                      0.0s
+ => => transferring context: 2B                                   0.0s
+ => [worker  1/11] FROM docker.io/library/python:3.11-slim@sha25  0.1s
+ => => resolve docker.io/library/python:3.11-slim@sha256:db3ff2e  0.1s
+ => [scheduler internal] load build context                       0.1s
+ => => transferring context: 18.57kB                              0.0s
+ => CACHED [clawupload  2/11] RUN apt-get update && apt-get inst  0.0s
+ => CACHED [clawupload  3/11] RUN set -eux;     for policy in /e  0.0s
+ => CACHED [clawupload  4/11] WORKDIR /app                        0.0s
+ => CACHED [clawupload  5/11] COPY requirements.txt .             0.0s
+ => CACHED [clawupload  6/11] RUN pip install --no-cache-dir -r   0.0s
+ => CACHED [clawupload  7/11] COPY app/ ./app/                    0.0s
+ => CACHED [clawupload  8/11] COPY app/configs ./app/configs      0.0s
+ => CACHED [clawupload  9/11] RUN mkdir -p     /app/output/short  0.0s
+ => CACHED [clawupload 10/11] RUN echo 'alias studio="PYTHONPATH  0.0s
+ => CACHED [clawupload 11/11] RUN printf '#!/bin/bash\nPYTHONPAT  0.0s
+ => [clawupload] exporting to image                               0.4s
+ => => exporting layers                                           0.0s
+ => => exporting manifest sha256:4e2b4409e1228ee61e35cc5750c911f  0.0s
+ => => exporting config sha256:e991bd78366baefeebb835dfa331885d5  0.0s
+ => => exporting attestation manifest sha256:4dfdb0683745379139b  0.1s
+ => => exporting manifest list sha256:aa6e9c20ecf8afe6f12f505bae  0.0s
+ => => naming to docker.io/library/clawupload-clawupload:latest   0.0s
+ => => unpacking to docker.io/library/clawupload-clawupload:late  0.0s
+ => [worker] exporting to image                                   0.5s
+ => => exporting layers                                           0.0s
+ => => exporting manifest sha256:4d388f9e734a7c664c4fc8c68cc736c  0.0s
+ => => exporting config sha256:80d578b921c0d5d74128ed14268998ade  0.0s
+ => => exporting attestation manifest sha256:9288fcd1b832c2433a5  0.1s
+ => => exporting manifest list sha256:b1524a258fcb1761d4d4c9b267  0.1s
+ => => naming to docker.io/library/clawupload-worker:latest       0.0s
+ => => unpacking to docker.io/library/clawupload-worker:latest    0.0s
+ => [scheduler] exporting to image                                0.5s
+ => => exporting layers                                           0.0s
+ => => exporting manifest sha256:2a0bdfad5666c74d2305b35ea091eaf  0.0s
+ => => exporting config sha256:0b5d7fc887e2df07df13fcdb86c9d1d94  0.0s
+ => => exporting attestation manifest sha256:b6c624920150128372d  0.1s
+ => => exporting manifest list sha256:761f855cd107e953541b216b0b  0.1s
+ => => naming to docker.io/library/clawupload-scheduler:latest    0.0s
+ => => unpacking to docker.io/library/clawupload-scheduler:lates  0.1s
+ => [clawupload] resolving provenance for metadata file           0.2s
+ => [worker] resolving provenance for metadata file               0.2s
+ => [scheduler] resolving provenance for metadata file            0.0s
+[+] build 3/3
+ ✔ Image clawupload-scheduler  Built                               3.2s
+ ✔ Image clawupload-clawupload Built                               3.2s
+ ✔ Image clawupload-worker     Built                               3.2s
+Executing: studio run --pipeline long --niche philosophy --topic What If Humans Never Needed Food? --prompt-override What If Humans Never Needed Food? --num-scenes 12 --num-images 8
+Container clawupload-clawupload-run-2f17ca6a8873 Creating 
+Container clawupload-clawupload-run-2f17ca6a8873 Created 
+Starting Long-form pipeline...
+Niche: philosophy
+Scenes: 12 total | 8 images | 4 video clips
+Music: on (/app/assets/music/philosophy/Whispers of echo 
+(online-audio-converter.com).mp3)
+Topic Override: What If Humans Never Needed Food?
+Prompt Override: What If Humans Never Needed Food?
+2026-07-25 17:28:51 [INFO] pipelines.long_video_pipeline: ==================================================
+2026-07-25 17:28:51 [INFO] pipelines.long_video_pipeline: ClawUpload — Long-Form Hybrid Video Pipeline
+2026-07-25 17:28:51 [INFO] pipelines.long_video_pipeline: ==================================================
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Available niches: ['philosophy', 'simulation', 'science_mysteries', 'ancient_wisdom']
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Target niche: philosophy
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Using playlist profile: Mind Bending Ideas (niche=philosophy)
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Routing to playlist: Mind Bending Ideas | style=documentary | category=27
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Using explicit topic from CLAWUPLOAD_TOPIC: What If Humans Never Needed Food?
+2026-07-25 17:28:52 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected'])
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Topic: What If Humans Never Needed Food?
+2026-07-25 17:28:52 [INFO] pipelines.long_video_pipeline: Generating long script (12 scenes, 8 images) …
+2026-07-25 17:28:59 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected', 'script_generated'])
+2026-07-25 17:28:59 [INFO] services.content.script_store: Saved script to /app/temp/scripts/long_script.txt (1872 chars)
+2026-07-25 17:28:59 [INFO] pipelines.long_video_pipeline: Script: 283 words
+2026-07-25 17:28:59 [INFO] services.content.scene_builder: Built 12 scenes (8 image / 4 video) | emotions: {'neutral': 7, 'reflective': 3, 'mysterious': 1, 'calm': 1} | paces: {'medium': 10, 'fast': 1, 'slow': 1}
+2026-07-25 17:28:59 [INFO] pipelines.long_video_pipeline: Built 12 scenes (4 silent model clips, 8 images)
+2026-07-25 17:28:59 [INFO] services.video.long_composer: Long frame 1920x1080 (burn_subtitles=False)
+2026-07-25 17:28:59 [INFO] services.video.long_composer: Generating silent model video clips for 4 video scenes …
+2026-07-25 17:28:59 [INFO] utils.parallel: Running 4 Video Clip Generation(s) in parallel with 4 thread workers
+2026-07-25 17:28:59 [INFO] services.video.openrouter_video_generator: Video clip for scene 0 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.video.openrouter_video_generator: Video clip for scene 3 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.video.openrouter_video_generator: Video clip for scene 6 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.video.openrouter_video_generator: Video clip for scene 9 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.video.long_composer: Generating still images for image scenes …
+2026-07-25 17:28:59 [INFO] utils.parallel: Running 8 Image Generation(s) in parallel with 8 thread workers
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 1 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 2 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 4 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 5 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 8 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 7 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 11 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.image_generator: Image for scene 10 already exists; skipping generation.
+2026-07-25 17:28:59 [INFO] services.media.audio_generator: Generating voiceover using provider: xtts
+2026-07-25 17:28:59 [INFO] utils.parallel: Running 12 Voice Generation(s) in parallel with 8 thread workers
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 6: using gTTS fallback
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 3: using gTTS fallback
+2026-07-25 17:29:00 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 4: using gTTS fallback
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 7: using gTTS fallback
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 1: using gTTS fallback
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 0: using gTTS fallback
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 5: using gTTS fallback
+2026-07-25 17:29:00 [INFO] services.audio.voice_generator: Scene 2: using gTTS fallback
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 3: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 2: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 6: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 0: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 4: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:04 [INFO] services.audio.voice_generator: Scene 5: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:05 [INFO] services.audio.voice_generator: Scene 1: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:07 [INFO] services.audio.voice_generator: Scene 7: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:07 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:07 [INFO] services.audio.voice_generator: Scene 10: using gTTS fallback
+2026-07-25 17:29:07 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:07 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:07 [INFO] services.audio.voice_generator: Scene 9: using gTTS fallback
+2026-07-25 17:29:07 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:29:07 [INFO] services.audio.voice_generator: Scene 11: using gTTS fallback
+2026-07-25 17:29:07 [INFO] services.audio.voice_generator: Scene 8: using gTTS fallback
+2026-07-25 17:29:12 [INFO] services.audio.voice_generator: Scene 8: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:13 [INFO] services.audio.voice_generator: Scene 11: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:13 [INFO] services.audio.voice_generator: Scene 9: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:13 [INFO] services.audio.voice_generator: Scene 10: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:29:13 [INFO] services.media.audio_generator: Using explicit background music: /app/assets/music/philosophy/Whispers of echo (online-audio-converter.com).mp3
+2026-07-25 17:29:14 [INFO] services.media.audio_generator: Using background music: /app/assets/music/philosophy/Whispers of echo (online-audio-converter.com).mp3
+2026-07-25 17:29:18 [INFO] services.media.audio_generator: Final audio exported to /app/temp/audio/final_audio.mp3 (119.1s)
+2026-07-25 17:29:22 [INFO] services.video.long_composer: Burned-in subtitles disabled for long video
+2026-07-25 17:29:23 [INFO] services.video.long_composer: Rendering long video to /app/output/long/long.mp4 …
+Moviepy - Building video /app/output/long/long.mp4.
+MoviePy - Writing audio in longTEMP_MPY_wvf_snd.mp4
+MoviePy - Done.                                                        
+Moviepy - Writing video /app/output/long/long.mp4
+
+^C^C^C^C                                                               
+sbasnet@sbasnet-laptop:~/projects/clawupload$ ./run.sh run --pipeline long --niche philosophy   --topic "What If Humans Never Needed Food?"   --prompt-override "What If Humans Never Needed Food?"   --num-scenes 12 --num-images 8
+[+] Building 5.3s (22/22) FINISHED                                     
+ => [internal] load local bake definitions                        0.0s
+ => => reading from stdin 1.43kB                                  0.0s
+ => [scheduler internal] load build definition from Dockerfile    0.0s
+ => => transferring dockerfile: 1.93kB                            0.0s
+ => [clawupload internal] load metadata for docker.io/library/py  1.0s
+ => [clawupload internal] load .dockerignore                      0.0s
+ => => transferring context: 2B                                   0.0s
+ => [clawupload  1/11] FROM docker.io/library/python:3.11-slim@s  0.1s
+ => => resolve docker.io/library/python:3.11-slim@sha256:db3ff2e  0.0s
+ => [clawupload internal] load build context                      0.0s
+ => => transferring context: 20.84kB                              0.0s
+ => CACHED [scheduler  2/11] RUN apt-get update && apt-get insta  0.0s
+ => CACHED [scheduler  3/11] RUN set -eux;     for policy in /et  0.0s
+ => CACHED [scheduler  4/11] WORKDIR /app                         0.0s
+ => CACHED [scheduler  5/11] COPY requirements.txt .              0.0s
+ => CACHED [scheduler  6/11] RUN pip install --no-cache-dir -r r  0.0s
+ => [clawupload  7/11] COPY app/ ./app/                           0.3s
+ => [scheduler  8/11] COPY app/configs ./app/configs              0.1s
+ => [scheduler  9/11] RUN mkdir -p     /app/output/shorts     /a  0.6s
+ => [clawupload 10/11] RUN echo 'alias studio="PYTHONPATH=/app/a  0.4s
+ => [scheduler 11/11] RUN printf '#!/bin/bash\nPYTHONPATH=/app/a  0.5s
+ => [worker] exporting to image                                   1.4s
+ => => exporting layers                                           0.7s
+ => => exporting manifest sha256:dc32f2d14d909e3b618a09e6de31376  0.0s
+ => => exporting config sha256:1ac20d4408e9df47a412ec072096b6809  0.0s
+ => => exporting attestation manifest sha256:3fdf9ad462da8c1ae52  0.1s
+ => => exporting manifest list sha256:259b7ab39bcc18664c7c1db97e  0.0s
+ => => naming to docker.io/library/clawupload-worker:latest       0.0s
+ => => unpacking to docker.io/library/clawupload-worker:latest    0.4s
+ => [clawupload] exporting to image                               1.4s
+ => => exporting layers                                           0.7s
+ => => exporting manifest sha256:a80fb4a82cbaecf3d9f0d6ae0adb550  0.0s
+ => => exporting config sha256:705283b2e0ca57f91b13f5d4c6f718d4f  0.0s
+ => => exporting attestation manifest sha256:527c3d01519f5fa1455  0.1s
+ => => exporting manifest list sha256:7f177e43d6838b8897ff0dd45b  0.0s
+ => => naming to docker.io/library/clawupload-clawupload:latest   0.0s
+ => => unpacking to docker.io/library/clawupload-clawupload:late  0.4s
+ => [scheduler] exporting to image                                1.4s
+ => => exporting layers                                           0.7s
+ => => exporting manifest sha256:c3301113877cd58e56a869a6d1f2ab8  0.0s
+ => => exporting config sha256:a2d0517fafc22445e1b93ea470b6b3ed3  0.0s
+ => => exporting attestation manifest sha256:5b43547bfdda7d43c5f  0.1s
+ => => exporting manifest list sha256:312b20a8b1eeb699c93ee0f7b1  0.0s
+ => => naming to docker.io/library/clawupload-scheduler:latest    0.0s
+ => => unpacking to docker.io/library/clawupload-scheduler:lates  0.4s
+ => [worker] resolving provenance for metadata file               0.1s
+ => [clawupload] resolving provenance for metadata file           0.1s
+ => [scheduler] resolving provenance for metadata file            0.0s
+[+] build 3/3
+ ✔ Image clawupload-clawupload Built                               5.4s
+ ✔ Image clawupload-worker     Built                               5.4s
+ ✔ Image clawupload-scheduler  Built                               5.4s
+Executing: studio run --pipeline long --niche philosophy --topic What If Humans Never Needed Food? --prompt-override What If Humans Never Needed Food? --num-scenes 12 --num-images 8
+Container clawupload-clawupload-run-c962394f5083 Creating 
+Container clawupload-clawupload-run-c962394f5083 Created 
+Starting Long-form pipeline...
+Niche: philosophy
+Scenes: 12 total | 8 images | 4 video clips
+Music: on (/app/assets/music/philosophy/Whispers of echo 
+(online-audio-converter.com).mp3)
+Topic Override: What If Humans Never Needed Food?
+Prompt Override: What If Humans Never Needed Food?
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: ==================================================
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: ClawUpload — Long-Form Hybrid Video Pipeline
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: ==================================================
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Available niches: ['philosophy', 'simulation', 'science_mysteries', 'ancient_wisdom']
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Target niche: philosophy
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Using playlist profile: Mind Bending Ideas (niche=philosophy)
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Routing to playlist: Mind Bending Ideas | style=documentary | category=27
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Using explicit topic from CLAWUPLOAD_TOPIC: What If Humans Never Needed Food?
+2026-07-25 17:43:10 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected'])
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Topic: What If Humans Never Needed Food?
+2026-07-25 17:43:10 [INFO] pipelines.long_video_pipeline: Generating long script (12 scenes, 8 images) …
+2026-07-25 17:43:17 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected', 'script_generated'])
+2026-07-25 17:43:17 [INFO] services.content.script_store: Saved script to /app/temp/scripts/long_script.txt (1913 chars)
+2026-07-25 17:43:17 [INFO] pipelines.long_video_pipeline: Script: 278 words
+2026-07-25 17:43:17 [INFO] services.content.scene_builder: Built 12 scenes (8 image / 4 video) | emotions: {'calm': 1, 'neutral': 7, 'intense': 2, 'reflective': 2} | paces: {'medium': 12}
+2026-07-25 17:43:17 [INFO] pipelines.long_video_pipeline: Built 12 scenes (4 silent model clips, 8 images)
+2026-07-25 17:43:17 [INFO] services.video.long_composer: Long frame 1920x1080 (burn_subtitles=False)
+2026-07-25 17:43:17 [INFO] services.video.long_composer: Generating silent model video clips for 4 video scenes …
+2026-07-25 17:43:17 [INFO] utils.parallel: Running 4 Video Clip Generation(s) in parallel with 4 thread workers
+2026-07-25 17:43:17 [INFO] services.video.openrouter_video_generator: Submitting video job model=x-ai/grok-imagine-video generate_audio=False resolution=720p
+2026-07-25 17:43:17 [INFO] services.video.openrouter_video_generator: Submitting video job model=x-ai/grok-imagine-video generate_audio=False resolution=720p
+2026-07-25 17:43:17 [INFO] services.video.openrouter_video_generator: Submitting video job model=x-ai/grok-imagine-video generate_audio=False resolution=720p
+2026-07-25 17:43:17 [INFO] services.video.openrouter_video_generator: Submitting video job model=x-ai/grok-imagine-video generate_audio=False resolution=720p
+2026-07-25 17:43:21 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:43:21 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:43:21 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:43:21 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:43:31 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:43:31 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:43:32 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:43:32 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:43:41 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:43:42 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:43:42 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:43:49 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:43:52 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:43:52 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:43:52 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:43:59 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:44:02 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:02 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:44:02 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:44:09 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:44:12 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:13 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:44:16 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:44:19 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: pending
+2026-07-25 17:44:22 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:26 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:44:27 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:44:30 [INFO] services.video.openrouter_video_generator: Video job xUYnpnLEz74kWyZgzGq9 status: completed
+2026-07-25 17:44:31 [INFO] services.video.openrouter_video_generator: Downloaded silent video clip to /app/temp/clips/scene_000.mp4 (1446.1 KB)
+2026-07-25 17:44:33 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:36 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:44:38 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:44:43 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:46 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: pending
+2026-07-25 17:44:48 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: pending
+2026-07-25 17:44:53 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:44:57 [INFO] services.video.openrouter_video_generator: Video job W5mSXpSsLgMUhCR4e3Gg status: completed
+2026-07-25 17:44:58 [INFO] services.video.openrouter_video_generator: Downloaded silent video clip to /app/temp/clips/scene_006.mp4 (1280.6 KB)
+2026-07-25 17:44:58 [INFO] services.video.openrouter_video_generator: Video job H1Li21kJP57zZcKH8jGt status: completed
+2026-07-25 17:45:02 [INFO] services.video.openrouter_video_generator: Downloaded silent video clip to /app/temp/clips/scene_009.mp4 (8720.8 KB)
+2026-07-25 17:45:03 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:45:14 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: pending
+2026-07-25 17:45:24 [INFO] services.video.openrouter_video_generator: Video job C5puHw5LxXSDTs3iVs7y status: completed
+2026-07-25 17:45:27 [INFO] services.video.openrouter_video_generator: Downloaded silent video clip to /app/temp/clips/scene_003.mp4 (4473.5 KB)
+2026-07-25 17:45:27 [INFO] services.video.long_composer: Generating still images for image scenes …
+2026-07-25 17:45:27 [INFO] utils.parallel: Running 8 Image Generation(s) in parallel with 8 thread workers
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 1: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 4: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 2: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 5: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 7: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 8: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 10: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:27 [INFO] services.media.image_generator: Image scene 11: requesting model=x-ai/grok-imagine-image-quality
+2026-07-25 17:45:31 [INFO] services.media.image_generator: Image scene 4 saved to /app/temp/images/long/scene_4.png
+2026-07-25 17:45:31 [INFO] services.media.image_generator: Image scene 11 saved to /app/temp/images/long/scene_11.png
+2026-07-25 17:45:32 [INFO] services.media.image_generator: Image scene 7 saved to /app/temp/images/long/scene_7.png
+2026-07-25 17:45:32 [INFO] services.media.image_generator: Image scene 8 saved to /app/temp/images/long/scene_8.png
+2026-07-25 17:45:32 [INFO] services.media.image_generator: Image scene 10 saved to /app/temp/images/long/scene_10.png
+2026-07-25 17:45:32 [INFO] services.media.image_generator: Image scene 2 saved to /app/temp/images/long/scene_2.png
+2026-07-25 17:45:33 [INFO] services.media.image_generator: Image scene 1 saved to /app/temp/images/long/scene_1.png
+2026-07-25 17:45:34 [INFO] services.media.image_generator: Image scene 5 saved to /app/temp/images/long/scene_5.png
+2026-07-25 17:45:34 [INFO] services.media.audio_generator: Generating voiceover using provider: xtts
+2026-07-25 17:45:34 [INFO] utils.parallel: Running 12 Voice Generation(s) in parallel with 8 thread workers
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 1: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 0: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 7: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 3: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 5: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 6: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 4: using gTTS fallback
+2026-07-25 17:45:37 [INFO] services.audio.voice_generator: Scene 2: using gTTS fallback
+2026-07-25 17:45:39 [INFO] services.audio.voice_generator: Scene 0: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:40 [INFO] services.audio.voice_generator: Scene 2: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:40 [INFO] services.audio.voice_generator: Scene 3: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:40 [INFO] services.audio.voice_generator: Scene 4: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:41 [INFO] services.audio.voice_generator: Scene 6: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:41 [INFO] services.audio.voice_generator: Scene 1: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:43 [INFO] services.audio.voice_generator: Scene 5: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:43 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:43 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:43 [INFO] services.audio.voice_generator: Scene 11: using gTTS fallback
+2026-07-25 17:45:43 [INFO] services.audio.voice_generator: Scene 10: using gTTS fallback
+2026-07-25 17:45:43 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:43 [INFO] services.audio.voice_generator: Scene 8: using gTTS fallback
+2026-07-25 17:45:43 [WARNING] services.audio.voice_generator: XTTS service not available at http://xtts-service:8020, falling back to gTTS
+2026-07-25 17:45:43 [INFO] services.audio.voice_generator: Scene 9: using gTTS fallback
+2026-07-25 17:45:44 [INFO] services.audio.voice_generator: Scene 7: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:45 [INFO] services.audio.voice_generator: Scene 9: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:46 [INFO] services.audio.voice_generator: Scene 8: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:47 [INFO] services.audio.voice_generator: Scene 11: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:47 [INFO] services.audio.voice_generator: Scene 10: voice generated (xtts, emotion=neutral, pace=medium)
+2026-07-25 17:45:47 [INFO] services.media.audio_generator: Using explicit background music: /app/assets/music/philosophy/Whispers of echo (online-audio-converter.com).mp3
+2026-07-25 17:45:48 [INFO] services.media.audio_generator: Using background music: /app/assets/music/philosophy/Whispers of echo (online-audio-converter.com).mp3
+2026-07-25 17:45:53 [INFO] services.media.audio_generator: Final audio exported to /app/temp/audio/final_audio.mp3 (144.7s)
+2026-07-25 17:45:57 [INFO] services.video.long_composer: Burned-in subtitles disabled for long video
+2026-07-25 17:45:57 [INFO] services.video.long_composer: Rendering long video to /app/output/long/long.mp4 …
+Moviepy - Building video /app/output/long/long.mp4.
+MoviePy - Writing audio in longTEMP_MPY_wvf_snd.mp4
+MoviePy - Done.                                                        
+Moviepy - Writing video /app/output/long/long.mp4
+
+Moviepy - Done !                                                       
+Moviepy - video ready /app/output/long/long.mp4
+2026-07-25 18:33:45 [INFO] services.video.long_composer: Long video created: /app/output/long/long.mp4
+2026-07-25 18:33:45 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected', 'script_generated', 'video_created'])
+2026-07-25 18:33:45 [INFO] pipelines.long_video_pipeline: Video created: /app/output/long/long.mp4
+2026-07-25 18:33:50 [INFO] pipelines.long_video_pipeline: Uploading to YouTube …
+2026-07-25 18:33:50 [INFO] pipelines.long_video_pipeline: Title: If Humans Never Needed Food: A World Without Hunger and Cravings | Mind Bending Ideas
+2026-07-25 18:33:50 [INFO] pipelines.long_video_pipeline: Category: 27 | Tags: ['Philosophy', 'Mind', 'Consciousness', 'Deep Thoughts', 'Documentary']
+2026-07-25 18:33:50 [DEBUG] services.youtube.auth: Loading YouTube credentials from YOUTUBE_ACCESS_TOKEN_JSON
+2026-07-25 18:33:50 [DEBUG] services.youtube.auth: Using YouTube OAuth scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/youtube.channel-memberships.creator', 'https://www.googleapis.com/auth/youtube.download', 'https://www.googleapis.com/auth/youtube.third-party-link.creator', 'https://www.googleapis.com/auth/youtubepartner-channel-audit', 'https://www.googleapis.com/auth/youtubepartner']
+2026-07-25 18:33:50 [INFO] services.youtube.auth: Refreshing expired YouTube OAuth token …
+2026-07-25 18:34:09 [INFO] services.youtube.uploader: Video uploaded successfully. ID: RbxeRSwqZf4
+2026-07-25 18:34:09 [INFO] utils.checkpoint: Saved pipeline checkpoint (stages: ['topic_selected', 'script_generated', 'video_created', 'uploaded'])
+2026-07-25 18:34:09 [INFO] pipelines.long_video_pipeline: SUCCESS! https://youtube.com/watch?v=RbxeRSwqZf4
+2026-07-25 18:34:09 [INFO] pipelines.long_video_pipeline: Organizing into playlist: Mind Bending Ideas
+2026-07-25 18:34:09 [DEBUG] services.youtube.auth: Loading YouTube credentials from YOUTUBE_ACCESS_TOKEN_JSON
+2026-07-25 18:34:09 [DEBUG] services.youtube.auth: Using YouTube OAuth scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/youtube.channel-memberships.creator', 'https://www.googleapis.com/auth/youtube.download', 'https://www.googleapis.com/auth/youtube.third-party-link.creator', 'https://www.googleapis.com/auth/youtubepartner-channel-audit', 'https://www.googleapis.com/auth/youtubepartner']
+2026-07-25 18:34:09 [INFO] services.youtube.auth: Refreshing expired YouTube OAuth token …
+2026-07-25 18:34:10 [INFO] services.youtube.playlist_manager: Playlist 'Mind Bending Ideas' not found
+2026-07-25 18:34:10 [INFO] services.youtube.playlist_manager: Playlist 'Mind Bending Ideas' not found, creating...
+2026-07-25 18:34:10 [DEBUG] services.youtube.auth: Loading YouTube credentials from YOUTUBE_ACCESS_TOKEN_JSON
+2026-07-25 18:34:10 [DEBUG] services.youtube.auth: Using YouTube OAuth scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/youtube.channel-memberships.creator', 'https://www.googleapis.com/auth/youtube.download', 'https://www.googleapis.com/auth/youtube.third-party-link.creator', 'https://www.googleapis.com/auth/youtubepartner-channel-audit', 'https://www.googleapis.com/auth/youtubepartner']
+2026-07-25 18:34:10 [INFO] services.youtube.auth: Refreshing expired YouTube OAuth token …
+2026-07-25 18:34:11 [INFO] services.youtube.playlist_manager: Created playlist 'Mind Bending Ideas': PLUIMImJoZGc4
+2026-07-25 18:34:11 [DEBUG] services.youtube.auth: Loading YouTube credentials from YOUTUBE_ACCESS_TOKEN_JSON
+2026-07-25 18:34:11 [DEBUG] services.youtube.auth: Using YouTube OAuth scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/youtube.channel-memberships.creator', 'https://www.googleapis.com/auth/youtube.download', 'https://www.googleapis.com/auth/youtube.third-party-link.creator', 'https://www.googleapis.com/auth/youtubepartner-channel-audit', 'https://www.googleapis.com/auth/youtubepartner']
+2026-07-25 18:34:11 [INFO] services.youtube.auth: Refreshing expired YouTube OAuth token …
+2026-07-25 18:34:13 [INFO] services.youtube.playlist_manager: Added video RbxeRSwqZf4 to playlist PLUIMImJoZGc4
+2026-07-25 18:34:13 [INFO] pipelines.long_video_pipeline: Video added to playlist: Mind Bending Ideas
+2026-07-25 18:34:13 [INFO] utils.checkpoint: Cleared pipeline checkpoint
+2026-07-25 18:34:13 [INFO] services.audio.voice_cache: Voice cache cleared (12 file(s) removed)
+2026-07-25 18:34:13 [INFO] utils.run_cleanup: Cleared temp dir /app/temp/images (1 entry)
+2026-07-25 18:34:13 [INFO] utils.run_cleanup: Cleared temp dir /app/temp/audio (13 entries)
+2026-07-25 18:34:13 [INFO] utils.run_cleanup: Cleared temp dir /app/temp/clips (4 entries)
+2026-07-25 18:34:13 [INFO] utils.run_cleanup: Cleared temp dir /app/temp/scripts (1 entry)
+2026-07-25 18:34:13 [INFO] utils.run_cleanup: Removed working output /app/output/long/long.mp4
+2026-07-25 18:34:13 [INFO] pipelines.long_video_pipeline: ==================================================
+2026-07-25 18:34:13 [INFO] pipelines.long_video_pipeline: Pipeline complete.
+2026-07-25 18:34:13 [INFO] pipelines.long_video_pipeline: ==================================================

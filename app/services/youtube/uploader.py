@@ -70,11 +70,14 @@ def build_upload_metadata(
     topic: str,
     script: str,
     playlist_profile: dict,
+    *,
+    title_override: str | None = None,
 ) -> dict:
     """
     Build upload metadata from a playlist profile.
     
-    Returns dict with keys: title, description, tags, category_id
+    Returns dict with keys: title, description, tags, category_id.
+    When title_override is set, it becomes the YouTube title (capped at 100).
     """
     title_template = playlist_profile.get("title_template", "{topic} #Shorts #Viral")
     description_template = playlist_profile.get(
@@ -82,11 +85,14 @@ def build_upload_metadata(
         "{script}\n\n#Shorts #Viral #Trending #AI"
     )
     
-    title = title_template.format(
-        topic=topic[:80],
-        script=script[:100] if script else "",
-        script_excerpt=script[:300] if script else "",
-    )
+    if title_override and str(title_override).strip():
+        title = str(title_override).strip()[:100]
+    else:
+        title = title_template.format(
+            topic=topic[:80],
+            script=script[:100] if script else "",
+            script_excerpt=script[:300] if script else "",
+        )[:100]
     
     description = description_template.format(
         topic=topic,
