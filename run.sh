@@ -32,12 +32,22 @@ if [[ "$*" == *"--with-tts"* ]]; then
     set -- "${@/--with-tts/}"
 fi
 
+# Detect correct docker compose command
+if docker compose version >/dev/null 2>&1; then
+    DOCKER_COMPOSE="docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+    DOCKER_COMPOSE="docker-compose"
+else
+    echo "Error: Neither 'docker compose' nor 'docker-compose' was found." >&2
+    exit 1
+fi
+
 # Build image
-docker compose build
+$DOCKER_COMPOSE build
 
 # If the first argument is "bash", open an interactive shell
 if [ "${1:-}" = "bash" ]; then
-    docker compose run --rm clawupload bash
+    $DOCKER_COMPOSE run --rm clawupload bash
     exit 0
 fi
 
@@ -45,8 +55,9 @@ fi
 # Otherwise, run the default main.py entry point
 if [ $# -gt 0 ]; then
     echo "Executing: studio $*"
-    docker compose $USE_TTS run --rm clawupload studio "$@"
+    $DOCKER_COMPOSE $USE_TTS run --rm clawupload studio "$@"
 else
     echo "Starting default pipeline..."
-    docker compose $USE_TTS up --abort-on-container-exit
+    $DOCKER_COMPOSE $USE_TTS up --abort-on-container-exit
 fi
+

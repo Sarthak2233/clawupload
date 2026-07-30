@@ -22,7 +22,7 @@ services:
       # Model cache to avoid re-downloading
       - xtts_models:/root/.local/share/tts
       # Speaker reference WAVs
-      - ./voices:/app/voices:ro
+      - ./voices:/app/voices:ro,z
     environment:
       - COQUI_TOS_AGREED=1
       - XTTS_BASE_PATH=/root/.local/share/tts

@@ -380,6 +380,35 @@ def diagrams_status():
     else:
         rprint("[bold red]❌ assets/svg_files directory missing.[/bold red]")
 
+# ─────────────────────────────────────────────────────────────────────────────
+# RSS COMMANDS
+# ─────────────────────────────────────────────────────────────────────────────
+
+rss_app = typer.Typer(help="Manage RSS feeds and active queues")
+app.add_typer(rss_app, name="rss")
+
+@rss_app.command("refresh")
+def rss_refresh(
+    output_dir: Optional[str] = typer.Option(
+        None,
+        "--output-dir",
+        "-o",
+        help="Custom output directory for active articles CSV",
+    )
+):
+    """Fetch the latest RSS feed articles and refresh the active article queue CSV."""
+    from services.content.rss_service import refresh_active_article_queue
+    rprint("[bold cyan]Refreshing active RSS article queue...[/bold cyan]")
+    try:
+        fresh_df, topic_history_df = refresh_active_article_queue(output_dir)
+        rprint(f"[bold green]✔ RSS refresh complete![/bold green]")
+        rprint(f"Fetched [green]{len(fresh_df)}[/green] new/active articles.")
+        rprint(f"Processed topics in history: [magenta]{len(topic_history_df)}[/magenta]")
+    except Exception as e:
+        rprint(f"[bold red]❌ Failed to refresh RSS queue:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
 if __name__ == "__main__":
     app()
+
 

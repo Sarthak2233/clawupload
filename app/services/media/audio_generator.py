@@ -84,13 +84,15 @@ def generate_audio(
 
     # If a scene_texts list is provided, generate per-scene voice files and measure durations
     if scene_texts:
-        def _gen_one_voice(item) -> tuple[int, str | None]:
+        indexed_items = list(enumerate(scene_texts))
+
+        def _gen_one_voice(indexed_item) -> tuple[int, str | None]:
+            idx, item = indexed_item
             if isinstance(item, str):
                 text = item
-                idx = 0
             else:
                 text = getattr(item, "text", str(item))
-                idx = getattr(item, "index", 0)
+                idx = getattr(item, "index", idx)
 
             path = generate_scene_voice(
                 text=text,
@@ -101,7 +103,7 @@ def generate_audio(
             )
             return idx, path
 
-        results = run_parallel(_gen_one_voice, scene_texts, desc="Voice Generation")
+        results = run_parallel(_gen_one_voice, indexed_items, desc="Voice Generation")
 
         valid_results = [r for r in results if r is not None and isinstance(r, (tuple, list)) and len(r) == 2]
         idx_to_path = dict(valid_results)

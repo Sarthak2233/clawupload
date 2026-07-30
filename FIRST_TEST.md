@@ -9,6 +9,7 @@ Minimal first pass:
 ```bash
 ./run.sh setup
 ./run.sh status
+./run.sh rss refresh
 ./run.sh run --pipeline shorts --domain general
 ```
 

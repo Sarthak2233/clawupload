@@ -49,7 +49,11 @@ if command -v "$PYTEST_BIN" &> /dev/null; then
 else
     # Try via docker container
     echo "Pytest not found locally, executing test verification inside container..."
-    docker compose run --rm clawupload python -m pytest --maxfail=1 || echo -e "\x1b[33mWarning: Test execution inside container failed or rose warnings.\x1b[0m"
+    DOCKER_COMPOSE="docker compose"
+    if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null 2>&1; then
+        DOCKER_COMPOSE="docker-compose"
+    fi
+    $DOCKER_COMPOSE run --rm clawupload python -m pytest --maxfail=1 || echo -e "\x1b[33mWarning: Test execution inside container failed or rose warnings.\x1b[0m"
 fi
 
 # -----------------------------------------------------------------------------

@@ -65,6 +65,7 @@ script_digest:
     - Continuous spoken narration only.
     - No titles, markdown, bullets, stage directions, or reasoning.
     - Use only facts from the supplied articles — never invent headlines, quotes, or numbers.
+    - Use all the contents of the supplied articles, but pick the 3–5 strongest stories and drop weak ones.
 
     Craft:
     - Cold-open hook in the first ~12 words (specific, not "tech news today").
