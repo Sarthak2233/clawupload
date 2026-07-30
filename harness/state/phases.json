@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "updated": "2026-07-26",
+  "updated": "2026-07-30",
   "intent": {
     "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); first-class RSS feed audit/rescrape and full safe StudioState micro-config from the control plane; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
     "constraints": [
@@ -86,6 +86,9 @@
   "config_allowlist": [
     "active_configurations.shorts.default_domain",
     "active_configurations.shorts.num_images",
+    "active_configurations.shorts.content_type",
+    "active_configurations.shorts.default_prompt",
+    "active_configurations.active_channel_id",
     "active_configurations.long.default_niche",
     "active_configurations.long.num_scenes",
     "active_configurations.long.num_images",
@@ -151,7 +154,7 @@
     },
     {
       "id": "produce",
-      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options; long runs accept num_scenes and num_images (enforced via long_scene_limits mins)"
+      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options; long runs accept num_scenes and num_images (enforced via long_scene_limits mins); support interactive CLI prompting for target channel and content type (rss_digest | non_rss | long_idea), with long-form universally available to all channels"
     },
     {
       "id": "run_progress",
@@ -171,7 +174,7 @@
     },
     {
       "id": "secrets",
-      "responsibility": "BYOK Omni Settings: list profiles (redacted presence only); append new profile; select active_profile_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
+      "responsibility": "BYOK Omni Settings and .env multi-channel discovery: list profiles/channels (redacted presence only); append new profile; select active_profile_id / active_channel_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
     }
   ],
   "phases": [
@@ -450,6 +453,97 @@
       "out_of_scope": [
         "Public Cloudflare tunnel as primary path",
         "Multi-tenant auth"
+      ]
+    },
+    {
+      "id": "P7",
+      "name": "Multi-Channel Discovery & Universal Long-Form Routing",
+      "status": "done",
+      "goal": "Support multi-channel discovery from both Omni Settings and .env file suffix keys (e.g. YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>), and ensure Long-Form video production is universally available as a target for all channels.",
+      "depends_on": ["P4", "P6"],
+      "microcontrollers": ["secrets", "produce", "catalog"],
+      "deliverables": [
+        "Channel discovery service merging BYOK Omni Settings profiles and .env suffix keys (YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>)",
+        "Ensure any selected channel can route to either ShortsPipeline or LongVideoPipeline (long_idea)",
+        "CLI commands studio channels list and studio channels activate <id>",
+        "Control API /v1/channels endpoint for channel enumeration and selection",
+        "TDD tests for multi-channel discovery and activation"
+      ],
+      "touches": [
+        "app/services/storage/secrets_store.py",
+        "app/core/config.py",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Channels defined in .env or Omni Settings are listed via studio channels list and Control API",
+        "Activating a channel switches upload credentials for subsequent runs",
+        "Long-Form pipeline can target any selected channel",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Multi-tenant auth",
+        "Phone UI channel switcher (P9)"
+      ]
+    },
+    {
+      "id": "P8",
+      "name": "Selective Shorts & Interactive CLI Prompting",
+      "status": "done",
+      "goal": "Expand ShortsPipeline to support both rss_digest and non_rss prompt-driven content modes (e.g. Kids Stories, Bite-Sized Tutorials), and provide interactive TTY prompting in studio produce when flags are omitted.",
+      "depends_on": ["P7"],
+      "microcontrollers": ["produce", "config", "catalog"],
+      "deliverables": [
+        "Interactive TTY prompt in studio produce (or ./run.sh run) to select target channel and content type (RSS Digest Shorts, Non-RSS Prompt Shorts, or Long-Form Video)",
+        "Add script_short_prompt template in app/configs/prompts.yaml for prompt-driven non-RSS narration (Kids Stories, Bite-Sized Tutorials)",
+        "Add non-RSS playlist routing profiles in app/configs/playlists.yaml (e.g. Kids Stories Shorts, Quick Tutorials Shorts)",
+        "Branch ShortsPipeline on content_type (rss_digest vs non_rss) so non-RSS mode bypasses RSS scraping and uses LLM script generation",
+        "TDD unit tests for interactive prompt fallback and non-RSS Shorts script generation"
+      ],
+      "touches": [
+        "app/configs/prompts.yaml",
+        "app/configs/playlists.yaml",
+        "app/pipelines/shorts_pipeline.py",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Running studio produce in interactive TTY prompts for channel and content mode",
+        "Selecting non_rss generates script from prompt without requiring RSS feed queue",
+        "Selecting rss_digest runs existing RSS digest flow",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Rewriting video or audio rendering engines",
+        "iOS client UI (P9)"
+      ]
+    },
+    {
+      "id": "P9",
+      "name": "Multi-Channel Phone Control & Selective Scheduling",
+      "status": "pending",
+      "goal": "Enable channel switching and profile-aware selective scheduling (RSS digest, non-RSS shorts, and long-form) directly from the single Control Plane Phone UI and background farmer.",
+      "depends_on": ["P8", "P5"],
+      "microcontrollers": ["secrets", "produce", "scheduler", "config"],
+      "deliverables": [
+        "Channel Switcher UI in the Phone MVP client mapped to /v1/channels",
+        "Scheduler enhancement to support multi-channel job definitions and rotate/schedule across RSS Digest Shorts, Non-RSS Shorts, and Long-Form",
+        "Control API endpoints to configure per-channel scheduler rules",
+        "Documentation in docs/OPERATIONS_MANUAL.md for multi-channel automation"
+      ],
+      "touches": [
+        "app/scheduler/scheduler.py",
+        "docs/OPERATIONS_MANUAL.md",
+        "harness/state/phases.json",
+        "mobile/"
+      ],
+      "acceptance": [
+        "Operator can switch active channel from phone and start RSS Digest, Non-RSS Short, or Long-Form run",
+        "Scheduler can run scheduled jobs across multiple channels with their respective content modes",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "App Store submission"
       ]
     }
   ]

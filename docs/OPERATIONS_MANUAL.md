@@ -80,8 +80,14 @@ Phased plan for the Tailscale + VPS private phone control plane lives in [`harne
 cp .env.example .env
 # Edit .env — set at least:
 #   OPENROUTER_API_KEY=...
-#   YOUTUBE_ACCESS_TOKEN_JSON=...   (after OAuth below)
+#   YOUTUBE_ACCESS_TOKEN_JSON=...               (default channel)
+#   YOUTUBE_ACCESS_TOKEN_JSON_TECH=...          (multi-channel: TECH channel)
 ```
+
+**Zero-Touch BYOK Security (Deploying without `.env` secrets):**  
+You can deploy ClawUpload on a fresh VPS with an empty `.env` file. By opening your Phone Control Plane / Omni Settings UI, you can add credentials dynamically; ClawUpload stores them in `output/operator_secrets.json` (gitignored) and merges them with `.env` at runtime.
+
+For complete multi-channel OAuth and selective Shorts setup, see [`docs/multi_channel_operations_guide.md`](multi_channel_operations_guide.md).
 
 Quote any value with spaces or parentheses (bash `source .env` and Compose both care):
 
@@ -132,6 +138,8 @@ Compose mounts `./voices` → `/app/voices:ro` and `./assets/music` → `/app/as
 ./run.sh status                   # → studio status
 ./run.sh bash                     # interactive shell in container
 ./run.sh --with-tts run --pipeline shorts --domain space   # start XTTS profile for this run
+./run.sh run --pipeline shorts    # interactive TTY menu: choose target channel and content mode
+./run.sh run --pipeline shorts --channel TECH --content-type non_rss --topic "Three Vim Shortcuts"
 ```
 
 Flags:

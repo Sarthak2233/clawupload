@@ -99,6 +99,8 @@ def config_reset():
 @app.command()
 def run(
     pipeline: str = typer.Option("shorts", "--pipeline", "-p", help="Pipeline to run (shorts/long)"),
+    channel: Optional[str] = typer.Option(None, "--channel", "-c", help="Target channel for upload credentials"),
+    content_type: Optional[str] = typer.Option(None, "--content-type", help="Shorts content type (rss_digest/non_rss)"),
     domain: Optional[str] = typer.Option(None, "--domain", "-d", help="Shorts domain filter"),
     niche: Optional[str] = typer.Option(None, "--niche", "-n", help="Long-form niche filter"),
     topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Topic override"),
@@ -125,11 +127,47 @@ def run(
     ),
 ):
     """Trigger a pipeline run."""
+    import sys
     from pipelines.long_video_pipeline import LongVideoPipeline
     from pipelines.shorts_pipeline import ShortsPipeline
     from core.config import get_long_pipeline_config, get_shorts_pipeline_config
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
     from utils.long_scene_options import LongSceneCountError, resolve_long_scene_counts
+    from services.youtube.auth import get_available_env_channels
+
+    # Interactive channel selection if flag omitted
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if not target_channel and sys.stdin.isatty():
+        available_ch = get_available_env_channels()
+        if available_ch:
+            rprint("[bold cyan]Discovered YouTube Channels:[/bold cyan]")
+            for idx, ch in enumerate(available_ch, 1):
+                rprint(f"  [{idx}] {ch}")
+            choice = typer.prompt("Select target channel by number or name", default=available_ch[0])
+            if choice.isdigit() and 1 <= int(choice) <= len(available_ch):
+                target_channel = available_ch[int(choice) - 1]
+            else:
+                target_channel = choice
+    if target_channel:
+        os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = target_channel
+        rprint(f"[bold green]Target YouTube Channel:[/bold green] {target_channel}")
+
+    # Interactive content mode selection if TTY
+    if sys.stdin.isatty() and not content_type and pipeline == "shorts":
+        rprint("[bold cyan]Select Content Mode:[/bold cyan]")
+        rprint("  [1] Shorts - RSS Feed Digest (rss_digest)")
+        rprint("  [2] Shorts - Non-RSS Prompt-Driven (non_rss)")
+        rprint("  [3] Long-Form Video (long_idea - universally available)")
+        choice = typer.prompt("Select mode", default="1")
+        if choice == "2":
+            content_type = "non_rss"
+        elif choice == "3":
+            pipeline = "long"
+        else:
+            content_type = "rss_digest"
+
+    if content_type:
+        os.environ["CLAWUPLOAD_SHORTS_CONTENT_TYPE"] = content_type
 
     include_music = resolve_include_music(
         cli_music=music,

@@ -3,6 +3,9 @@ services:
   clawupload:
     build: .
     container_name: clawupload_studio
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./output:/app/output:z
       - ./assets/music:/app/assets/music:z
@@ -37,6 +40,9 @@ services:
     build: .
     container_name: clawupload_worker
     command: celery -A services.queue.tasks worker --loglevel=info --concurrency=1
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./output:/app/output:z
       - ./assets/music:/app/assets/music:z
@@ -62,6 +68,9 @@ services:
     build: .
     container_name: clawupload_scheduler
     command: python app/scheduler/main.py
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./output:/app/output:z
     environment:

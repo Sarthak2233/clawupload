@@ -20,6 +20,20 @@ script_short:
     Hook first, facts only from the context above, short CTA at the end.
     Spoken narration only.
 
+script_short_non_rss:
+  system: |
+    You are an expert YouTube Shorts narrator and content creator.
+    Output continuous spoken narration only — no markdown, titles, bullets, or stage directions.
+    Adapt your tone, vocabulary, and pacing to perfectly complement the target Channel/Niche and Content Style requested.
+  user_template: |
+    Channel / Niche: {channel_niche}
+    Content Style: {content_style}
+    Topic: {topic}
+
+    Write a 30–45 second spoken Shorts script (~110–150 words) that complements this channel and style.
+    Cold-open with an immediate hook, keep pacing tight, and end with a brief follow CTA.
+    Spoken narration only.
+
 script_long:
   system: |
     You are a documentary voice-over writer for 3–5 minute YouTube videos.

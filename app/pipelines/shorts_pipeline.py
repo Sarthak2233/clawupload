@@ -11,7 +11,7 @@ from core.config import (
 from core.logger import get_logger
 from pipelines.base_pipeline import BasePipeline
 from services.content.rss_service import refresh_active_article_queue
-from services.content.script_writer import generate_digest_script
+from services.content.script_writer import generate_digest_script, generate_non_rss_script
 from services.media.image_generator import generate_images, images_ready
 from services.storage.metadata_store import (
     all_uploaded,
@@ -62,6 +62,8 @@ class ShortsPipeline(BasePipeline):
         self.output_dir = output_dir
         self.target_domain = target_domain or os.getenv("CLAWUPLOAD_DOMAIN")
         self.prompt_override = prompt_override
+        self.content_type = os.getenv("CLAWUPLOAD_SHORTS_CONTENT_TYPE", "rss_digest")
+        self.content_style = os.getenv("CLAWUPLOAD_SHORTS_CONTENT_STYLE", "general")
 
     def _select_domain_digest_articles(self, articles_df, topic_history_df):
         """
@@ -118,8 +120,13 @@ class ShortsPipeline(BasePipeline):
         if self.target_domain:
             logger.info("Target domain filter: %s", self.target_domain)
 
-        # 1. Select articles for domain digest
-        if cp.has_stage("articles_selected") and cp.domain and cp.article_ids:
+        # 1. Select articles or topic based on content_type
+        if self.content_type == "non_rss":
+            domain = self.target_domain or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL") or "general"
+            topic = self.config.get("topic") or os.getenv("CLAWUPLOAD_TOPIC") or f"Trending {domain.capitalize()} {self.content_style.capitalize()}"
+            selected_articles = []
+            logger.info("Running Non-RSS Prompt mode: domain='%s' style='%s'", domain, self.content_style)
+        elif cp.has_stage("articles_selected") and cp.domain and cp.article_ids:
             logger.info("RESUMING: Using %d checkpointed articles for domain '%s'", len(cp.article_ids), cp.domain)
             domain = cp.domain
             topic = cp.topic
@@ -172,6 +179,17 @@ class ShortsPipeline(BasePipeline):
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
             script = cp.script
+        elif self.content_type == "non_rss":
+            logger.info("Generating non-RSS prompt-driven script …")
+            script = generate_non_rss_script(
+                channel_niche=domain,
+                topic=topic,
+                content_style=self.content_style,
+                prompt_override=self.prompt_override,
+            )
+            if not script:
+                logger.error("Non-RSS script generation failed. Aborting.")
+                return
         else:
             logger.info("Generating rapid-fire digest script …")
             script = generate_digest_script(domain, selected_articles, prompt_override=self.prompt_override)

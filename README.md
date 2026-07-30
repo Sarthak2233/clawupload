@@ -14,15 +14,16 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 │  [Shorts]                           [Long-form]                     │
 │     │                                    │                          │
 │     ▼                                    ▼                          │
-│  RSS Feeds ───────────────────► Topic Generator                     │
-│  (domain-filtered)              (niche-based)                       │
+│  RSS Feeds / Niche Prompt ─────► Topic Generator                    │
+│  (rss_digest | non_rss)         (niche-based, any channel)          │
 │     │                                    │                          │
 │     ▼                                    ▼                          │
 │  Script Writer ◄──────────────────► Script Writer                   │
+│  (channel-complimentary)          (emotion/pace metadata)           │
 │     │                                    │                          │
 │     ▼                                    ▼                          │
 │  Scene Builder ◄──────────────────► Scene Builder                   │
-│  (images only)                    (emotion/pace metadata)           │
+│  (images only)                    (hybrid video+image scenes)       │
 │     │                                    │                          │
 │     ├─────────────────┐   ┌──────────────┤                          │
 │     ▼                 │   │              ▼                          │
@@ -36,23 +37,28 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 │  Video Assembler ◄──────────────► Long Composer                     │
 │     │                                    │                          │
 │     ▼                                    ▼                          │
-│  YouTube Upload + Playlist Manager ◄────┘                           │
+│  Multi-Channel YouTube Upload + Playlist Manager ◄────┘             │
+│  (Strict _<CHANNEL> OAuth / BYOK Omni Settings)                     │
 │                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Pipeline Modes
 
-| Mode | Trigger | Topics From | Visuals | Voice | Organization |
-|------|---------|-------------|---------|-------|--------------|
-| **Shorts** | `./run.sh run --pipeline shorts` | RSS feeds (domain-filtered) | OpenRouter images | XTTS or gTTS | Auto-playlist by domain |
-| **Long-form** | `./run.sh run --pipeline long` | AI topic_generator (niche-based) | Hybrid: silent clips + images | XTTS with emotion/pace | Auto-playlist by niche |
+| Mode | Trigger | Inputs / Topics | Visuals | Voice | Target Channel & Organization |
+|------|---------|-----------------|---------|-------|-------------------------------|
+| **Shorts (RSS Digest)** | `./run.sh run --pipeline shorts` (mode `1`) | RSS feeds (domain-filtered news/articles) | OpenRouter images | XTTS or gTTS | Selected channel (`-<CHANNEL>`), auto-playlist by domain |
+| **Shorts (Non-RSS Prompt)** | `./run.sh run --pipeline shorts --content-type non_rss` (mode `2`) | Prompt/Topic (`--topic` or interactive prompt: kids stories, tutorials) | OpenRouter images | XTTS or gTTS | Selected channel (`-<CHANNEL>`), channel-complimentary AI script persona |
+| **Long-form** | `./run.sh run --pipeline long` (mode `3`) | AI topic_generator (niche-based) or `--topic` | Hybrid: silent clips + images | XTTS with emotion/pace | Selected channel (`-<CHANNEL>`), auto-playlist by niche |
 
 **Key Features:**
-- **Dynamic Control Plane:** Manage studio behavior (pausing, niches, domains) via CLI without restarts.
+- **Multi-Channel Control Plane:** Seamlessly switch and target different YouTube channels (`_<CHANNEL>` suffixed credentials in `.env` or interactive TTY selection) with strict zero-fallback OAuth.
+- **BYOK Omni Settings:** Dual credentials discovery supports deploying without `.env` secrets by reading BYOK profiles from `output/operator_secrets.json`.
+- **Selective Shorts Modes:** Choose between automated RSS feed digests (`rss_digest`) or custom prompt-driven narration (`non_rss` for kids stories, software shortcuts, and tutorials) with channel-complimentary script writing.
+- **Dynamic Control Plane:** Manage studio behavior (pausing, niches, domains, channels) via CLI without restarts.
 - **Model-generated Video Clips:** Hybrid visual approach using AI video clips and high-quality images.
 - **XTTS Voice Cloning:** Scene-level emotional pacing and voice cloning via reference audio.
-- **Autonomous Mode (Shorts Only):** Set-and-forget automation for Shorts production using a background scheduler and task queue.
+- **Autonomous Mode (Shorts Farmer):** Set-and-forget automation for Shorts production using a background scheduler and task queue.
 - **Automated Organization:** Automatic YouTube playlist creation and categorization.
 - **Content-hash Caching:** Avoids redundant audio synthesis for the same script content.
 
@@ -60,6 +66,15 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 
 **Full operator guide (all 8 control planes, commands, recipes, troubleshooting):**  
 [`docs/OPERATIONS_MANUAL.md`](docs/OPERATIONS_MANUAL.md)
+
+**Multi-Channel OAuth & Selective Shorts Operations Guide:**  
+[`docs/multi_channel_operations_guide.md`](docs/multi_channel_operations_guide.md)
+
+### Multi-Channel OAuth Setup (Why Two Options?)
+- **Option 1 — Standalone Script (Recommended for Docker / VPS):**  
+  Run `PYTHONPATH=app python scripts/youtube_oauth_setup.py -c TECH` locally before running pipelines. It opens your browser for consent, saves `youtube_token_TECH.json`, and outputs the exact `YOUTUBE_ACCESS_TOKEN_JSON_TECH=...` string to paste into `.env` or BYOK Omni Settings without wasting AI/rendering credits.
+- **Option 2 — Automatic Pipeline Fallback (Local Convenience):**  
+  If running locally without pre-existing credentials, `./run.sh run --pipeline shorts --channel TECH` will automatically pause at the upload step, launch the browser consent flow, and save `youtube_token_TECH.json` so you never lose rendered video work.
 
 Quick smoke test pointer: [`FIRST_TEST.md`](FIRST_TEST.md)
 

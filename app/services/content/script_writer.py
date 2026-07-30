@@ -55,6 +55,21 @@ _FALLBACK_SYSTEM = _FALLBACK_SHORT_SYSTEM
 _FALLBACK_USER_TEMPLATE = _FALLBACK_SHORT_USER
 
 
+_FALLBACK_NON_RSS_SYSTEM = (
+    "You are an expert YouTube Shorts narrator and content creator. "
+    "Output continuous spoken narration only — no markdown, titles, bullets, or stage directions. "
+    "Adapt your tone, vocabulary, and pacing to perfectly complement the target Channel/Niche and Content Style requested."
+)
+_FALLBACK_NON_RSS_USER = (
+    "Channel / Niche: {channel_niche}\n"
+    "Content Style: {content_style}\n"
+    "Topic: {topic}\n\n"
+    "Write a 30–45 second spoken Shorts script (~110–150 words) that complements this channel and style. "
+    "Cold-open with an immediate hook, keep pacing tight, and end with a brief follow CTA. "
+    "Spoken narration only."
+)
+
+
 def _get_prompt() -> tuple[str, str]:
     """Load system + user_template from prompts.yaml; fall back to hardcoded strings."""
     try:
@@ -79,6 +94,19 @@ def _get_digest_prompt() -> tuple[str, str]:
     except Exception as exc:
         logger.warning("Could not load script_digest from prompts.yaml: %s", exc)
     return _FALLBACK_DIGEST_SYSTEM, _FALLBACK_DIGEST_USER
+
+
+def _get_non_rss_prompt() -> tuple[str, str]:
+    """Load system + user_template for non_rss shorts scripts from prompts.yaml."""
+    try:
+        cfg = get_prompts_config().get("script_short_non_rss", {})
+        system = cfg.get("system", "").strip()
+        user_tmpl = cfg.get("user_template", "").strip()
+        if system and user_tmpl:
+            return system, user_tmpl
+    except Exception as exc:
+        logger.warning("Could not load script_short_non_rss from prompts.yaml: %s", exc)
+    return _FALLBACK_NON_RSS_SYSTEM, _FALLBACK_NON_RSS_USER
 
 
 @retry(max_attempts=3, delay=5.0)
@@ -203,6 +231,59 @@ def generate_digest_script(domain: str, articles: list[dict], prompt_override: s
         return None
     except Exception as exc:
         logger.error("Digest script generation failed for domain '%s': %s", domain, exc)
+        return None
+
+
+def generate_non_rss_script(
+    channel_niche: str,
+    topic: str,
+    content_style: str,
+    prompt_override: str | None = None,
+) -> str | None:
+    """Generate a 30-45 second spoken YouTube Shorts script tailored to channel and non-RSS style."""
+    system_prompt, user_template = _get_non_rss_prompt()
+
+    user_content = user_template.format(
+        channel_niche=channel_niche,
+        topic=topic,
+        content_style=content_style,
+    )
+    if prompt_override:
+        user_content += f"\n\nAdditional Instructions: {prompt_override}"
+
+    payload = {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "max_tokens": 1200,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
+    }
+
+    try:
+        response = requests.post(
+            url=API_URL,
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=60,
+        )
+        data = response.json()
+
+        if "choices" in data:
+            raw_script = data["choices"][0]["message"]["content"].strip()
+            cleaned = _clean_llm_script(raw_script)
+            if len(cleaned) > 1500:
+                logger.warning("Non-RSS Shorts script too long (%d chars), truncating.", len(cleaned))
+                cleaned = cleaned[:1500] + "..."
+            return cleaned
+
+        logger.error("Non-RSS Script API unexpected response: %s", data)
+        return None
+    except Exception as exc:
+        logger.error("Non-RSS Script generation failed for topic '%s': %s", topic, exc)
         return None
 
 
