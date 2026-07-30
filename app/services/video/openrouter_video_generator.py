@@ -25,7 +25,7 @@ def submit_video_job(
     *,
     model: str | None = None,
     duration: int | None = None,
-    resolution: str = "720p",
+    resolution: str = "480p",
     aspect_ratio: str = "9:16",
     generate_audio: bool = False,
 ) -> dict[str, Any]:
@@ -150,20 +150,27 @@ def generate_silent_video_clip(
     return download_video_content(content_url, output_path)
 
 
+from utils.parallel import run_parallel
+
+...
+
 def generate_clips_for_scenes(
     scenes: list,
     clips_dir: str | None = None,
     config: dict | None = None,
 ) -> dict[int, str]:
     """
-    Generate silent video clips for scenes marked as video type.
+    Generate silent video clips for scenes marked as video type in parallel.
     Returns mapping scene.index -> clip path.
     """
     cfg = config or {}
     clips_dir = clips_dir or TEMP_CLIPS_DIR
     os.makedirs(clips_dir, exist_ok=True)
 
-    clip_paths: dict[int, str] = {}
+    video_scenes = [s for s in scenes if getattr(s, "media_type", "image") == "video"]
+    if not video_scenes:
+        return {}
+
     model = cfg.get("video_model", DEFAULT_VIDEO_MODEL)
     resolution = cfg.get("video_resolution", "720p")
     aspect_ratio = cfg.get("video_aspect_ratio", "9:16")
@@ -171,10 +178,12 @@ def generate_clips_for_scenes(
     poll_timeout = float(cfg.get("poll_timeout_seconds", 600))
     clip_duration = cfg.get("video_clip_duration", 6)
 
-    for scene in scenes:
-        if getattr(scene, "media_type", "image") != "video":
-            continue
+    def _gen_one(scene) -> tuple[int, str | None]:
         out_path = os.path.join(clips_dir, f"scene_{scene.index:03d}.mp4")
+        if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            logger.info("Video clip for scene %d already exists; skipping generation.", scene.index)
+            return scene.index, out_path
+
         try:
             generate_silent_video_clip(
                 scene.visual_prompt,
@@ -186,7 +195,7 @@ def generate_clips_for_scenes(
                 poll_interval=poll_interval,
                 poll_timeout=poll_timeout,
             )
-            clip_paths[scene.index] = out_path
+            return scene.index, out_path
         except OpenRouterError as exc:
             logger.error(
                 "Video clip generation failed for scene %d (%s): %s",
@@ -194,9 +203,14 @@ def generate_clips_for_scenes(
                 exc.category,
                 exc,
             )
-            if exc.category == "billing":
-                logger.error("Add OpenRouter credits for video model %s", model)
         except Exception as exc:
             logger.error("Video clip generation failed for scene %d: %s", scene.index, exc)
+        return scene.index, None
 
+    results = run_parallel(_gen_one, video_scenes, desc="Video Clip Generation")
+    
+    clip_paths: dict[int, str] = {}
+    for idx, path in results:
+        if path:
+            clip_paths[idx] = path
     return clip_paths

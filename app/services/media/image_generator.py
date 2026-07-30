@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from core.constants import API_URL, FONT_BOLD, TEMP_IMAGES_DIR
 from core.logger import get_logger
+from services.media.image_prompts import build_scene_image_prompt, chunk_script_for_images
 from utils.openrouter import OpenRouterError, openrouter_headers, raise_for_openrouter_response
 from utils.retry import retry
 
@@ -14,6 +15,17 @@ logger = get_logger(__name__)
 IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "x-ai/grok-imagine-image-quality")
 
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
+_IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+
+
+def images_ready(image_dir: str | None, num_images: int) -> bool:
+    """Return True when image_dir exists and holds at least num_images scene files."""
+    if not image_dir or not os.path.isdir(image_dir):
+        return False
+    existing = [
+        f for f in os.listdir(image_dir) if f.lower().endswith(_IMAGE_EXTS)
+    ]
+    return len(existing) >= num_images
 
 
 def save_base64_image(data_url: str, output_path: str) -> None:
@@ -27,12 +39,18 @@ def save_base64_image(data_url: str, output_path: str) -> None:
         f.write(image_bytes)
 
 
-def create_fallback_images(image_dir: str, num_images: int = 3) -> None:
+def create_fallback_images(
+    image_dir: str,
+    num_images: int = 3,
+    *,
+    size: tuple[int, int] = (1080, 1920),
+) -> None:
     """Create coloured placeholder images when API generation fails."""
+    width, height = int(size[0]), int(size[1])
     colors = [(255, 0, 84), (0, 122, 255), (255, 193, 7), (76, 175, 80), (156, 39, 176)]
     for i in range(num_images):
         color = colors[i % len(colors)]
-        img = Image.new("RGB", (1080, 1920), color)
+        img = Image.new("RGB", (width, height), color)
         draw = ImageDraw.Draw(img)
         try:
             font = ImageFont.truetype(FONT_BOLD, 80)
@@ -42,8 +60,8 @@ def create_fallback_images(image_dir: str, num_images: int = 3) -> None:
         bbox = draw.textbbox((0, 0), text, font=font)
         text_width = bbox[2] - bbox[0]
         text_height = bbox[3] - bbox[1]
-        x = (1080 - text_width) / 2
-        y = (1920 - text_height) / 2
+        x = (width - text_width) / 2
+        y = (height - text_height) / 2
         draw.text((x, y), text, fill="white", font=font)
         img.save(os.path.join(image_dir, f"scene_{i}.jpg"))
 
@@ -127,13 +145,28 @@ def generate_images(
     image_dir: str | None = None,
     prompt_prefix: str = "",
 ) -> str:
-    """Generate scene images for the video. Falls back to placeholder images on failure."""
+    """Generate scene images grounded in script chunks. Falls back to placeholders on failure."""
     image_dir = image_dir or TEMP_IMAGES_DIR
     os.makedirs(image_dir, exist_ok=True)
 
+    chunks = chunk_script_for_images(script, num_images)
     generated_count = 0
     for i in range(num_images):
-        prompt = f"{prompt_prefix}{topic}, scene {i + 1}, cinematic, high quality, vertical 9:16"
+        out_path = os.path.join(image_dir, f"scene_{i}.png")
+        if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            logger.info("Image scene %d exists; skipping.", i)
+            generated_count += 1
+            continue
+
+        scene_text = chunks[i] if i < len(chunks) else script
+        prompt = build_scene_image_prompt(
+            scene_text,
+            topic=topic,
+            index=i,
+            total=num_images,
+        )
+        if prompt_prefix:
+            prompt = f"{prompt_prefix}{prompt}"
         try:
             success = _request_image(prompt, i, image_dir)
             if success:
@@ -150,21 +183,40 @@ def generate_images(
     return image_dir
 
 
+from utils.parallel import run_parallel
+
+...
+
 def generate_scene_images(scenes: list, image_dir: str) -> dict[int, str]:
-    """Generate still images for image-type scenes. Returns scene index -> path."""
+    """Generate still images for image-type scenes in parallel. Returns scene index -> path."""
     os.makedirs(image_dir, exist_ok=True)
-    paths: dict[int, str] = {}
-    for scene in scenes:
-        if getattr(scene, "media_type", "image") != "image":
-            continue
+    
+    image_scenes = [s for s in scenes if getattr(s, "media_type", "image") == "image"]
+    if not image_scenes:
+        return {}
+
+    def _gen_one(scene) -> tuple[int, str | None]:
         out_path = os.path.join(image_dir, f"scene_{scene.index:03d}.png")
+        if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            logger.info("Image for scene %d already exists; skipping generation.", scene.index)
+            return scene.index, out_path
+
         try:
-            _request_image(scene.visual_prompt, scene.index, image_dir)
-            generated = os.path.join(image_dir, f"scene_{scene.index}.png")
-            if os.path.isfile(generated):
-                if generated != out_path:
-                    os.replace(generated, out_path)
-                paths[scene.index] = out_path
+            success = _request_image(scene.visual_prompt, scene.index, image_dir)
+            if success:
+                generated = os.path.join(image_dir, f"scene_{scene.index}.png")
+                if os.path.isfile(generated):
+                    if generated != out_path:
+                        os.replace(generated, out_path)
+                    return scene.index, out_path
         except Exception as exc:
             logger.error("Scene image %d failed: %s", scene.index, exc)
+        return scene.index, None
+
+    results = run_parallel(_gen_one, image_scenes, desc="Image Generation")
+    
+    paths: dict[int, str] = {}
+    for idx, path in results:
+        if path:
+            paths[idx] = path
     return paths

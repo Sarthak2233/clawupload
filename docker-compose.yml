@@ -1,41 +1,89 @@
 services:
+  # Main CLI / Entry Point
   clawupload:
     build: .
-    container_name: clawupload_shorts_farmer
+    container_name: clawupload_studio
     volumes:
-      - ./output:/app/output
-      - ./assets/music:/app/assets/music
-      - ./temp:/app/temp
-      - ./logs:/app/logs
-      - ./voices:/app/voices:ro
+      - ./output:/app/output:z
+      - ./assets/music:/app/assets/music:z
+      - ./temp:/app/temp:z
+      - ./logs:/app/logs:z
+      - ./voices:/app/voices:ro,z
     environment:
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - YOUTUBE_ACCESS_TOKEN=${YOUTUBE_ACCESS_TOKEN:-}
       - YOUTUBE_ACCESS_TOKEN_JSON=${YOUTUBE_ACCESS_TOKEN_JSON:-}
-      - YOUTUBE_TOKEN_FILE=${YOUTUBE_TOKEN_FILE:-}
-      - CLAWUPLOAD_PIPELINE=${CLAWUPLOAD_PIPELINE:-shorts}
-      - CLAWUPLOAD_TOPIC=${CLAWUPLOAD_TOPIC:-}
-      - CLAWUPLOAD_DOMAIN=${CLAWUPLOAD_DOMAIN:-}
-      - CLAWUPLOAD_NICHE=${CLAWUPLOAD_NICHE:-philosophy}
+      - REDIS_URL=redis://redis:6379/0
       - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
-      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - CLAWUPLOAD_INCLUDE_MUSIC=${CLAWUPLOAD_INCLUDE_MUSIC:-}
+      - CLAWUPLOAD_INCLUDE_MUSIC_PATH=${CLAWUPLOAD_INCLUDE_MUSIC_PATH:-}
     restart: no
     networks:
       - clawupload_net
-    depends_on:
-      xtts-service:
-        condition: service_healthy
-        required: false
 
-  # XTTS service (optional - can also use docker-compose.tts.yml separately)
+  # Background Automation: Redis
+  redis:
+    image: redis:7-alpine
+    container_name: clawupload_redis
+    networks:
+      - clawupload_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Background Automation: Shorts Farmer (Celery Worker)
+  worker:
+    build: .
+    container_name: clawupload_worker
+    command: celery -A services.queue.tasks worker --loglevel=info --concurrency=1
+    volumes:
+      - ./output:/app/output:z
+      - ./assets/music:/app/assets/music:z
+      - ./temp:/app/temp:z
+      - ./logs:/app/logs:z
+      - ./voices:/app/voices:ro,z
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - YOUTUBE_ACCESS_TOKEN_JSON=${YOUTUBE_ACCESS_TOKEN_JSON:-}
+      - REDIS_URL=redis://redis:6379/0
+      - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
+      - CLAWUPLOAD_INCLUDE_MUSIC=${CLAWUPLOAD_INCLUDE_MUSIC:-}
+      - CLAWUPLOAD_INCLUDE_MUSIC_PATH=${CLAWUPLOAD_INCLUDE_MUSIC_PATH:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - clawupload_net
+    restart: unless-stopped
+
+  # Background Automation: Scheduler
+  scheduler:
+    build: .
+    container_name: clawupload_scheduler
+    command: python app/scheduler/main.py
+    volumes:
+      - ./output:/app/output:z
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - clawupload_net
+    restart: unless-stopped
+
+  # XTTS service (optional)
   xtts-service:
     image: ghcr.io/coqui-ai/xtts-streaming-server:latest
-    container_name: clawupload_xtts
+
+
+
     profiles:
       - tts  # Only starts with: docker compose --profile tts up
     volumes:
       - xtts_models:/root/.local/share/tts
-      - ./voices:/app/voices:ro
+      - ./voices:/app/voices:ro,z
     environment:
       - COQUI_TOS_AGREED=1
     deploy:

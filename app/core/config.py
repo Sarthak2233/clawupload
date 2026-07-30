@@ -86,15 +86,79 @@ def get_playlist_for_domain(domain: str) -> dict | None:
     return None
 
 
+def register_new_niche(niche: str) -> dict:
+    """
+    Dynamically register a new long-form niche/playlist profile,
+    append it to playlists.yaml, clear cache, and return the profile.
+    """
+    # Format a friendly display name (e.g., "what_if" -> "What If")
+    display_name = niche.replace("_", " ").replace("-", " ").strip().title()
+    if not display_name:
+        display_name = "Untitled Niche"
+
+    new_profile = {
+        "name": display_name,
+        "type": "long",
+        "niche": niche,
+        "youtube_playlist": display_name,
+        "category_id": "27",  # Education fallback
+        "tags": [display_name, "Documentary", "AI"],
+        "style": "documentary",
+        "pipeline": "long_idea",
+        "title_template": f"{{topic}} | {display_name}",
+        "description_template": f"{{script_excerpt}}\n\n#{display_name.replace(' ', '')} #Documentary",
+        "topic_domains": [niche],
+        "topic_selection_strategy": "first",
+        "default_topic_count": 5,
+        "default_duration_minutes": 5,
+    }
+
+    path = os.path.join(_configs_dir(), "playlists.yaml")
+    try:
+        if os.path.isfile(path):
+            with open(path, "r") as f:
+                cfg = yaml.safe_load(f) or {}
+        else:
+            cfg = {}
+
+        if "long_playlists" not in cfg:
+            cfg["long_playlists"] = []
+
+        # Double check existence to prevent duplicates
+        for p in cfg["long_playlists"]:
+            if p.get("niche") == niche:
+                return p
+
+        cfg["long_playlists"].append(new_profile)
+
+        # Write back to file
+        with open(path, "w") as f:
+            f.write("# Auto-generated and updated playlist routing profiles\n")
+            yaml.safe_dump(cfg, f, sort_keys=False, default_flow_style=False)
+
+        # Clear the lru config cache
+        _cached_config.cache_clear()
+
+    except Exception as exc:
+        from core.logger import get_logger
+        get_logger(__name__).error("Failed to dynamically register niche '%s': %s", niche, exc)
+
+    return new_profile
+
+
 def get_playlist_for_niche(niche: str) -> dict | None:
     """
     Find a long-form playlist profile matching the given niche.
     Used for topic_generator driven long-form content.
+    If the niche does not exist, automatically registers it.
     """
+    if not niche:
+        return None
+    cleaned_niche = niche.strip().lower()
     for playlist in get_long_playlists():
-        if playlist.get("niche") == niche:
+        if playlist.get("niche") == cleaned_niche:
             return playlist
-    return None
+    return register_new_niche(cleaned_niche)
 
 
 def get_default_shorts_profile() -> dict:
@@ -181,3 +245,25 @@ def merge_playlist_with_pipeline_config(
     
     merged["playlist_profile"] = playlist_profile
     return merged
+
+
+def validate_env(*, require_youtube: bool = True) -> None:
+    """Raise EnvironmentError if required environment variables are missing."""
+    from services.youtube.auth import YouTubeAuthError, validate_youtube_auth_config
+    
+    missing = []
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not api_key or api_key == "your_openrouter_api_key_here":
+        missing.append("OPENROUTER_API_KEY")
+
+    if missing:
+        raise EnvironmentError(
+            f"Missing required environment variables: {', '.join(missing)}. "
+            "Please configure your .env file."
+        )
+
+    if require_youtube:
+        try:
+            validate_youtube_auth_config()
+        except YouTubeAuthError as exc:
+            raise EnvironmentError(str(exc)) from exc

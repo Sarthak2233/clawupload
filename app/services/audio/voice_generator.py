@@ -21,14 +21,14 @@ from gtts import gTTS
 from pydub import AudioSegment
 
 from core.logger import get_logger
+from services.audio.voice_cache import CACHE_DIR, clear_voice_cache, ensure_cache_dir
 
 logger = get_logger(__name__)
 
 Provider = Literal["xtts", "gtts"]
 
-CACHE_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "..", "..", "output", "voice_cache"
-)
+# Re-export for existing callers / tests
+__all__ = ["clear_voice_cache", "CACHE_DIR"]
 
 
 @dataclass
@@ -60,10 +60,6 @@ class VoiceConfig:
             }
 
 
-def _ensure_cache_dir():
-    os.makedirs(CACHE_DIR, exist_ok=True)
-
-
 def _content_hash(text: str, emotion: str, pace: str, provider: str) -> str:
     """Generate a hash for caching based on content + settings."""
     content = f"{text}|{emotion}|{pace}|{provider}"
@@ -72,7 +68,7 @@ def _content_hash(text: str, emotion: str, pace: str, provider: str) -> str:
 
 def _get_cached_path(cache_key: str) -> str | None:
     """Check if cached audio exists."""
-    _ensure_cache_dir()
+    ensure_cache_dir()
     cached = os.path.join(CACHE_DIR, f"{cache_key}.wav")
     if os.path.exists(cached):
         return cached
@@ -81,7 +77,7 @@ def _get_cached_path(cache_key: str) -> str | None:
 
 def _save_to_cache(audio_path: str, cache_key: str) -> str:
     """Copy/move generated audio to cache."""
-    _ensure_cache_dir()
+    ensure_cache_dir()
     cached_path = os.path.join(CACHE_DIR, f"{cache_key}.wav")
     
     audio = AudioSegment.from_file(audio_path)
@@ -104,6 +100,27 @@ def _check_xtts_service(base_url: str) -> bool:
         return False
 
 
+def _ensure_voice_cloning_setup(config: VoiceConfig):
+    """
+    Ensure the speaker reference file is ready.
+    If my_voice.mp3 exists but my_voice.wav doesn't, convert it.
+    """
+    if not config.speaker_wav:
+        return
+
+    wav_path = Path(config.speaker_wav)
+    mp3_path = wav_path.with_suffix(".mp3")
+
+    if not wav_path.exists() and mp3_path.exists():
+        logger.info("Found %s but no .wav. Automatically converting for XTTS...", mp3_path.name)
+        try:
+            audio = AudioSegment.from_mp3(str(mp3_path))
+            audio.export(str(wav_path), format="wav")
+            logger.info("Successfully converted %s to %s", mp3_path.name, wav_path.name)
+        except Exception as e:
+            logger.error("Failed to convert %s to WAV: %s", mp3_path.name, e)
+
+
 def _generate_xtts(
     text: str,
     output_path: str,
@@ -113,17 +130,9 @@ def _generate_xtts(
 ) -> bool:
     """
     Generate audio via XTTS service.
-    
-    Expected XTTS service API:
-    POST /tts_to_file
-    {
-        "text": "...",
-        "speaker_wav": "path/to/reference.wav",
-        "language": "en",
-        "speed": 1.0
-    }
-    Returns: {"output_path": "..."}
     """
+    _ensure_voice_cloning_setup(config)
+    
     base_url = config.xtts_service_url.rstrip("/")
     
     speed = config.base_speed
@@ -137,9 +146,12 @@ def _generate_xtts(
     }
     
     if config.speaker_wav:
+        if not Path(config.speaker_wav).exists():
+            logger.error("CRITICAL: Speaker reference WAV missing at %s. Cloning will fail.", config.speaker_wav)
+            return False
         payload["speaker_wav"] = config.speaker_wav
     else:
-        # If no reference WAV is provided, the server requires a speaker name
+        logger.warning("No speaker_wav provided for XTTS. Falling back to default system voice.")
         payload["speaker"] = "Ana-Maria-Lucia"
     
     try:
@@ -175,10 +187,9 @@ def _generate_xtts_streaming(
 ) -> bool:
     """
     Generate audio via XTTS streaming API for longer texts.
-    
-    POST /tts_stream
-    Returns: audio stream
     """
+    _ensure_voice_cloning_setup(config)
+    
     base_url = config.xtts_service_url.rstrip("/")
     
     speed = config.base_speed
@@ -193,9 +204,11 @@ def _generate_xtts_streaming(
     }
     
     if config.speaker_wav:
+        if not Path(config.speaker_wav).exists():
+            logger.error("CRITICAL: Speaker reference WAV missing at %s. Cloning will fail.", config.speaker_wav)
+            return False
         payload["speaker_wav"] = config.speaker_wav
     else:
-        # If no reference WAV is provided, the server requires a speaker name
         payload["speaker"] = "Ana-Maria-Lucia"
     
     try:
@@ -406,11 +419,3 @@ def get_voice_config_from_pipeline(pipeline_config: dict) -> VoiceConfig:
         pace_speed_modifiers=voice_cfg.get("pace_speed_modifiers"),
     )
 
-
-def clear_voice_cache():
-    """Clear all cached voice files."""
-    if os.path.exists(CACHE_DIR):
-        for f in os.listdir(CACHE_DIR):
-            if f.endswith(".wav"):
-                os.remove(os.path.join(CACHE_DIR, f))
-        logger.info("Voice cache cleared")

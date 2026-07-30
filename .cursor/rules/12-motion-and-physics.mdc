@@ -1,0 +1,19 @@
+---
+description: Micro-animations, durations, and spring curve definitions.
+globs: "docs/**/*.html", "docs/**/*.css", "docs/**/*.js"
+---
+
+# Motion Design & Physics Curves
+
+Animations must facilitate comprehension, not act as a distraction.
+
+## 1. Custom Physics Curves (Spring Easing)
+- Do not use linear or standard default browser curves for interactive components.
+- Standard Custom Easing:
+  - Spring-like: `cubic-bezier(0.35, 1.45, 0.45, 1.0)`
+  - Standard decelerate: `cubic-bezier(0.2, 0.8, 0.2, 1.0)`
+
+## 2. Durations Scale
+- Micro-interactions (hovers, ripples): 100ms - 150ms.
+- Panel toggles/Morphing: 250ms - 300ms.
+- Large lifecycle loaders: 400ms - 450ms.

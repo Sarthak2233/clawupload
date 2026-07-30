@@ -24,6 +24,7 @@ htmlcov/
 # Secrets - NEVER commit these
 youtube_token.json
 client_secrets.json
+output/operator_secrets.json
 *.pem
 *.key
 
@@ -46,3 +47,6 @@ Thumbs.db
 
 # Misc
 =6.0
+
+output/shorts/
+output/voice_cache/

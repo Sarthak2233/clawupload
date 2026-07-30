@@ -1,0 +1,17 @@
+---
+description: Premium component specifications, glassmorphism, overlays, and animations.
+globs: "docs/**/*.html", "docs/**/*.css"
+---
+
+# Delightful UI Treatments & Overlays
+
+Implement high-end design characteristics to visual pages:
+
+## 1. Glassmorphism Panels
+- Use backdrop filter blurs: `backdrop-filter: blur(12px) saturate(180%)`.
+- Thin, glowing borders: `border: 1px solid rgba(255, 255, 255, 0.08)`.
+- Use deep shadows to isolate panels: `box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5)`.
+
+## 2. Dynamic Card Glows
+- Set up a linear-gradient background border.
+- Add radial mask reveals so hovering triggers glowing highlights matching movement coordinates.

@@ -163,8 +163,10 @@ def _generate_visual_prompt(
 ) -> str:
     """Generate visual prompt using template from prompts.yaml."""
     template = _get_visual_prompt_template()
-    keywords = _extract_keywords(text)
-    
+    # Prefer full narration (truncated) over aggressive keyword stripping
+    cleaned = " ".join((text or "").split())
+    scene_text = cleaned[:220] if cleaned else _extract_keywords(text)
+
     emotion_modifiers = {
         "calm": "serene, peaceful atmosphere",
         "intense": "dramatic, high contrast",
@@ -173,15 +175,16 @@ def _generate_visual_prompt(
         "neutral": "",
     }
     emotion_mod = emotion_modifiers.get(emotion, "")
-    
-    scene_text = keywords
     if emotion_mod:
-        scene_text = f"{keywords}, {emotion_mod}"
-    
+        scene_text = f"{scene_text}, {emotion_mod}"
+
     try:
         return template.format(style=style, scene_text=scene_text)
     except KeyError:
-        return f"{style} cinematic still, {scene_text}, dramatic lighting"
+        return (
+            f'Horizontal 16:9 cinematic widescreen still that literally illustrates this narration: "{scene_text}". '
+            f"Style: {style}. No text overlays or watermarks."
+        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -220,45 +223,60 @@ def _estimate_duration(text: str, min_duration: float = 6.0, pace: Pace = "mediu
     return max(min_duration, words / wpm)
 
 
+def _video_scene_indices(num_scenes: int, num_video: int) -> set[int]:
+    """Evenly spaced indices marked as video clips."""
+    if num_scenes <= 0 or num_video <= 0:
+        return set()
+    num_video = min(num_video, num_scenes)
+    if num_video == num_scenes:
+        return set(range(num_scenes))
+    return {int(i * num_scenes / num_video) for i in range(num_video)}
+
+
 def build_scenes(
     script: str,
     num_scenes: int,
     *,
     style: str = "cinematic",
     video_clip_ratio: float = 0.3,
+    num_images: int | None = None,
     scene_duration_min: float = 6.0,
 ) -> list[Scene]:
     """
     Split a long-form script into scenes with emotion/pace metadata.
-    
-    A fraction of scenes (video_clip_ratio) are marked for silent model video clips;
-    the rest use generated still images with Ken Burns motion.
-    
-    Each scene includes:
-    - visual_prompt: template-driven from prompts.yaml
-    - emotion: detected from text (calm, intense, mysterious, reflective, neutral)
-    - pace: detected from text (slow, medium, fast)
-    - pause_ms: calculated pause after narration
+
+    When num_images is set, exactly that many scenes are images and the rest
+    are silent model video clips. Otherwise video_clip_ratio spaces video scenes.
     """
     sentences = _split_sentences(script)
     buckets = _bucket_sentences(sentences, num_scenes)
 
-    video_every = max(1, int(round(1 / video_clip_ratio))) if video_clip_ratio > 0 else 0
+    if num_images is not None:
+        num_images = max(0, min(int(num_images), num_scenes))
+        video_indices = _video_scene_indices(num_scenes, num_scenes - num_images)
+    else:
+        video_every = max(1, int(round(1 / video_clip_ratio))) if video_clip_ratio > 0 else 0
+        video_indices = (
+            {i for i in range(num_scenes) if video_every and (i % video_every == 0)}
+            if video_every
+            else set()
+        )
+
     scenes: list[Scene] = []
     cumulative = 0.0
 
     for i, bucket in enumerate(buckets):
         text = " ".join(bucket)
-        
+
         emotion = _detect_emotion(text)
         pace = _detect_pace(text)
-        
+
         is_last_scene = i == len(buckets) - 1
         pause_ms = _calculate_pause_ms(emotion, pace, is_scene_end=is_last_scene)
-        
+
         visual_prompt = _generate_visual_prompt(text, style=style, emotion=emotion)
         duration = _estimate_duration(text, min_duration=scene_duration_min, pace=pace)
-        media_type: MediaType = "video" if video_every and (i % video_every == 0) else "image"
+        media_type: MediaType = "video" if i in video_indices else "image"
 
         scenes.append(
             Scene(
@@ -280,10 +298,12 @@ def build_scenes(
     for s in scenes:
         emotion_counts[s.emotion] = emotion_counts.get(s.emotion, 0) + 1
         pace_counts[s.pace] = pace_counts.get(s.pace, 0) + 1
-    
+
     logger.info(
-        "Built %d scenes | emotions: %s | paces: %s",
+        "Built %d scenes (%d image / %d video) | emotions: %s | paces: %s",
         len(scenes),
+        sum(1 for s in scenes if s.media_type == "image"),
+        sum(1 for s in scenes if s.media_type == "video"),
         emotion_counts,
         pace_counts,
     )

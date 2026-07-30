@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#311b92"/>
+    </linearGradient>
+
+    <linearGradient id="promptHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ec4899" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+
+  <!-- Title Header -->
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">AI Storytelling, Emotion Curve &amp; Script Synthesis Matrix</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">OpenRouter prompt engineering, scene-level emotional pacing &amp; audio shaping heuristics</text>
+  </g>
+
+  <!-- LEFT: SCRIPT WRITER & PROMPT PIPELINE -->
+  <g transform="translate(40, 100)">
+    <rect x="0" y="0" width="440" height="460" fill="url(#cardGrad)" stroke="#8b5cf6" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect x="0" y="0" width="440" height="32" fill="url(#promptHeader)" rx="10"/>
+    <rect x="0" y="20" width="440" height="12" fill="url(#promptHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Script Prompt Architecture (prompts.yaml)</text>
+
+    <g transform="translate(15, 45)">
+      <!-- Box 1 -->
+      <rect x="0" y="0" width="410" height="85" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">1. System Prompt &amp; Persona Definition</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• Niche persona: Historian, Tech Analyst, Philosopher</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Strict output structure: JSON scene array</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Hook constraint: Grab attention within first 3 seconds</text>
+
+      <!-- Box 2 -->
+      <rect x="0" y="95" width="410" height="85" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">2. Directed Prompt Overrides (--prompt-override)</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• Human-in-the-loop steering injection</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Specific hooks, dark/moody tone, custom story arc</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Overrides default automated RSS / topic generator</text>
+
+      <!-- Box 3 -->
+      <rect x="0" y="190" width="410" height="95" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">3. Scene Tagging &amp; Visual Prompting</text>
+      <text x="15" y="42" fill="#94a3b8" font-size="11">• Line-by-line visual cue generation (OpenRouter)</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Cinematography parameters: lighting, camera angle, style</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Output format: prompt string per scene duration</text>
+
+      <!-- Box 4 -->
+      <rect x="0" y="295" width="410" height="105" fill="#0f172a" stroke="#ec4899" stroke-width="1" rx="6"/>
+      <text x="15" y="22" fill="#f472b6" font-size="12" font-weight="600">4. LLM Resilience &amp; Fallback Chain</text>
+      <text x="15" y="42" fill="#cbd5e1" font-size="11">• Primary: OpenRouter Claude/GPT-4o</text>
+      <text x="15" y="58" fill="#94a3b8" font-size="11">• Retry logic with exponential backoff on rate-limit</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Strict JSON schema validation prior to audio synthesis</text>
+      <text x="15" y="92" fill="#ec4899" font-size="10" font-weight="600">Guaranteed Parsing Integrity</text>
+    </g>
+  </g>
+
+  <!-- ARROW TO RIGHT PANEL -->
+  <path d="M 480 330 L 520 330" stroke="#ec4899" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- RIGHT: EMOTION PACING & AUDIO SHAPING -->
+  <g transform="translate(520, 100)">
+    <rect x="0" y="0" width="440" height="460" fill="url(#cardGrad)" stroke="#ec4899" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect x="0" y="0" width="440" height="32" fill="url(#promptHeader)" rx="10"/>
+    <rect x="0" y="20" width="440" height="12" fill="url(#promptHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Scene-Level Emotional Pacing &amp; Audio Shaper</text>
+
+    <!-- Visual Curve Chart -->
+    <g transform="translate(15, 45)">
+      <rect x="0" y="0" width="410" height="150" fill="#090d16" stroke="#1e293b" rx="6"/>
+      <text x="15" y="22" fill="#38bdf8" font-size="11" font-weight="600">Dynamic Emotional Pacing Graph</text>
+      
+      <!-- Graph Axes -->
+      <line x1="40" y1="120" x2="380" y2="120" stroke="#334155" stroke-width="1"/>
+      <line x1="40" y1="35" x2="40" y2="120" stroke="#334155" stroke-width="1"/>
+
+      <text x="10" y="42" fill="#64748b" font-size="9">Intense</text>
+      <text x="10" y="115" fill="#64748b" font-size="9">Calm</text>
+      <text x="40" y="135" fill="#64748b" font-size="9">Hook (0s)</text>
+      <text x="180" y="135" fill="#64748b" font-size="9">Build-up (30s)</text>
+      <text x="320" y="135" fill="#64748b" font-size="9">Climax / Outro</text>
+
+      <!-- Emotion Curve Path -->
+      <path d="M 40 45 Q 110 115 180 80 T 320 40 L 380 90" fill="none" stroke="url(#promptHeader)" stroke-width="3"/>
+      
+      <circle cx="40" cy="45" r="4" fill="#f43f5e"/>
+      <circle cx="180" cy="80" r="4" fill="#c084fc"/>
+      <circle cx="320" cy="40" r="4" fill="#ec4899"/>
+
+      <text x="50" y="40" fill="#f43f5e" font-size="9" font-weight="600">High Tension</text>
+      <text x="190" y="75" fill="#c084fc" font-size="9" font-weight="600">Expository Pace</text>
+      <text x="330" y="35" fill="#ec4899" font-size="9" font-weight="600">Resolution Climax</text>
+    </g>
+
+    <!-- Audio Shaper Specifications -->
+    <g transform="translate(15, 210)">
+      <rect x="0" y="0" width="410" height="235" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="25" fill="#f8fafc" font-size="13" font-weight="600">Audio Shaper Execution Rules</text>
+
+      <text x="15" y="50" fill="#38bdf8" font-size="11" font-weight="600">• XTTS v2 Emotional Synthesis:</text>
+      <text x="30" y="68" fill="#cbd5e1" font-size="11">Applies mood parameters (dramatic, urgent, somber) per scene line.</text>
+
+      <text x="15" y="95" fill="#38bdf8" font-size="11" font-weight="600">• Dramatic Pause Insertion:</text>
+      <text x="30" y="113" fill="#cbd5e1" font-size="11">Dynamically injects 200ms - 800ms silence buffers at scene boundaries.</text>
+
+      <text x="15" y="140" fill="#38bdf8" font-size="11" font-weight="600">• Dynamic Music Gain Ducking:</text>
+      <text x="30" y="158" fill="#cbd5e1" font-size="11">Attenuates background music by -14dB during voice playback.</text>
+
+      <text x="15" y="185" fill="#38bdf8" font-size="11" font-weight="600">• Zero-Redundancy Content-Hash Caching:</text>
+      <text x="30" y="203" fill="#cbd5e1" font-size="11">SHA-256 hash lookup avoids re-synthesizing identical script lines.</text>
+    </g>
+  </g>
+</svg>

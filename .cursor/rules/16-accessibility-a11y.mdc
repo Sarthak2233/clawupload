@@ -1,0 +1,17 @@
+---
+description: Keyboard navigation support, aria roles, and screen-readable markers.
+globs: "docs/**/*.html"
+---
+
+# Accessibility (A11y) Rules
+
+Maximize dashboard accessibility for all developers:
+
+## 1. Keyboard Navigability
+- All interactive visual blocks and controls must be keyboard navigatable.
+- Assign appropriate `tabindex="0"` attributes.
+- Custom controls must handle `keydown` (specifically Space and Enter) for activation.
+
+## 2. ARIA Roles & Contrast
+- Specify clean roles (`role="button"`, `role="tab"`, etc.) alongside `aria-expanded` and `aria-hidden` attributes.
+- Maintain at least a 4.5:1 text-to-background contrast ratio across headers and logs.

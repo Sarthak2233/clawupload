@@ -1,0 +1,17 @@
+---
+description: Enforces Test-Driven Development (TDD) and api boundary mocking rules.
+globs: "app/**/*.py", "tests/**/*.py"
+---
+
+# Testing & TDD Principles
+
+Before writing any implementation features or modifying core services:
+
+## 1. Red-Green-Refactor Mandate
+- Implement test cases in `tests/` *before* rewriting code.
+- Run tests via `pytest` to confirm design inputs fail first (Red).
+- Implement code changes, verify coverage, and pass gate (Green).
+
+## 2. API Boundary Mocking
+- Mock third-party API calls strictly (e.g. OpenRouter calls, YouTube API, Google authentication, local XTTS servers).
+- Do not mock internal business layers, calculations, or models. Test internal state machines using factual state parameters.

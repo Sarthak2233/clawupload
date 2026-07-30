@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClawUpload — Interactive Architecture & Diagram Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --panel-bg: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(51, 65, 85, 0.8);
+      --accent-blue: #38bdf8;
+      --accent-pink: #f43f5e;
+      --accent-purple: #c084fc;
+      --accent-green: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      /* Standardized design tokens to avoid raw color declarations */
+      --bg-header: rgba(15, 23, 42, 0.85);
+      --brand-shadow: rgba(244, 63, 94, 0.4);
+      --gradient-start: #ffffff;
+      --gradient-end: #cbd5e1;
+      --bg-badge: rgba(16, 185, 129, 0.15);
+      --border-badge: rgba(16, 185, 129, 0.4);
+      --text-badge: #34d399;
+      --bg-sidebar: rgba(15, 23, 42, 0.6);
+      --bg-btn-hover: rgba(30, 41, 59, 0.8);
+      --border-btn-hover: rgba(51, 65, 85, 0.5);
+      --bg-btn-active-start: rgba(30, 41, 59, 0.9);
+      --bg-btn-active-end: rgba(15, 23, 42, 0.9);
+      --btn-active-shadow: rgba(0, 0, 0, 0.3);
+      --btn-active-glow: rgba(56, 189, 248, 0.15);
+      --text-muted-dark: #64748b;
+      --bg-main-glow-start: rgba(30, 41, 59, 0.3);
+      --bg-main-glow-end: rgba(9, 13, 22, 0.9);
+      --shadow-stage: rgba(0, 0, 0, 0.4);
+      --bg-footer: rgba(15, 23, 42, 0.7);
+      --bg-chip: rgba(9, 13, 22, 0.8);
+      --border-chip: rgba(56, 189, 248, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header Styling */
+    header {
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: white;
+      box-shadow: 0 0 16px var(--brand-shadow);
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-badge);
+      border: 1px solid var(--border-badge);
+      color: var(--text-badge);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      background-color: var(--text-badge);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--text-badge);
+      animation: pulse-anim 2s infinite;
+    }
+
+    @keyframes pulse-anim {
+      0% { opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+
+    /* Main Container */
+    .container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 65px);
+    }
+
+    /* Sidebar Navigation */
+    sidebar {
+      width: 320px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .sidebar-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 12px 8px 6px 8px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-btn-hover);
+      color: var(--text-main);
+      border-color: var(--border-btn-hover);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, var(--bg-btn-active-start), var(--bg-btn-active-end));
+      border-color: var(--accent-blue);
+      color: var(--text-main);
+      box-shadow: 0 4px 12px var(--btn-active-shadow), 0 0 12px var(--btn-active-glow);
+    }
+
+    .nav-btn-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .nav-btn-sub {
+      font-size: 11px;
+      color: var(--text-muted-dark);
+    }
+
+    .nav-btn.active .nav-btn-title {
+      color: var(--accent-blue);
+    }
+
+    /* Viewer Stage */
+    main {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: radial-gradient(circle at 50% 50%, var(--bg-main-glow-start), var(--bg-main-glow-end));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-card {
+      flex: 1;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 8px 32px var(--shadow-stage);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .stage-card img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Floating Controls */
+    .controls {
+      position: absolute;
+      bottom: 32px;
+      right: 32px;
+      display: flex;
+      gap: 8px;
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 16px var(--shadow-stage);
+    }
+
+    .ctrl-btn {
+      width: 36px;
+      height: 36px;
+      background: var(--bg-btn-hover);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: var(--accent-blue);
+      color: var(--bg-dark);
+      border-color: var(--accent-blue);
+    }
+
+    /* Detail Footer Panel */
+    .detail-panel {
+      background: var(--bg-footer);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .detail-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent-blue);
+    }
+
+    .detail-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cmd-chip {
+      font-family: 'Fira Code', monospace;
+      font-size: 11px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-chip);
+      color: var(--accent-blue);
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">C</div>
+      <div>
+        <div class="brand-title">ClawUpload Visual Architecture Studio</div>
+      </div>
+    </div>
+    <div class="status-badge">
+      <div class="pulse"></div>
+      Continuous SVG Sync Active
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Sidebar Navigation -->
+    <sidebar>
+      <div class="sidebar-heading">System Core</div>
+      
+      <button class="nav-btn active" onclick="loadDiagram('../assets/svg_files/system_overview.svg', 'System Architecture Overview', 'High-level ClawUpload Studio architecture covering Control Plane, Pipelines, Services, and YouTube distribution.')">
+        <span class="nav-btn-title">System Overview</span>
+        <span class="nav-btn-sub">system_overview.svg</span>
+      </button>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/control_plane_and_state.svg', 'Dynamic Control Plane & State', 'Typer/Rich CLI interface, command capabilities matrix & 4-tier configuration hierarchy.')">
+        <span class="nav-btn-title">Control Plane &amp; State</span>
+        <span class="nav-btn-sub">control_plane_and_state.svg</span>
+      </button>
+
+      <div class="sidebar-heading">Pipeline Engines</div>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/shorts_pipeline_flow.svg', 'Shorts RSS Pipeline Flow', 'High-velocity RSS feed ingestion, prompt structuring, zero-redundancy audio caching & 9:16 rendering.')">
+        <span class="nav-btn-title">Shorts RSS Pipeline</span>
+        <span class="nav-btn-sub">shorts_pipeline_flow.svg</span>
+      </button>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/longform_pipeline_flow.svg', 'Long Video Pipeline Flow', 'Documentary assembly with directed CLI overrides, scene breakdown, XTTS emotional audio & 16:9 widescreen.')">
+        <span class="nav-btn-title">Long Video Pipeline</span>
+        <span class="nav-btn-sub">longform_pipeline_flow.svg</span>
+      </button>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/ai_storytelling_matrix.svg', 'AI Storytelling & Pacing Matrix', 'OpenRouter prompt engineering, scene-level emotional pacing graph & audio shaping rules.')">
+        <span class="nav-btn-title">AI Storytelling Matrix</span>
+        <span class="nav-btn-sub">ai_storytelling_matrix.svg</span>
+      </button>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/pipeline_execution_lifecycle.svg', 'Pipeline Execution Lifecycle', 'Detailed state machine transitions, event triggers, error retries & StudioState transaction safety.')">
+        <span class="nav-btn-title">Execution Lifecycle</span>
+        <span class="nav-btn-sub">pipeline_execution_lifecycle.svg</span>
+      </button>
+
+      <div class="sidebar-heading">Infrastructure &amp; Media</div>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/distributed_gpu_topology.svg', 'Distributed GPU Deployment Topology', 'Low-cost CPU VPS management plane connected to remote XTTS v2 GPU inference nodes.')">
+        <span class="nav-btn-title">Distributed GPU Topology</span>
+        <span class="nav-btn-sub">distributed_gpu_topology.svg</span>
+      </button>
+
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/assets_and_media_routing.svg', 'Assets & Media Routing Engine', 'Complete taxonomy matrix for assets/music/, voices/ reference audio, and output/ directory routing.')">
+        <span class="nav-btn-title">Assets &amp; Media Routing</span>
+        <span class="nav-btn-sub">assets_and_media_routing.svg</span>
+      </button>
+    </sidebar>
+
+    <!-- Main Viewer Stage -->
+    <main>
+      <div class="stage-card">
+        <img id="activeImage" src="../assets/svg_files/system_overview.svg" alt="System Overview">
+        
+        <!-- Zoom Controls -->
+        <div class="controls">
+          <button class="ctrl-btn" onclick="zoomIn()">+</button>
+          <button class="ctrl-btn" onclick="zoomReset()">↺</button>
+          <button class="ctrl-btn" onclick="zoomOut()">−</button>
+        </div>
+      </div>
+
+      <!-- Detail Footer Panel -->
+      <div class="detail-panel">
+        <div>
+          <div class="detail-title" id="activeTitle">System Architecture Overview</div>
+          <div class="detail-desc" id="activeDesc">High-level ClawUpload Studio architecture covering Control Plane, Pipelines, Services, and YouTube distribution.</div>
+        </div>
+        <div class="cmd-chip">./run.sh diagrams sync</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let currentZoom = 1;
+
+    function loadDiagram(path, title, desc) {
+      const img = document.getElementById('activeImage');
+      img.src = path;
+      document.getElementById('activeTitle').innerText = title;
+      document.getElementById('activeDesc').innerText = desc;
+      
+      // Update nav button active states
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+
+      zoomReset();
+    }
+
+    function zoomIn() {
+      currentZoom += 0.2;
+      applyZoom();
+    }
+
+    function zoomOut() {
+      if (currentZoom > 0.4) {
+        currentZoom -= 0.2;
+        applyZoom();
+      }
+    }
+
+    function zoomReset() {
+      currentZoom = 1;
+      applyZoom();
+    }
+
+    function applyZoom() {
+      document.getElementById('activeImage').style.transform = `scale(${currentZoom})`;
+    }
+  </script>
+</body>
+</html>

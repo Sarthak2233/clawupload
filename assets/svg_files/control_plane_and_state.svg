@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+
+    <linearGradient id="cliHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#3730a3" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+
+  <!-- Title Header -->
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Dynamic Control Plane &amp; Configuration Hierarchy</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">CLI command hub, layered configurations &amp; persistent StudioState architecture</text>
+  </g>
+
+  <!-- LEFT PANEL: STUDIO CLI COMMAND MATRIX -->
+  <g transform="translate(40, 100)">
+    <rect x="0" y="0" width="440" height="460" fill="url(#cardGrad)" stroke="#3b82f6" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect x="0" y="0" width="440" height="32" fill="url(#cliHeader)" rx="10"/>
+    <rect x="0" y="20" width="440" height="12" fill="url(#cliHeader)"/>
+    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Studio CLI Command Plane (Typer / Rich)</text>
+
+    <!-- Terminal Box Simulation -->
+    <g transform="translate(15, 50)">
+      <rect x="0" y="0" width="410" height="170" fill="#090d16" stroke="#1e293b" rx="6"/>
+      <circle cx="15" cy="15" r="4" fill="#ef4444"/>
+      <circle cx="30" cy="15" r="4" fill="#f59e0b"/>
+      <circle cx="45" cy="15" r="4" fill="#10b981"/>
+      <text x="60" y="18" fill="#64748b" font-size="11" font-family="monospace">bash — ./run.sh CLI interface</text>
+      
+      <text x="15" y="45" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh status</text>
+      <text x="15" y="63" fill="#a7f3d0" font-size="10" font-family="monospace">[✓] StudioState: ACTIVE | Farmer: ENABLED</text>
+
+      <text x="15" y="88" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh config set shorts.domain space</text>
+      <text x="15" y="106" fill="#cbd5e1" font-size="10" font-family="monospace">[OK] Updated active domain -> 'space'</text>
+
+      <text x="15" y="131" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh run --pipeline long --prompt-override "..."</text>
+      <text x="15" y="149" fill="#f472b6" font-size="10" font-family="monospace">[►] Triggered Directed Long-form Pipeline</text>
+    </g>
+
+    <!-- Command Capabilities List -->
+    <g transform="translate(15, 235)">
+      <rect x="0" y="0" width="410" height="210" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="15" y="25" fill="#f8fafc" font-size="13" font-weight="600">CLI Capabilities Matrix</text>
+
+      <text x="15" y="50" fill="#38bdf8" font-size="11" font-weight="600">./run.sh status</text>
+      <text x="150" y="50" fill="#cbd5e1" font-size="11">Real-time health, credits, quotas &amp; state</text>
+
+      <text x="15" y="75" fill="#38bdf8" font-size="11" font-weight="600">./run.sh run</text>
+      <text x="150" y="75" fill="#cbd5e1" font-size="11">Manual pipeline runs with prompt overrides</text>
+
+      <text x="15" y="100" fill="#38bdf8" font-size="11" font-weight="600">./run.sh scheduler</text>
+      <text x="150" y="100" fill="#cbd5e1" font-size="11">Enable/disable autonomous Shorts farmer</text>
+
+      <text x="15" y="125" fill="#38bdf8" font-size="11" font-weight="600">./run.sh config</text>
+      <text x="150" y="125" fill="#cbd5e1" font-size="11">Zero-restart dynamic setting updates</text>
+
+      <text x="15" y="150" fill="#38bdf8" font-size="11" font-weight="600">./run.sh list</text>
+      <text x="150" y="150" fill="#cbd5e1" font-size="11">View playlists, niches, domains &amp; history</text>
+
+      <text x="15" y="175" fill="#38bdf8" font-size="11" font-weight="600">./run.sh cleanup</text>
+      <text x="150" y="175" fill="#cbd5e1" font-size="11">Interactive purging of temp/ directory</text>
+    </g>
+  </g>
+
+  <!-- ARROWS FROM CLI TO STATE & CONFIGS -->
+  <path d="M 480 180 L 520 180" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 480 370 L 520 370" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+  <!-- RIGHT PANEL TOP: STUDIO STATE JSON -->
+  <g transform="translate(520, 100)">
+    <rect x="0" y="0" width="440" height="200" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="10"/>
+    <rect x="0" y="0" width="440" height="28" fill="#0284c7" rx="10"/>
+    <rect x="0" y="18" width="440" height="10" fill="#0284c7"/>
+    <text x="15" y="20" fill="#ffffff" font-size="13" font-weight="700">StudioState Storage (output/studio_state.json)</text>
+
+    <g transform="translate(15, 42)">
+      <rect x="0" y="0" width="410" height="145" fill="#0f172a" stroke="#1e293b" rx="6"/>
+      <text x="15" y="22" fill="#38bdf8" font-size="10" font-family="monospace">{</text>
+      <text x="30" y="38" fill="#e2e8f0" font-size="10" font-family="monospace">"global_paused": <tspan fill="#ef4444">false</tspan>,</text>
+      <text x="30" y="54" fill="#e2e8f0" font-size="10" font-family="monospace">"active_configurations": {</text>
+      <text x="45" y="70" fill="#e2e8f0" font-size="10" font-family="monospace">"shorts": { "default_domain": <tspan fill="#34d399">"techy"</tspan> },</text>
+      <text x="45" y="86" fill="#e2e8f0" font-size="10" font-family="monospace">"long_form": { "default_niche": <tspan fill="#34d399">"simulation"</tspan> }</text>
+      <text x="30" y="102" fill="#e2e8f0" font-size="10" font-family="monospace">},</text>
+      <text x="30" y="118" fill="#e2e8f0" font-size="10" font-family="monospace">"stats": { "total_shorts": <tspan fill="#fbbf24">14</tspan>, "total_long": <tspan fill="#fbbf24">3</tspan> }</text>
+      <text x="15" y="134" fill="#38bdf8" font-size="10" font-family="monospace">}</text>
+    </g>
+  </g>
+
+  <!-- RIGHT PANEL BOTTOM: CONFIGURATION HIERARCHY -->
+  <g transform="translate(520, 310)">
+    <rect x="0" y="0" width="440" height="250" fill="url(#cardGrad)" stroke="#c084fc" stroke-width="1.5" rx="10"/>
+    <rect x="0" y="0" width="440" height="28" fill="#7c3aed" rx="10"/>
+    <rect x="0" y="18" width="440" height="10" fill="#7c3aed"/>
+    <text x="15" y="20" fill="#ffffff" font-size="13" font-weight="700">4-Tier Configuration Hierarchy</text>
+
+    <g transform="translate(15, 40)">
+      <!-- Tier 1 -->
+      <rect x="0" y="0" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
+      <text x="12" y="18" fill="#f43f5e" font-size="11" font-weight="700">1. Environment (.env)</text>
+      <text x="12" y="32" fill="#94a3b8" font-size="10">API Keys, OAuth Secrets, Service URLs (Strict Security)</text>
+
+      <!-- Tier 2 -->
+      <rect x="0" y="48" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
+      <text x="12" y="18" fill="#38bdf8" font-size="11" font-weight="700">2. Dynamic StudioState (studio_state.json)</text>
+      <text x="12" y="32" fill="#94a3b8" font-size="10">Active niches, global pauses, live runtime overrides</text>
+
+      <!-- Tier 3 -->
+      <rect x="0" y="96" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
+      <text x="12" y="18" fill="#10b981" font-size="11" font-weight="700">3. Playlists Config (playlists.yaml)</text>
+      <text x="12" y="32" fill="#94a3b8" font-size="10">YouTube channel categories, schedule cron specs &amp; tags</text>
+
+      <!-- Tier 4 -->
+      <rect x="0" y="144" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
+      <text x="12" y="18" fill="#fbbf24" font-size="11" font-weight="700">4. Technical Defaults (pipelines.yaml)</text>
+      <text x="12" y="32" fill="#94a3b8" font-size="10">Fixed FPS, resolutions, video codecs &amp; parallel workers</text>
+    </g>
+  </g>
+
+</svg>

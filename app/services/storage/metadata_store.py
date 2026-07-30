@@ -151,36 +151,18 @@ def all_uploaded(df: pd.DataFrame) -> bool:
     return bool(df["is_uploaded"].all())
 
 
-def select_random_unuploaded(df: pd.DataFrame, domain: str | None = None) -> dict | None:
-    """
-    Select a random unuploaded article.
-    If domain is specified, filter to that domain first.
-    """
-    if df.empty:
-        return None
-    candidates = df[df["is_uploaded"] == False]
-    if candidates.empty:
-        return None
-    
-    if domain:
-        domain_candidates = candidates[candidates["domain"] == domain]
-        if not domain_candidates.empty:
-            candidates = domain_candidates
-    
-    return candidates.sample(1).iloc[0].to_dict()
 
 
-def select_unuploaded_by_domain(df: pd.DataFrame, domain: str) -> dict | None:
+
+def select_all_unuploaded_by_domain(df: pd.DataFrame, domain: str) -> list[dict]:
     """
-    Select an unuploaded article for a specific domain.
-    Returns None if no unuploaded articles exist for that domain.
+    Select ALL unuploaded articles for a specific domain.
+    Returns empty list if none exist.
     """
     if df.empty:
-        return None
+        return []
     candidates = df[(df["is_uploaded"] == False) & (df["domain"] == domain)]
-    if candidates.empty:
-        return None
-    return candidates.sample(1).iloc[0].to_dict()
+    return candidates.to_dict(orient="records")
 
 
 def get_unuploaded_domains(df: pd.DataFrame) -> list[str]:
@@ -191,35 +173,44 @@ def get_unuploaded_domains(df: pd.DataFrame) -> list[str]:
     return unuploaded["domain"].dropna().unique().tolist()
 
 
-def mark_uploaded(df: pd.DataFrame, article_id: str, video_id: str | None = None) -> pd.DataFrame:
-    if df.empty:
+
+def mark_multiple_uploaded(df: pd.DataFrame, article_ids: list[str], video_id: str | None = None) -> pd.DataFrame:
+    if df.empty or not article_ids:
         return df
     now = now_iso()
-    mask = df["article_id"] == article_id
+    mask = df["article_id"].isin(article_ids)
     df.loc[mask, "is_uploaded"] = True
     df.loc[mask, "uploaded_at"] = now
     df.loc[mask, "video_id"] = video_id
     return df
 
 
-def append_processed_topic(
+def append_multiple_processed_topics(
     topic_history_df: pd.DataFrame,
-    topic_key: str,
-    article_id: str,
+    topics_data: list[tuple[str, str]],
     video_id: str | None,
 ) -> pd.DataFrame:
-    if not topic_key:
+    """
+    Append multiple topics at once. topics_data is a list of (topic_key, article_id) tuples.
+    """
+    if not topics_data:
         return topic_history_df
-    new_row = pd.DataFrame(
-        [
-            {
+        
+    now = now_iso()
+    new_rows = []
+    
+    for topic_key, article_id in topics_data:
+        if topic_key:
+            new_rows.append({
                 "topic_key": topic_key,
-                "processed_at": now_iso(),
+                "processed_at": now,
                 "article_id": article_id,
                 "video_id": video_id,
-            }
-        ]
-    )
-    out = pd.concat([topic_history_df, new_row], ignore_index=True)
+            })
+            
+    if not new_rows:
+        return topic_history_df
+        
+    out = pd.concat([topic_history_df, pd.DataFrame(new_rows)], ignore_index=True)
     out = out.drop_duplicates(subset=["topic_key"], keep="first")
     return out.reset_index(drop=True)

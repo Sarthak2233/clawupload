@@ -14,22 +14,45 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 MAX_TOKENS_INPUT = 150_000
 
 # Fallbacks used if prompts.yaml can't be loaded
-_FALLBACK_SYSTEM = (
-    "You are a viral YouTube Shorts script writer. "
-    "Create engaging, punchy content based on provided real-time data."
+_FALLBACK_SHORT_SYSTEM = (
+    "You are a viral YouTube Shorts news host writing spoken narration only. "
+    "Output continuous spoken words only — no titles, markdown, or stage directions. "
+    "Cold-open with a specific hook; use concrete facts from context; end with a brief follow CTA."
 )
-_FALLBACK_USER_TEMPLATE = (
-    "{context}\n"
-    "Create a viral YouTube Shorts script about: {topic}\n"
-    "Requirements:\n"
-    "- Hook in first 3 seconds\n"
-    "- 30-45 seconds duration when read\n"
-    "- 3-5 short sentences\n"
-    "- Call to action at end\n"
-    "- Incorporate key facts from the news data above\n"
-    "- Format: Just the spoken words, no scene descriptions\n\n"
-    "Output only the script text, nothing else."
+_FALLBACK_SHORT_USER = (
+    "{context}\n\n"
+    "Topic: {topic}\n\n"
+    "Write a 30–45 second Shorts script (3–5 punchy sentences). "
+    "Hook first, facts from context, short CTA. Spoken narration only."
 )
+
+_FALLBACK_DIGEST_SYSTEM = (
+    "You are a rapid-fire YouTube Shorts news host writing spoken digests. "
+    "Output continuous spoken narration only. Use only supplied article facts. "
+    "Cold-open hook, one beat per story, tight transitions, ~45–70 seconds, short follow CTA."
+)
+_FALLBACK_DIGEST_USER = (
+    "Domain: {domain}\n\n"
+    "Articles:\n{context}\n\n"
+    "Pick the 3–5 strongest stories, order by impact. "
+    "Write one continuous rapid-fire Shorts digest (~45–70 seconds). Spoken narration only."
+)
+
+_FALLBACK_LONG_SYSTEM = (
+    "You are a documentary voice-over writer for 3–5 minute YouTube videos. "
+    "Output spoken narration only — no titles, scene labels, or markdown. "
+    "Hook, context, escalating stakes, memorable close; every paragraph adds new information."
+)
+_FALLBACK_LONG_USER = (
+    "Topic: {topic}\n\n"
+    "Write a complete documentary-style narration (~3–5 minutes) with about {num_scenes} "
+    "natural unmarked beats. Hook → context → development → implications → light CTA. "
+    "Spoken narration only."
+)
+
+# Back-compat aliases used by older call sites
+_FALLBACK_SYSTEM = _FALLBACK_SHORT_SYSTEM
+_FALLBACK_USER_TEMPLATE = _FALLBACK_SHORT_USER
 
 
 def _get_prompt() -> tuple[str, str]:
@@ -42,20 +65,38 @@ def _get_prompt() -> tuple[str, str]:
             return system, user_tmpl
     except Exception as exc:
         logger.warning("Could not load prompts.yaml — using fallbacks: %s", exc)
-    return _FALLBACK_SYSTEM, _FALLBACK_USER_TEMPLATE
+    return _FALLBACK_SHORT_SYSTEM, _FALLBACK_SHORT_USER
+
+
+def _get_digest_prompt() -> tuple[str, str]:
+    """Load system + user_template for digest scripts from prompts.yaml."""
+    try:
+        cfg = get_prompts_config().get("script_digest", {})
+        system = cfg.get("system", "").strip()
+        user_tmpl = cfg.get("user_template", "").strip()
+        if system and user_tmpl:
+            return system, user_tmpl
+    except Exception as exc:
+        logger.warning("Could not load script_digest from prompts.yaml: %s", exc)
+    return _FALLBACK_DIGEST_SYSTEM, _FALLBACK_DIGEST_USER
 
 
 @retry(max_attempts=3, delay=5.0)
-def _call_script_api(topic: str, context: str) -> str | None:
+def _call_script_api(topic: str, context: str, prompt_override: str | None = None) -> str | None:
     system_prompt, user_template = _get_prompt()          # ← load from YAML
+    
+    user_content = user_template.format(context=context, topic=topic)
+    if prompt_override:
+        user_content += f"\n\nAdditional Instructions: {prompt_override}"
+
     payload = {
-        "model": "nvidia/nemotron-3-super-120b-a12b:free",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         "max_tokens": 1200,
         "messages": [
             {"role": "system", "content": system_prompt},
             {
                 "role": "user",
-                "content": user_template.format(context=context, topic=topic),
+                "content": user_content,
             },
         ],
     }
@@ -75,11 +116,11 @@ def _call_script_api(topic: str, context: str) -> str | None:
     return None
 
 
-def generate_script(topic: str, article_context: dict | None = None) -> str | None:
+def generate_script(topic: str, article_context: dict | None = None, prompt_override: str | None = None) -> str | None:
     """Generate a 30-45 second YouTube Shorts script via OpenRouter."""
     context = _build_context(topic, article_context)
     try:
-        raw_script = _call_script_api(topic, context)
+        raw_script = _call_script_api(topic, context, prompt_override)
         if not raw_script:
             return None
             
@@ -94,6 +135,74 @@ def generate_script(topic: str, article_context: dict | None = None) -> str | No
         return cleaned
     except Exception as exc:
         logger.error("Script generation failed for topic '%s': %s", topic, exc)
+        return None
+
+
+def build_digest_article_context(domain: str, articles: list[dict]) -> str:
+    """Build LLM context for a domain digest, including publish/scrape dates."""
+    context_lines = [f"Here are the recent news items for the '{domain}' domain:"]
+    for i, a in enumerate(articles, 1):
+        context_lines.append(f"\nItem {i}:")
+        title = (a.get("title") or "").strip()
+        if title:
+            context_lines.append(f"- Title: {title}")
+        published = (a.get("published_at") or "").strip()
+        if published:
+            context_lines.append(f"- Published: {published}")
+        scraped = (a.get("fetched_at") or "").strip() if a.get("fetched_at") else ""
+        if scraped:
+            context_lines.append(f"- Scraped: {scraped}")
+        summary = (a.get("summary") or a.get("content") or "").strip()
+        if summary:
+            context_lines.append(f"- Summary: {summary}")
+    return "\n".join(context_lines)
+
+
+def generate_digest_script(domain: str, articles: list[dict], prompt_override: str | None = None) -> str | None:
+    """Generate a 30-50 second rapid-fire YouTube Shorts digest script."""
+    system_prompt, user_template = _get_digest_prompt()
+    
+    context = build_digest_article_context(domain, articles)
+    if len(context) > MAX_TOKENS_INPUT:
+        context = context[:MAX_TOKENS_INPUT]
+        
+    user_content = user_template.format(context=context, domain=domain)
+    if prompt_override:
+        user_content += f"\n\nAdditional Instructions: {prompt_override}"
+
+    payload = {
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "max_tokens": 1200,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
+    }
+    
+    try:
+        response = requests.post(
+            url=API_URL,
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=60,
+        )
+        data = response.json()
+        
+        if "choices" in data:
+            raw_script = data["choices"][0]["message"]["content"].strip()
+            cleaned = _clean_llm_script(raw_script)
+            if len(cleaned) > 2000:
+                logger.warning("Digest script too long (%d chars), truncating.", len(cleaned))
+                cleaned = cleaned[:2000] + "..."
+            return cleaned
+            
+        logger.error("Digest script API unexpected response: %s", data)
+        return None
+    except Exception as exc:
+        logger.error("Digest script generation failed for domain '%s': %s", domain, exc)
         return None
 
 
@@ -132,26 +241,26 @@ def _clean_llm_script(text: str) -> str:
 
 
 @retry(max_attempts=3, delay=5.0)
-def _call_long_script_api(topic: str, num_scenes: int) -> str | None:
+def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | None = None) -> str | None:
     try:
         cfg = get_prompts_config().get("script_long", {})
-        system = cfg.get("system", "").strip() or _FALLBACK_SYSTEM
-        user_tmpl = cfg.get("user_template", "").strip()
+        system = cfg.get("system", "").strip() or _FALLBACK_LONG_SYSTEM
+        user_tmpl = cfg.get("user_template", "").strip() or _FALLBACK_LONG_USER
     except Exception as exc:
         logger.warning("Could not load script_long prompt — using fallback: %s", exc)
-        system = _FALLBACK_SYSTEM
-        user_tmpl = (
-            "Write a full 3-5 minute YouTube video script about: {topic}\n"
-            "Structure into {num_scenes} scenes.\n"
-            "Output only spoken words, no stage directions."
-        )
+        system = _FALLBACK_LONG_SYSTEM
+        user_tmpl = _FALLBACK_LONG_USER
+
+    user_content = user_tmpl.format(topic=topic, num_scenes=num_scenes)
+    if prompt_override:
+        user_content += f"\n\nAdditional Instructions: {prompt_override}"
 
     payload = {
-        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-super-120b-a12b:free"),
+        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
         "max_tokens": 4000,
         "messages": [
             {"role": "system", "content": system},
-            {"role": "user", "content": user_tmpl.format(topic=topic, num_scenes=num_scenes)},
+            {"role": "user", "content": user_content},
         ],
     }
     response = requests.post(
@@ -170,10 +279,10 @@ def _call_long_script_api(topic: str, num_scenes: int) -> str | None:
     return None
 
 
-def write_long_script(topic: str, num_scenes: int = 22) -> str | None:
+def write_long_script(topic: str, num_scenes: int = 22, prompt_override: str | None = None) -> str | None:
     """Generate a long-form YouTube script via OpenRouter."""
     try:
-        return _call_long_script_api(topic, num_scenes)
+        return _call_long_script_api(topic, num_scenes, prompt_override)
     except Exception as exc:
         logger.error("Long script generation failed for '%s': %s", topic, exc)
         return None

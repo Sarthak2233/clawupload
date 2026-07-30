@@ -1,0 +1,69 @@
+import json
+import os
+from dataclasses import asdict, dataclass, field
+from core.logger import get_logger
+
+logger = get_logger(__name__)
+
+CHECKPOINT_FILE = os.path.join("temp", "run_state.json")
+
+
+@dataclass
+class PipelineCheckpoint:
+    """Stores the execution state of an active or interrupted pipeline run."""
+    pipeline_type: str = ""  # "shorts" or "long"
+    topic: str = ""
+    domain: str = ""
+    article_id: str = ""
+    article_ids: list[str] = field(default_factory=list)
+    script: str = ""
+    image_dir: str = ""
+    video_path: str = ""
+    video_id: str = ""
+    completed_stages: list[str] = field(default_factory=list)
+
+    def mark_stage(self, stage: str):
+        if stage not in self.completed_stages:
+            self.completed_stages.append(stage)
+
+    def has_stage(self, stage: str) -> bool:
+        return stage in self.completed_stages
+
+
+def save_checkpoint(cp: PipelineCheckpoint) -> None:
+    """Save current pipeline checkpoint to temp/run_state.json."""
+    os.makedirs("temp", exist_ok=True)
+    try:
+        with open(CHECKPOINT_FILE, "w", encoding="utf-8") as f:
+            json.dump(asdict(cp), f, indent=2)
+        logger.info("Saved pipeline checkpoint (stages: %s)", cp.completed_stages)
+    except Exception as exc:
+        logger.warning("Failed to save pipeline checkpoint: %s", exc)
+
+
+def load_checkpoint(pipeline_type: str = "") -> PipelineCheckpoint | None:
+    """Load existing pipeline checkpoint if available."""
+    if not os.path.exists(CHECKPOINT_FILE):
+        return None
+    try:
+        with open(CHECKPOINT_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        cp = PipelineCheckpoint(**data)
+        if pipeline_type and cp.pipeline_type != pipeline_type:
+            logger.info("Ignoring checkpoint for different pipeline_type (%s vs %s)", cp.pipeline_type, pipeline_type)
+            return None
+        logger.info("Loaded active pipeline checkpoint for '%s' (stages: %s)", cp.topic[:30], cp.completed_stages)
+        return cp
+    except Exception as exc:
+        logger.warning("Failed to load pipeline checkpoint: %s", exc)
+        return None
+
+
+def clear_checkpoint() -> None:
+    """Remove checkpoint file upon successful pipeline completion."""
+    if os.path.exists(CHECKPOINT_FILE):
+        try:
+            os.remove(CHECKPOINT_FILE)
+            logger.info("Cleared pipeline checkpoint")
+        except Exception as exc:
+            logger.warning("Failed to clear checkpoint: %s", exc)

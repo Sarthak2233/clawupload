@@ -1,10 +1,12 @@
 viral_fast:
   font: DejaVu-Sans-Bold
-  font_size: 60
+  font_size: 36
   font_color: white
   stroke_color: black
   stroke_width: 2
   text_position: center
+  bottom_margin: 160
+  max_text_width: 980
   overlay_opacity: 0.0
   zoom_ratio: 0.04
   music_volume_db: -10
@@ -12,7 +14,7 @@ viral_fast:
 
 cinematic:
   font: DejaVu-Sans
-  font_size: 52
+  font_size: 40
   font_color: white
   stroke_color: black
   stroke_width: 1
