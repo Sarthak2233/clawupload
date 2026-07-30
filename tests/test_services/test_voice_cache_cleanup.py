@@ -62,8 +62,10 @@ def test_finalize_successful_run_clears_checkpoint_and_voice_cache():
     with (
         patch("pipelines.base_pipeline.clear_checkpoint") as mock_cp,
         patch("pipelines.base_pipeline.clear_voice_cache") as mock_vc,
+        patch("pipelines.base_pipeline.clear_pipeline_temps") as mock_temps,
     ):
         pipeline.finalize_successful_run()
 
     mock_cp.assert_called_once_with()
     mock_vc.assert_called_once_with()
+    mock_temps.assert_called_once_with()

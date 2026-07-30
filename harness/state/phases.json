@@ -1,0 +1,456 @@
+{
+  "version": "1.3.0",
+  "updated": "2026-07-26",
+  "intent": {
+    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); first-class RSS feed audit/rescrape and full safe StudioState micro-config from the control plane; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
+    "constraints": [
+      "No new public domain purchase required for this remote path",
+      "No App Store distribution; private device install or Safari MVP only",
+      "Do not rewrite content generators, assemblers, or renderers unless a phase explicitly requires it",
+      "Do not require a GPU on the VPS; do not block pipelines when laptop XTTS is down",
+      "Implement one phase at a time; mark status done only after acceptance checks pass",
+      "VPS production secrets come from Omni Settings profiles, not from committing .env; never overwrite an existing profile's secret fields in place"
+    ]
+  },
+  "product_invariants": {
+    "long_video": {
+      "aspect_ratio": "16:9",
+      "resolution": [1920, 1080],
+      "burn_subtitles": false,
+      "youtube_title": "auto_from_script_with_template_fallback"
+    },
+    "shorts_video": {
+      "aspect_ratio": "9:16",
+      "burn_subtitles": true
+    },
+    "music": {
+      "env_keys": ["CLAWUPLOAD_INCLUDE_MUSIC", "CLAWUPLOAD_INCLUDE_MUSIC_PATH"],
+      "compose_forwarded": true,
+      "path_rule": "relative_under_music_root"
+    },
+    "voice": "See access.voice_plane (laptop XTTS over Tailscale; gTTS if offline)",
+    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps"
+  },
+  "long_scene_limits": {
+    "min_scenes": 8,
+    "min_images": 4,
+    "default_scenes": 22,
+    "default_images": 15,
+    "notes": "num_images <= num_scenes; video clips = num_scenes - num_images; video_clip_ratio is derived/compat optional"
+  },
+  "access": {
+    "transport": "tailscale",
+    "public_domain": false,
+    "bind_pattern": "http://<vps-magicdns>:<control-api-port>",
+    "auth": "bearer_api_token",
+    "notes": "Control API must not be published on the public internet; Tailscale (or equivalent private mesh) only. Three-node mesh: phone, VPS studio, laptop XTTS.",
+    "voice_plane": {
+      "host": "personal_laptop",
+      "transport": "tailscale",
+      "default_url_pattern": "http://<laptop-magicdns>:8020",
+      "preferred_provider": "xtts",
+      "offline_behavior": "gtts_fallback"
+    },
+    "secrets": {
+      "source_of_truth": "control_plane_omni_settings",
+      "store": "output/operator_secrets.json",
+      "model": "append_only_profiles",
+      "overwrite_policy": "forbid_in_place_secret_mutation",
+      "activation": "active_profile_id",
+      "mandatory_keys": [
+        "OPENROUTER_API_KEY",
+        "YOUTUBE_ACCESS_TOKEN_JSON"
+      ],
+      "local_fallback": ".env",
+      "get_policy": "redacted_presence_only",
+      "notes": "Append new named profiles only; soft-retire allowed; never return raw secrets on GET; never commit operator_secrets.json"
+    }
+  },
+  "how_agents_use_this_file": [
+    "Read harness/state/phases.json",
+    "Pick the lowest pending phase whose depends_on are all done",
+    "Implement only that phase deliverables and acceptance",
+    "Mark phase status done and bump updated",
+    "Run bash harness/verify.sh before finishing any coding phase"
+  ],
+  "non_goals_until_amended": [
+    "Public Cloudflare/domain-based remote for this control plane",
+    "App Store submission",
+    "Rewriting video or script generators",
+    "Editing playlists.yaml or prompts.yaml from the phone in v1",
+    "Running XTTS on the VPS",
+    "Blocking a pipeline run when laptop XTTS is unreachable",
+    "Committing output/operator_secrets.json or returning raw secrets on GET",
+    "In-place overwrite of an existing Omni secrets profile payload"
+  ],
+  "config_allowlist": [
+    "active_configurations.shorts.default_domain",
+    "active_configurations.shorts.num_images",
+    "active_configurations.long.default_niche",
+    "active_configurations.long.num_scenes",
+    "active_configurations.long.num_images",
+    "active_configurations.long.video_clip_ratio",
+    "voice.provider",
+    "voice.language",
+    "voice.base_speed",
+    "voice.xtts_service_url",
+    "voice.speaker_wav",
+    "audio.include_music",
+    "audio.music_path",
+    "runtime_overrides.pause_all_uploads",
+    "runtime_overrides.dry_run",
+    "runtime_overrides.max_uploads_per_run",
+    "scheduler.enabled"
+  ],
+  "secrets_allowlist": [
+    "OPENROUTER_API_KEY",
+    "YOUTUBE_ACCESS_TOKEN_JSON"
+  ],
+  "shipped_studio_features": [
+    {
+      "id": "long_16x9_no_burned_subs_auto_title",
+      "status": "done",
+      "summary": "Long-form 16:9 / 1920x1080, burn_subtitles false, auto YouTube title from script with template fallback"
+    },
+    {
+      "id": "compose_music_env_passthrough",
+      "status": "done",
+      "summary": "Compose forwards CLAWUPLOAD_INCLUDE_MUSIC*; music paths relative under music root"
+    },
+    {
+      "id": "long_scene_image_counts",
+      "status": "done",
+      "summary": "CLI --num-scenes/--num-images and StudioState active_configurations.long.num_scenes/num_images with mins 8/4 and defaults 22/15"
+    },
+    {
+      "id": "post_upload_temp_cleanup",
+      "status": "done",
+      "summary": "finalize_successful_run clears checkpoint, voice cache, and pipeline temp media so the next topic cannot reuse stale scene-index files"
+    }
+  ],
+  "microcontrollers": [
+    {
+      "id": "connection",
+      "responsibility": "Base URL (MagicDNS), API token, reachability check"
+    },
+    {
+      "id": "studio_status",
+      "responsibility": "Pause flag, scheduler enabled, Redis, XTTS reachability, effective voice backend (xtts | gtts_fallback), output counts, checkpoint stage. Also allow to select the timer for scheduling a run."
+    },
+    {
+      "id": "catalog",
+      "responsibility": "List domains, niches, and playlists for produce UI"
+    },
+    {
+      "id": "rss_audit",
+      "responsibility": "Per-feed health (working/not), last fetch, entry counts, errors; queue unuploaded vs uploaded by domain; processed history summary"
+    },
+    {
+      "id": "rss_rescrape",
+      "responsibility": "Force refresh of active article queue; surface all-uploaded/exhausted state and before/after rescrape counts"
+    },
+    {
+      "id": "produce",
+      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options; long runs accept num_scenes and num_images (enforced via long_scene_limits mins)"
+    },
+    {
+      "id": "run_progress",
+      "responsibility": "Job or run id, pipeline stage, success or failure"
+    },
+    {
+      "id": "scheduler",
+      "responsibility": "Enable or disable Shorts farmer; show next scheduled jobs"
+    },
+    {
+      "id": "config",
+      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only — account secrets belong to the secrets microcontroller / Omni Settings."
+    },
+    {
+      "id": "voice",
+      "responsibility": "Show XTTS online/offline against configured voice.xtts_service_url; set URL/provider/speaker; reflect whether the next run will use XTTS or gTTS fallback"
+    },
+    {
+      "id": "secrets",
+      "responsibility": "BYOK Omni Settings: list profiles (redacted presence only); append new profile; select active_profile_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Roadmap artifact",
+      "status": "done",
+      "goal": "Establish harness/state/phases.json as the living source of truth for remaining control-plane development (originally authored under docs/, relocated to harness/state).",
+      "depends_on": [],
+      "microcontrollers": [],
+      "deliverables": [
+        "Create phases.json with intent, access, microcontrollers, and phases P0–P6",
+        "Relocate to harness/state/phases.json and point OPERATIONS_MANUAL at it"
+      ],
+      "touches": [
+        "harness/state/phases.json",
+        "docs/OPERATIONS_MANUAL.md"
+      ],
+      "acceptance": [
+        "harness/state/phases.json is valid JSON",
+        "Every microcontroller id is referenced by at least one phase",
+        "P0 status is done; remaining feature phases are pending"
+      ],
+      "out_of_scope": [
+        "Control API implementation",
+        "iOS or web client",
+        "RSS audit service code"
+      ]
+    },
+    {
+      "id": "P1",
+      "name": "RSS audit core",
+      "status": "pending",
+      "goal": "Make feed health, active queue, processed history, and force rescrape visible and actionable from the Studio CLI without HTTP.",
+      "depends_on": ["P0"],
+      "microcontrollers": ["rss_audit", "rss_rescrape"],
+      "deliverables": [
+        "Service to probe each RSS_FEEDS entry: ok/fail, parse signal, entry count, latency",
+        "Queue audit from output/articles_active.csv and output/topics_processed.csv: unuploaded vs uploaded by domain, processed counts, queue_exhausted flag",
+        "CLI commands such as studio feeds status, studio feeds audit, studio feeds rescrape",
+        "Persist last audit snapshot to output/feeds_audit.json",
+        "Force rescrape via existing refresh_active_article_queue path with before/after counts",
+        "TDD tests for audit helpers; mock external feed HTTP"
+      ],
+      "touches": [
+        "app/services/content/rss_service.py",
+        "app/services/storage/metadata_store.py",
+        "app/cli/main.py",
+        "output/feeds_audit.json",
+        "tests/"
+      ],
+      "acceptance": [
+        "feeds status shows each configured feed as working or not with last error when failed",
+        "feeds audit reports unuploaded/uploaded/processed counts and exhausted state from CSVs",
+        "feeds rescrape refreshes the active queue and writes feeds_audit.json",
+        "Unit tests cover audit helpers without live network",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "HTTP Control API",
+        "Phone UI",
+        "Changing RSS_FEEDS catalog UX beyond audit"
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Control API skeleton",
+      "status": "pending",
+      "goal": "Expose a Tailscale-reachable authenticated Control API with health and studio status only.",
+      "depends_on": ["P1"],
+      "microcontrollers": ["connection", "studio_status"],
+      "deliverables": [
+        "Thin FastAPI (or equivalent) control service added to Compose",
+        "Bind for Tailnet access; document firewall: no public publish",
+        "Bearer token auth header",
+        "GET /v1/health and GET /v1/status wrapping existing status logic",
+        "Document MagicDNS URL pattern for the phone client",
+        "Bare health/status without requiring Omni secrets profiles (full secrets readiness deferred to P4)"
+      ],
+      "touches": [
+        "app/",
+        "docker-compose.yml",
+        "docs/OPERATIONS_MANUAL.md",
+        ".env.example"
+      ],
+      "acceptance": [
+        "Authenticated GET /v1/health returns ok over Tailscale address",
+        "Unauthenticated requests are rejected",
+        "GET /v1/status mirrors pause, scheduler, Redis, XTTS, and output counts",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "RSS HTTP endpoints",
+        "Run start endpoints",
+        "iOS app binary",
+        "Omni secrets profile CRUD"
+      ]
+    },
+    {
+      "id": "P2V",
+      "name": "Remote laptop XTTS plane",
+      "status": "pending",
+      "goal": "Wire and document StudioState so the VPS points at laptop XTTS over Tailscale; status reports availability; offline runs still succeed via gTTS fallback.",
+      "depends_on": ["P2"],
+      "microcontrollers": ["voice", "studio_status"],
+      "deliverables": [
+        "Ops notes: run XTTS on laptop (scripts/start_xtts_api.py or compose TTS profile), Tailscale up, set voice.xtts_service_url to laptop MagicDNS",
+        "Prefer voice.provider=xtts with automatic gTTS fallback via existing _check_xtts_service behavior; add/confirm tests",
+        "GET /v1/status or GET /v1/voice exposes xtts_reachable and effective_provider (xtts | gtts_fallback)",
+        "CLI studio status surfaces the same effective voice backend"
+      ],
+      "touches": [
+        "app/services/audio/voice_generator.py",
+        "app/cli/main.py",
+        "docs/OPERATIONS_MANUAL.md",
+        "tests/",
+        "harness/state/phases.json"
+      ],
+      "acceptance": [
+        "Laptop XTTS online → runs use XTTS at configured voice.xtts_service_url",
+        "Laptop XTTS offline → runs use gTTS without aborting the pipeline",
+        "voice.xtts_service_url is configurable via StudioState",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Running XTTS on the VPS",
+        "Phone UI Voice screen (P5)",
+        "Public exposure of the XTTS port"
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Wire RSS into Control API",
+      "status": "pending",
+      "goal": "Expose feed audit, queue status, and force rescrape over the Control API for the phone remote.",
+      "depends_on": ["P2"],
+      "microcontrollers": ["rss_audit", "rss_rescrape"],
+      "deliverables": [
+        "GET /v1/feeds",
+        "GET /v1/feeds/audit",
+        "GET /v1/queue",
+        "POST /v1/feeds/rescrape",
+        "Rescrape semantics: when all_uploaded or empty queue, refresh via refresh_active_article_queue; return before/after counts"
+      ],
+      "touches": [
+        "app/",
+        "tests/",
+        "harness/state/phases.json"
+      ],
+      "acceptance": [
+        "GET /v1/feeds lists configured feeds with last known health from feeds_audit.json or live probe",
+        "GET /v1/queue reports unuploaded and uploaded by domain plus processed summary",
+        "POST /v1/feeds/rescrape updates articles_active.csv and returns before/after counts",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Produce/run endpoints",
+        "Phone UI polish"
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Produce, scheduler, config, and secrets API",
+      "status": "pending",
+      "goal": "Complete the control-plane HTTP surface for runs, catalog, farmer, voice, full safe StudioState micro-config, and BYOK append-only secrets profiles.",
+      "depends_on": ["P3", "P2V"],
+      "microcontrollers": ["produce", "run_progress", "scheduler", "config", "catalog", "voice", "secrets"],
+      "deliverables": [
+        "POST /v1/runs and GET /v1/runs/{id}",
+        "Catalog list endpoints for domains, niches, playlists",
+        "Scheduler enable/disable and status endpoints",
+        "GET/PATCH /v1/config covering the full config_allowlist including long.num_scenes / long.num_images (mins from long_scene_limits) and all voice.* / other micro-keys",
+        "Async run execution so the phone does not block on full render",
+        "GET /v1/secrets/profiles (redacted presence only)",
+        "POST /v1/secrets/profiles (append-only new profile with mandatory keys)",
+        "PUT /v1/secrets/active (switch active_profile_id without rewriting profile bodies)",
+        "Soft-retire endpoint; reject in-place secret field updates",
+        "Active Omni profile preferred over .env; readiness reports missing/no-active profile"
+      ],
+      "touches": [
+        "app/",
+        "docker-compose.yml",
+        "tests/",
+        "docs/OPERATIONS_MANUAL.md",
+        "harness/state/phases.json",
+        "output/operator_secrets.json"
+      ],
+      "acceptance": [
+        "POST /v1/runs returns a job or run id immediately",
+        "GET /v1/runs/{id} reports stage progress or terminal state",
+        "Scheduler and config endpoints match CLI behavior for the safe allowlist",
+        "Phone/API can set voice.xtts_service_url to the laptop Tailscale host and toggle related voice/audio/runtime knobs",
+        "Phone/API can set num_scenes / num_images within long_scene_limits mins",
+        "Secrets profiles are append-only; GET never returns raw keys; active profile selection works",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "YAML playlist editing from API",
+        "App Store packaging",
+        "Encrypting secrets at rest (v1 may store filesystem-protected plaintext in gitignored store)"
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Phone client MVP",
+      "status": "pending",
+      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with RSS Audit, Voice, and Omni Settings (BYOK secrets) as first-class screens.",
+      "depends_on": ["P4"],
+      "microcontrollers": [
+        "connection",
+        "studio_status",
+        "catalog",
+        "rss_audit",
+        "rss_rescrape",
+        "produce",
+        "run_progress",
+        "scheduler",
+        "config",
+        "voice",
+        "secrets"
+      ],
+      "deliverables": [
+        "SwiftUI app or mobile web shell against the Control API over Tailscale",
+        "Screens/modules mapped 1:1 to microcontrollers",
+        "RSS Audit screen: working/broken feeds, processed vs pending queue, rescrape action",
+        "Voice screen: online/offline, xtts_service_url, provider preference, will-use-gTTS-if-offline indicator",
+        "Config screen can edit the full safe micro-config allowlist including long scene/image counts",
+        "Omni Settings: add profile (paste keys), list profiles (redacted), activate, soft-retire; cannot start runs on VPS without an active complete profile",
+        "Private install path only (Xcode device or Safari); no App Store"
+      ],
+      "touches": [
+        "harness/state/phases.json",
+        "docs/OPERATIONS_MANUAL.md",
+        "mobile/ or equivalent client tree if added"
+      ],
+      "acceptance": [
+        "From cellular Tailscale, operator can view status, audit feeds, rescrape, set voice URL, manage Omni secrets profiles, and start a Shorts run",
+        "Connection failure states are visible when Tailscale or API is down",
+        "Voice screen shows effective backend when laptop XTTS is offline",
+        "Produce is blocked when no active secrets profile with mandatory keys (VPS path)",
+        "No App Store submission artifacts required"
+      ],
+      "out_of_scope": [
+        "App Store review",
+        "Public HTTPS domain"
+      ]
+    },
+    {
+      "id": "P6",
+      "name": "VPS harden and ops polish",
+      "status": "pending",
+      "goal": "Document and harden the VPS + Tailscale three-node production loop (phone, VPS, laptop XTTS) for daily phone remote use, including BYOK secrets backup.",
+      "depends_on": ["P5"],
+      "microcontrollers": ["connection", "voice", "secrets"],
+      "deliverables": [
+        "Compose service wiring finalized for control API on VPS",
+        "Tailscale three-node runbook: phone + VPS + laptop XTTS (MagicDNS, voice.xtts_service_url)",
+        "API token rotation notes",
+        "Backup note for articles_active.csv, topics_processed.csv, feeds_audit.json, and gitignored operator_secrets.json (append-only multi-profile)",
+        "Gitignore checklist confirming output/operator_secrets.json is never committed",
+        "Ops manual section: Phone remote (Tailscale) including laptop voice plane and BYOK Omni Settings"
+      ],
+      "touches": [
+        "docker-compose.yml",
+        "docs/OPERATIONS_MANUAL.md",
+        ".env.example",
+        ".gitignore",
+        "harness/state/phases.json"
+      ],
+      "acceptance": [
+        "Ops manual documents full loop: phone to status to RSS audit to rescrape to voice check to Omni secrets to start Shorts",
+        "Control API and XTTS remain Tailscale-private by documented default",
+        "BYOK append-only multi-profile store and backup/gitignore notes are documented",
+        "bash harness/verify.sh passes if code changed"
+      ],
+      "out_of_scope": [
+        "Public Cloudflare tunnel as primary path",
+        "Multi-tenant auth"
+      ]
+    }
+  ]
+}

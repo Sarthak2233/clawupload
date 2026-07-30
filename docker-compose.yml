@@ -4,16 +4,18 @@ services:
     build: .
     container_name: clawupload_studio
     volumes:
-      - ./output:/app/output
-      - ./assets/music:/app/assets/music
-      - ./temp:/app/temp
-      - ./logs:/app/logs
-      - ./voices:/app/voices:ro
+      - ./output:/app/output:z
+      - ./assets/music:/app/assets/music:z
+      - ./temp:/app/temp:z
+      - ./logs:/app/logs:z
+      - ./voices:/app/voices:ro,z
     environment:
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - YOUTUBE_ACCESS_TOKEN_JSON=${YOUTUBE_ACCESS_TOKEN_JSON:-}
       - REDIS_URL=redis://redis:6379/0
       - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
+      - CLAWUPLOAD_INCLUDE_MUSIC=${CLAWUPLOAD_INCLUDE_MUSIC:-}
+      - CLAWUPLOAD_INCLUDE_MUSIC_PATH=${CLAWUPLOAD_INCLUDE_MUSIC_PATH:-}
     restart: no
     networks:
       - clawupload_net
@@ -36,16 +38,18 @@ services:
     container_name: clawupload_worker
     command: celery -A services.queue.tasks worker --loglevel=info --concurrency=1
     volumes:
-      - ./output:/app/output
-      - ./assets/music:/app/assets/music
-      - ./temp:/app/temp
-      - ./logs:/app/logs
-      - ./voices:/app/voices:ro
+      - ./output:/app/output:z
+      - ./assets/music:/app/assets/music:z
+      - ./temp:/app/temp:z
+      - ./logs:/app/logs:z
+      - ./voices:/app/voices:ro,z
     environment:
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - YOUTUBE_ACCESS_TOKEN_JSON=${YOUTUBE_ACCESS_TOKEN_JSON:-}
       - REDIS_URL=redis://redis:6379/0
       - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
+      - CLAWUPLOAD_INCLUDE_MUSIC=${CLAWUPLOAD_INCLUDE_MUSIC:-}
+      - CLAWUPLOAD_INCLUDE_MUSIC_PATH=${CLAWUPLOAD_INCLUDE_MUSIC_PATH:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -59,7 +63,7 @@ services:
     container_name: clawupload_scheduler
     command: python app/scheduler/main.py
     volumes:
-      - ./output:/app/output
+      - ./output:/app/output:z
     environment:
       - REDIS_URL=redis://redis:6379/0
     depends_on:
@@ -79,7 +83,7 @@ services:
       - tts  # Only starts with: docker compose --profile tts up
     volumes:
       - xtts_models:/root/.local/share/tts
-      - ./voices:/app/voices:ro
+      - ./voices:/app/voices:ro,z
     environment:
       - COQUI_TOS_AGREED=1
     deploy:

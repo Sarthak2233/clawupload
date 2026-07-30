@@ -39,12 +39,18 @@ def save_base64_image(data_url: str, output_path: str) -> None:
         f.write(image_bytes)
 
 
-def create_fallback_images(image_dir: str, num_images: int = 3) -> None:
+def create_fallback_images(
+    image_dir: str,
+    num_images: int = 3,
+    *,
+    size: tuple[int, int] = (1080, 1920),
+) -> None:
     """Create coloured placeholder images when API generation fails."""
+    width, height = int(size[0]), int(size[1])
     colors = [(255, 0, 84), (0, 122, 255), (255, 193, 7), (76, 175, 80), (156, 39, 176)]
     for i in range(num_images):
         color = colors[i % len(colors)]
-        img = Image.new("RGB", (1080, 1920), color)
+        img = Image.new("RGB", (width, height), color)
         draw = ImageDraw.Draw(img)
         try:
             font = ImageFont.truetype(FONT_BOLD, 80)
@@ -54,8 +60,8 @@ def create_fallback_images(image_dir: str, num_images: int = 3) -> None:
         bbox = draw.textbbox((0, 0), text, font=font)
         text_width = bbox[2] - bbox[0]
         text_height = bbox[3] - bbox[1]
-        x = (1080 - text_width) / 2
-        y = (1920 - text_height) / 2
+        x = (width - text_width) / 2
+        y = (height - text_height) / 2
         draw.text((x, y), text, fill="white", font=font)
         img.save(os.path.join(image_dir, f"scene_{i}.jpg"))
 

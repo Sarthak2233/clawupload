@@ -43,7 +43,7 @@ script_long:
 
 scene_visual_prompt:
   template: |
-    Vertical 9:16 cinematic still that literally illustrates this narration: "{scene_text}".
+    Horizontal 16:9 cinematic widescreen still that literally illustrates this narration: "{scene_text}".
     Style: {style}. Stay faithful to the described subject; no unrelated scenes, no text overlays, no watermarks.
 
 topic_generator:
@@ -65,15 +65,19 @@ script_digest:
     - Continuous spoken narration only.
     - No titles, markdown, bullets, stage directions, or reasoning.
     - Use only facts from the supplied articles — never invent headlines, quotes, or numbers.
+    - Use all the contents of the supplied articles, but pick the 3–5 strongest stories and drop weak ones.
+    - Always avoid today/tonight/this week phrasing; use specific dates.
 
     Craft:
-    - Cold-open hook in the first ~12 words (specific, not "tech news today").
+    - Cold-open hook in the first ~12 words.
     - One clear beat per story: who/what happened and why viewers should care.
-    - Tight transitions ("meanwhile", "also today", "next").
+    - Tight transitions.
     - Prefer concrete names and outcomes over vague hype.
     - Target ~45–70 seconds spoken (~110–160 words). Never pad to fill time.
     - Use Published/Scraped dates naturally when helpful; do not read every timestamp aloud.
     - Close with one short follow CTA — not a sales pitch.
+    - On this date, at first and followed by news.
+
   user_template: |
     Domain: {domain}
 

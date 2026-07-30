@@ -113,12 +113,23 @@ def run(
         "--music-file",
         help="Background music under assets/music (overrides mood selection)",
     ),
+    num_scenes: Optional[int] = typer.Option(
+        None,
+        "--num-scenes",
+        help="Long-form total scenes (min 8; CLI > StudioState)",
+    ),
+    num_images: Optional[int] = typer.Option(
+        None,
+        "--num-images",
+        help="Long-form image scenes (min 4, <= num-scenes; rest are video clips)",
+    ),
 ):
     """Trigger a pipeline run."""
     from pipelines.long_video_pipeline import LongVideoPipeline
     from pipelines.shorts_pipeline import ShortsPipeline
     from core.config import get_long_pipeline_config, get_shorts_pipeline_config
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
+    from utils.long_scene_options import LongSceneCountError, resolve_long_scene_counts
 
     include_music = resolve_include_music(
         cli_music=music,
@@ -141,10 +152,27 @@ def run(
         cfg["include_music"] = include_music
         if resolved_music_path:
             cfg["music_path"] = resolved_music_path
+        try:
+            scenes_n, images_n, clip_ratio = resolve_long_scene_counts(
+                cli_scenes=num_scenes,
+                cli_images=num_images,
+                state_scenes=state.get("active_configurations.long.num_scenes"),
+                state_images=state.get("active_configurations.long.num_images"),
+            )
+        except LongSceneCountError as exc:
+            rprint(f"[bold red]Long scene count error:[/bold red] {exc}")
+            raise typer.Exit(code=1) from exc
+        cfg["num_scenes"] = scenes_n
+        cfg["num_images"] = images_n
+        cfg["video_clip_ratio"] = clip_ratio
         target_niche = niche or os.getenv("CLAWUPLOAD_NICHE") or state.get("active_configurations.long.default_niche")
         
         rprint(f"[bold magenta]Starting Long-form pipeline...[/bold magenta]")
         rprint(f"Niche: {target_niche}")
+        rprint(
+            f"Scenes: {scenes_n} total | {images_n} images | "
+            f"{scenes_n - images_n} video clips"
+        )
         rprint(f"Music: {'on' if include_music else 'off'}" + (f" ({resolved_music_path})" if resolved_music_path else ""))
         if topic: rprint(f"Topic Override: {topic}")
         if prompt_override: rprint(f"Prompt Override: {prompt_override}")
@@ -352,6 +380,35 @@ def diagrams_status():
     else:
         rprint("[bold red]❌ assets/svg_files directory missing.[/bold red]")
 
+# ─────────────────────────────────────────────────────────────────────────────
+# RSS COMMANDS
+# ─────────────────────────────────────────────────────────────────────────────
+
+rss_app = typer.Typer(help="Manage RSS feeds and active queues")
+app.add_typer(rss_app, name="rss")
+
+@rss_app.command("refresh")
+def rss_refresh(
+    output_dir: Optional[str] = typer.Option(
+        None,
+        "--output-dir",
+        "-o",
+        help="Custom output directory for active articles CSV",
+    )
+):
+    """Fetch the latest RSS feed articles and refresh the active article queue CSV."""
+    from services.content.rss_service import refresh_active_article_queue
+    rprint("[bold cyan]Refreshing active RSS article queue...[/bold cyan]")
+    try:
+        fresh_df, topic_history_df = refresh_active_article_queue(output_dir)
+        rprint(f"[bold green]✔ RSS refresh complete![/bold green]")
+        rprint(f"Fetched [green]{len(fresh_df)}[/green] new/active articles.")
+        rprint(f"Processed topics in history: [magenta]{len(topic_history_df)}[/magenta]")
+    except Exception as e:
+        rprint(f"[bold red]❌ Failed to refresh RSS queue:[/bold red] {e}")
+        raise typer.Exit(code=1)
+
 if __name__ == "__main__":
     app()
+
 

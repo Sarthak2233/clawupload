@@ -19,15 +19,16 @@ long_idea:
   source: idea
   video_model: x-ai/grok-imagine-video
   video_resolution: 720p
-  video_aspect_ratio: "9:16"
+  video_aspect_ratio: "16:9"
   video_clip_duration: 6
   poll_interval_seconds: 10
   poll_timeout_seconds: 600
   default_style: documentary
-  resolution: [1080, 1920]
+  resolution: [1920, 1080]
   fps: 30
   music_volume_db: -8
   include_music: true
+  burn_subtitles: false
   subtitle_style: documentary
   video_codec: libx264
   audio_codec: aac

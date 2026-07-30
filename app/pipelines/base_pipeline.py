@@ -5,6 +5,7 @@ import os
 from core.logger import get_logger
 from services.audio.voice_cache import clear_voice_cache
 from utils.checkpoint import clear_checkpoint
+from utils.run_cleanup import clear_pipeline_temps
 
 logger = get_logger(__name__)
 
@@ -25,9 +26,10 @@ class BasePipeline(ABC):
         self._temp_dirs.append(path)
 
     def finalize_successful_run(self) -> None:
-        """Clear run checkpoint and voice cache after a successful upload."""
+        """Clear checkpoint, voice cache, and temp media after a successful upload."""
         clear_checkpoint()
         clear_voice_cache()
+        clear_pipeline_temps()
 
     def cleanup(self) -> None:
         """Remove all registered temporary directories."""

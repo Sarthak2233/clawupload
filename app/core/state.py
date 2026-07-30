@@ -18,6 +18,7 @@ DEFAULT_STATE = {
         "long": {
             "default_niche": "philosophy",
             "num_scenes": 22,
+            "num_images": 15,
             "video_clip_ratio": 0.3,
         }
     },

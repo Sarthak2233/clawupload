@@ -25,7 +25,7 @@ def submit_video_job(
     *,
     model: str | None = None,
     duration: int | None = None,
-    resolution: str = "720p",
+    resolution: str = "480p",
     aspect_ratio: str = "9:16",
     generate_audio: bool = False,
 ) -> dict[str, Any]:
