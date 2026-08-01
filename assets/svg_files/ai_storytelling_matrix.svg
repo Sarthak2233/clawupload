@@ -55,7 +55,7 @@
       <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">2. Directed Prompt Overrides (--prompt-override)</text>
       <text x="15" y="42" fill="#94a3b8" font-size="11">• Human-in-the-loop steering injection</text>
       <text x="15" y="58" fill="#94a3b8" font-size="11">• Specific hooks, dark/moody tone, custom story arc</text>
-      <text x="15" y="74" fill="#94a3b8" font-size="11">• Overrides default automated RSS / topic generator</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Overrides default topic file / topic generator</text>
 
       <!-- Box 3 -->
       <rect x="0" y="190" width="410" height="95" fill="#0f172a" stroke="#334155" rx="6"/>

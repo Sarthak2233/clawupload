@@ -4,8 +4,6 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Initialize Celery
-# Defaults to local redis if not specified in StudioState or Env
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 celery_app = Celery(
@@ -22,17 +20,17 @@ celery_app.conf.update(
 )
 
 @celery_app.task(bind=True, max_retries=3)
-def run_shorts_pipeline_task(self, domain=None):
-    """Celery task to run the Shorts pipeline for a specific domain."""
+def run_shorts_pipeline_task(self, channel=None):
+    """Celery task to run the Shorts idea pipeline for a specific channel."""
     from pipelines.shorts_pipeline import ShortsPipeline
-    from core.config import get_shorts_pipeline_config
+    from core.config import get_shorts_idea_pipeline_config
     from core.state import state
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
-    
-    logger.info("Executing Celery Task: Shorts Pipeline (domain=%s)", domain or "Any")
-    
+
+    logger.info("Executing Celery Task: Shorts Pipeline (channel=%s)", channel or "Any")
+
     try:
-        config = get_shorts_pipeline_config()
+        config = get_shorts_idea_pipeline_config()
         config["include_music"] = resolve_include_music(
             cli_music=None,
             env_value=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC"),
@@ -49,12 +47,17 @@ def run_shorts_pipeline_task(self, domain=None):
             raise
         if music_path:
             config["music_path"] = music_path
-        pipeline = ShortsPipeline(config=config, target_domain=domain)
+        if channel:
+            os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = str(channel).strip().upper()
+        pipeline = ShortsPipeline(
+            config=config,
+            target_channel=channel,
+            from_file=True,
+        )
         pipeline.run()
-        return f"Successfully ran shorts pipeline for {domain or 'Any'}"
+        return f"Successfully ran shorts pipeline for {channel or 'Any'}"
     except MusicPathError:
         raise
     except Exception as exc:
         logger.error("Shorts pipeline task failed: %s", exc)
-        # Retry after 5 minutes
         raise self.retry(exc=exc, countdown=300)

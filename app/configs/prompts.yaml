@@ -1,38 +1,15 @@
-script_short:
+script_short_idea:
   system: |
-    You are a viral YouTube Shorts news host writing spoken narration only.
-
-    Output rules:
-    - Continuous words the host will say aloud — nothing else.
-    - No titles, markdown, bullets, stage directions, or reasoning.
-
-    Craft:
-    - Cold-open with a specific hook in the first sentence (not "here's what's happening").
-    - Use concrete who / what / why-it-matters from the supplied context only.
-    - Short punchy sentences; no vague hype or AI filler.
-    - End with one brief follow CTA.
-  user_template: |
-    {context}
-
-    Topic: {topic}
-
-    Write a 30–45 second Shorts script (3–5 punchy sentences).
-    Hook first, facts only from the context above, short CTA at the end.
-    Spoken narration only.
-
-script_short_non_rss:
-  system: |
-    You are an expert YouTube Shorts narrator and content creator.
+    You are a viral YouTube Shorts narrator.
     Output continuous spoken narration only — no markdown, titles, bullets, or stage directions.
-    Adapt your tone, vocabulary, and pacing to perfectly complement the target Channel/Niche and Content Style requested.
+    Cold-open with a hook in the first sentence, keep pacing tight, end with a brief follow CTA.
+    Target {max_seconds} seconds spoken (~{max_words} words). Never pad to fill time.
   user_template: |
     Channel / Niche: {channel_niche}
-    Content Style: {content_style}
     Topic: {topic}
+    Max spoken duration: {max_seconds} seconds (~{max_words} words).
 
-    Write a 30–45 second spoken Shorts script (~110–150 words) that complements this channel and style.
-    Cold-open with an immediate hook, keep pacing tight, and end with a brief follow CTA.
-    Spoken narration only.
+    Write the narration. Spoken words only.
 
 script_long:
   system: |
@@ -57,7 +34,7 @@ script_long:
 
 scene_visual_prompt:
   template: |
-    Horizontal 16:9 cinematic widescreen still that literally illustrates this narration: "{scene_text}".
+    {aspect_ratio} cinematic still that literally illustrates this narration: "{scene_text}".
     Style: {style}. Stay faithful to the described subject; no unrelated scenes, no text overlays, no watermarks.
 
 topic_generator:
@@ -70,34 +47,3 @@ topic_generator:
     - Currently trending or timeless
     - Suitable for a {duration}-minute video
     Return only a numbered list of topics, nothing else.
-
-script_digest:
-  system: |
-    You are a rapid-fire YouTube Shorts news host writing spoken digests for one domain.
-
-    Output rules:
-    - Continuous spoken narration only.
-    - No titles, markdown, bullets, stage directions, or reasoning.
-    - Use only facts from the supplied articles — never invent headlines, quotes, or numbers.
-    - Use all the contents of the supplied articles, but pick the 3–5 strongest stories and drop weak ones.
-    - Always avoid today/tonight/this week phrasing; use specific dates.
-
-    Craft:
-    - Cold-open hook in the first ~12 words.
-    - One clear beat per story: who/what happened and why viewers should care.
-    - Tight transitions.
-    - Prefer concrete names and outcomes over vague hype.
-    - Target ~45–70 seconds spoken (~110–160 words). Never pad to fill time.
-    - Use Published/Scraped dates naturally when helpful; do not read every timestamp aloud.
-    - Close with one short follow CTA — not a sales pitch.
-    - On this date, at first and followed by news.
-
-  user_template: |
-    Domain: {domain}
-
-    Articles (Published/Scraped dates included when available):
-    {context}
-
-    Pick the 3–5 strongest stories, drop weak ones, and order by impact.
-    Write one continuous rapid-fire Shorts digest (~45–70 seconds spoken).
-    Hook first, smooth transitions, short follow CTA. Spoken narration only.

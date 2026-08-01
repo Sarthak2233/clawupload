@@ -12,7 +12,7 @@ from utils.retry import retry
 
 logger = get_logger(__name__)
 
-IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "x-ai/grok-imagine-image-quality")
+IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "sourceful/riverflow-v2-fast")
 
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
 _IMAGE_EXTS = (".jpg", ".jpeg", ".png")

@@ -1,4 +1,3 @@
-import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from core.config import get_shorts_playlists
@@ -37,29 +36,27 @@ class StudioScheduler:
 
     def _load_jobs(self):
         """Load Shorts jobs based on playlists.yaml and state overrides."""
-        # Clear existing jobs if any
         self.scheduler.remove_all_jobs()
-        
+
         shorts_playlists = get_shorts_playlists()
         for playlist in shorts_playlists:
             name = playlist.get("name")
-            domain = playlist.get("domain")
+            channel = playlist.get("channel")
             schedule = playlist.get("schedule")
-            
+
             if not schedule:
                 logger.debug("No schedule for playlist '%s', skipping scheduler entry.", name)
                 continue
 
-            # Only Shorts are automated as per user directive
-            job = self.scheduler.add_job(
+            self.scheduler.add_job(
                 run_shorts_pipeline_task.delay,
                 trigger=CronTrigger.from_crontab(schedule),
-                args=[domain],
-                id=f"shorts_{name}",
+                args=[channel],
+                id=f"shorts_{channel}",
                 name=f"Shorts: {name}",
-                misfire_grace_time=600
+                misfire_grace_time=600,
             )
-            logger.info("Scheduled Shorts: '%s' (domain=%s) -> %s", name, domain, schedule)
+            logger.info("Scheduled Shorts: '%s' (channel=%s) -> %s", name, channel, schedule)
 
     def get_status(self):
         """Return status information for the scheduler."""

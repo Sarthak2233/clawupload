@@ -34,23 +34,23 @@
 
   <!-- Title -->
   <g transform="translate(40, 50)">
-    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Shorts RSS Pipeline &amp; Autonomous Scheduler Flow</text>
-    <text x="0" y="22" fill="#94a3b8" font-size="13">High-velocity RSS feed ingestion, prompt structuring, 9:16 portrait compositing &amp; playlist routing</text>
+    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Shorts Idea Pipeline &amp; Autonomous Scheduler Flow</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="13">Topic-file driven ideas, hybrid 9:16 compositing, channel routing &amp; playlist organization</text>
   </g>
 
   <!-- PIPELINE STEPS FLOW (Horizontal Pipeline) -->
 
-  <!-- STEP 1: RSS TRIGGER / SCHEDULER -->
+  <!-- STEP 1: TOPIC TRIGGER / SCHEDULER -->
   <g transform="translate(40, 110)">
     <rect x="0" y="0" width="165" height="150" fill="url(#cardGrad)" stroke="#f43f5e" stroke-width="1.5" rx="8" filter="url(#glow)"/>
     <rect x="0" y="0" width="165" height="28" fill="url(#shortsHeader)" rx="8"/>
     <rect x="0" y="18" width="165" height="10" fill="url(#shortsHeader)"/>
-    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">1. Trigger, Channel &amp; Mode</text>
+    <text x="12" y="19" fill="#ffffff" font-size="12" font-weight="700">1. Trigger, Channel &amp; Topic</text>
 
     <text x="12" y="48" fill="#e2e8f0" font-size="11" font-weight="600">Inputs:</text>
     <text x="12" y="66" fill="#cbd5e1" font-size="11">• Channel: TECH, KIDS, etc.</text>
-    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Mode: rss | non_rss</text>
-    <text x="12" y="98" fill="#cbd5e1" font-size="11">• Prompt or RSS Feed</text>
+    <text x="12" y="82" fill="#cbd5e1" font-size="11">• Mode: --from-file | --topic</text>
+    <text x="12" y="98" fill="#cbd5e1" font-size="11">• topics/shorts_CHANNEL.txt</text>
     
     <rect x="10" y="115" width="145" height="24" fill="#881337" rx="4"/>
     <text x="82" y="131" fill="#fecdd3" font-size="10" font-weight="600" text-anchor="middle">Story or Custom Topic</text>
@@ -173,7 +173,7 @@
       <text x="15" y="70" fill="#94a3b8" font-size="11">1. Strict _&lt;CHANNEL&gt; or BYOK auth</text>
       <text x="15" y="88" fill="#94a3b8" font-size="11">2. Reads playlists.yaml rules</text>
       <text x="15" y="106" fill="#94a3b8" font-size="11">3. Creates playlist if non-existent</text>
-      <text x="15" y="124" fill="#94a3b8" font-size="11">4. Inserts video into targeted domain list</text>
+      <text x="15" y="124" fill="#94a3b8" font-size="11">4. Inserts video into targeted channel list</text>
 
       <rect x="15" y="145" width="250" height="26" fill="#047857" rx="4"/>
       <text x="140" y="162" fill="#d1fae5" font-size="10" font-weight="600" text-anchor="middle">Dynamic Channel Organization</text>

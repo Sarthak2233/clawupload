@@ -7,10 +7,10 @@ matplotlib.use('Agg')
 
 from core.config import (
     get_all_long_niches,
-    get_all_shorts_domains,
+    get_all_shorts_channels,
     get_long_pipeline_config,
     get_playlists_config,
-    get_shorts_pipeline_config,
+    get_shorts_idea_pipeline_config,
     validate_env,
 )
 from core.logger import get_logger
@@ -22,14 +22,12 @@ logger = get_logger(__name__)
 
 
 def _resolve_pipeline_name() -> str:
-    # Check Env first, then State
     name = os.getenv("CLAWUPLOAD_PIPELINE")
     if not name:
-        # Default to shorts if nothing specified
         name = "shorts"
-    
+
     name = name.strip().lower()
-    if name in ("shorts", "short", "shorts_rss"):
+    if name in ("shorts", "short", "shorts_idea", "shorts_rss"):
         return "shorts"
     if name in ("long", "long_idea", "longform", "long-form"):
         return "long"
@@ -41,41 +39,44 @@ def _resolve_pipeline_name() -> str:
 def main() -> None:
     validate_env()
 
-    # Check for global pause in state
     if state.get("runtime_overrides.pause_all_uploads"):
         logger.warning("All uploads are paused via StudioState. Exiting.")
         return
 
     pipeline_name = _resolve_pipeline_name()
-    playlists_cfg = get_playlists_config()
-    
+    get_playlists_config()
+
     if pipeline_name == "long":
         pipeline_cfg = get_long_pipeline_config()
-        # Resolve niche: Env > State
         target_niche = os.getenv("CLAWUPLOAD_NICHE") or state.get("active_configurations.long.default_niche")
         available_niches = get_all_long_niches()
-        
+
         logger.info("Starting long-form hybrid pipeline …")
         logger.info("Available niches: %s", available_niches)
         logger.info("Target niche: %s", target_niche)
-        
+
         pipeline = LongVideoPipeline(
             config=pipeline_cfg,
             target_niche=target_niche,
         )
     else:
-        pipeline_cfg = get_shorts_pipeline_config()
-        # Resolve domain: Env > State
-        target_domain = os.getenv("CLAWUPLOAD_DOMAIN") or state.get("active_configurations.shorts.default_domain")
-        available_domains = get_all_shorts_domains()
-        
-        logger.info("Starting Shorts pipeline (XTTS/gTTS + music) …")
-        logger.info("Available domains: %s", available_domains)
-        logger.info("Target domain: %s", target_domain or "Any")
-        
+        pipeline_cfg = get_shorts_idea_pipeline_config()
+        target_channel = (
+            os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+            or state.get("active_configurations.shorts.default_channel")
+        )
+        available_channels = get_all_shorts_channels()
+
+        logger.info("Starting Shorts idea pipeline (hybrid 9:16) …")
+        logger.info("Available channels: %s", available_channels)
+        logger.info("Target channel: %s", target_channel or "Any")
+
+        from_file = bool(os.getenv("CLAWUPLOAD_FROM_FILE", "1"))
         pipeline = ShortsPipeline(
             config=pipeline_cfg,
-            target_domain=target_domain,
+            target_channel=target_channel,
+            topic_override=os.getenv("CLAWUPLOAD_TOPIC"),
+            from_file=from_file and not os.getenv("CLAWUPLOAD_TOPIC"),
         )
 
     pipeline.run()

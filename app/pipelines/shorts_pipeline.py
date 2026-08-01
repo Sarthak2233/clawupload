@@ -1,34 +1,24 @@
-import datetime
 import os
-import random
 
 from core.config import (
     get_styles_config,
-    get_playlist_for_domain,
+    get_playlist_for_channel,
     get_default_shorts_profile,
-    get_all_shorts_domains,
 )
+from core.constants import OUTPUT_SHORTS_DIR
 from core.logger import get_logger
 from pipelines.base_pipeline import BasePipeline
-from services.content.rss_service import refresh_active_article_queue
-from services.content.script_writer import generate_digest_script, generate_non_rss_script
-from services.media.image_generator import generate_images, images_ready
-from services.storage.metadata_store import (
-    all_uploaded,
-    append_multiple_processed_topics,
-    ensure_storage_paths,
-    get_unuploaded_domains,
-    has_unuploaded,
-    load_articles_df,
-    load_topic_history_df,
-    mark_multiple_uploaded,
-    save_articles_df,
-    save_topic_history_df,
-    select_all_unuploaded_by_domain,
+from services.content.script_writer import write_short_script
+from services.content.scene_builder import build_scenes
+from services.content.topic_store import (
+    canonicalize_channel,
+    mark_topic_processed,
+    next_unprocessed_topic,
+    topic_hash,
 )
 from services.audio.voice_generator import get_voice_config_from_pipeline
 from services.content.script_store import save_script_to_temp
-from services.video.assembler import create_video
+from services.video.composer import create_video
 from services.youtube.playlist_manager import organize_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
 
@@ -43,158 +33,127 @@ logger = get_logger(__name__)
 
 class ShortsPipeline(BasePipeline):
     """
-    RSS → Script → Images → Audio → Video → YouTube upload.
-    
-    Now with domain-based playlist routing:
-    - Articles are filtered/selected by domain
-    - Upload metadata (title, description, tags, category) comes from playlist profile
-    - Each domain maps to its configured YouTube playlist
+    Topic-file / prompt → Script → Scenes (hybrid image+video) → Compose 9:16 → Upload.
+
+    Channel-keyed topics come from topics/shorts_<CHANNEL>.txt when from_file=True,
+    or from an explicit topic_override / CLAWUPLOAD_TOPIC for single-video runs.
     """
 
     def __init__(
         self,
         config: dict,
         output_dir: str | None = None,
-        target_domain: str | None = None,
+        target_channel: str | None = None,
         prompt_override: str | None = None,
+        topic_override: str | None = None,
+        from_file: bool = False,
     ):
         super().__init__(config)
         self.output_dir = output_dir
-        self.target_domain = target_domain or os.getenv("CLAWUPLOAD_DOMAIN")
+        self.target_channel = canonicalize_channel(
+            target_channel
+            or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+            or "GENERAL"
+        )
         self.prompt_override = prompt_override
-        self.content_type = os.getenv("CLAWUPLOAD_SHORTS_CONTENT_TYPE", "rss_digest")
-        self.content_style = os.getenv("CLAWUPLOAD_SHORTS_CONTENT_STYLE", "general")
+        self.topic_override = topic_override or os.getenv("CLAWUPLOAD_TOPIC")
+        self.from_file = from_file or bool(os.getenv("CLAWUPLOAD_FROM_FILE", ""))
 
-    def _select_domain_digest_articles(self, articles_df, topic_history_df):
-        """
-        Select all unuploaded articles for a specific domain.
-        If no target domain is provided, picks a random unuploaded domain.
-        """
-        if articles_df.empty or all_uploaded(articles_df) or not has_unuploaded(articles_df):
-            logger.info("Active queue exhausted — fetching fresh trending articles.")
-            articles_df, topic_history_df = refresh_active_article_queue(self.output_dir)
-
-        domains = get_unuploaded_domains(articles_df)
-        if not domains:
-            return [], "", articles_df, topic_history_df
-
-        target = self.target_domain
-        if not target or target not in domains:
-            target = random.choice(domains)
-            logger.info("Selected domain for digest: %s", target)
-
-        selected_articles = select_all_unuploaded_by_domain(articles_df, target)
-        return selected_articles, target, articles_df, topic_history_df
-
-    def _resolve_playlist_profile(self, domain: str) -> dict:
-        """Resolve playlist profile for the article's domain."""
-        profile = get_playlist_for_domain(domain)
+    def _resolve_playlist_profile(self, channel: str) -> dict:
+        profile = get_playlist_for_channel(channel)
         if profile:
             logger.info(
-                "Using playlist profile: %s (domain=%s)",
+                "Using playlist profile: %s (channel=%s)",
                 profile.get("name", "unknown"),
-                domain,
+                channel,
             )
             return profile
-        
-        logger.info("No playlist profile for domain '%s', using defaults.", domain)
+        logger.info("No playlist profile for channel '%s', using defaults.", channel)
         return get_default_shorts_profile()
+
+    def _determine_topic(self) -> str | None:
+        if self.topic_override and str(self.topic_override).strip():
+            logger.info("Using explicit topic override: %s", self.topic_override)
+            return str(self.topic_override).strip()
+        if self.from_file or not self.topic_override:
+            topic = next_unprocessed_topic(self.target_channel, self.output_dir)
+            if topic:
+                logger.info("Next unprocessed topic for %s: %s", self.target_channel, topic)
+                return topic
+            logger.error(
+                "No unprocessed topics for channel %s. Add lines to topics/shorts_%s.txt",
+                self.target_channel,
+                self.target_channel,
+            )
+            return None
+        return None
 
     def run(self) -> None:
         logger.info("=" * 50)
-        logger.info("ClawUpload — Auto YouTube Shorts Pipeline")
+        logger.info("ClawUpload — Shorts Idea Pipeline (9:16 hybrid)")
         logger.info("=" * 50)
 
-        articles_path, topics_path = ensure_storage_paths(self.output_dir)
-        logger.info("Storage: articles=%s  topics=%s", articles_path, topics_path)
-
-        articles_df = load_articles_df(self.output_dir)
-        topic_history_df = load_topic_history_df(self.output_dir)
-
-        # Check if an existing run checkpoint can be resumed
         cp = load_checkpoint("shorts") or PipelineCheckpoint(pipeline_type="shorts")
+        channel = self.target_channel
+        logger.info("Target channel: %s", channel)
 
-        available_domains = get_unuploaded_domains(articles_df)
-        logger.info("Available domains with unuploaded articles: %s", available_domains)
+        playlist_profile = self._resolve_playlist_profile(channel)
+        style_name = playlist_profile.get(
+            "style", self.config.get("default_style", "viral_fast")
+        )
+        max_duration = float(
+            self.config.get("max_duration_seconds", 60)
+        )
+        cp.max_duration_seconds = max_duration
 
-        if self.target_domain:
-            logger.info("Target domain filter: %s", self.target_domain)
-
-        # 1. Select articles or topic based on content_type
-        if self.content_type == "non_rss":
-            domain = self.target_domain or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL") or "general"
-            topic = self.config.get("topic") or os.getenv("CLAWUPLOAD_TOPIC") or f"Trending {domain.capitalize()} {self.content_style.capitalize()}"
-            selected_articles = []
-            logger.info("Running Non-RSS Prompt mode: domain='%s' style='%s'", domain, self.content_style)
-        elif cp.has_stage("articles_selected") and cp.domain and cp.article_ids:
-            logger.info("RESUMING: Using %d checkpointed articles for domain '%s'", len(cp.article_ids), cp.domain)
-            domain = cp.domain
+        if cp.has_stage("topic_selected") and cp.topic:
+            logger.info("RESUMING: Using checkpointed topic '%s'", cp.topic)
             topic = cp.topic
-            id_set = set(cp.article_ids)
-            if not articles_df.empty and "article_id" in articles_df.columns:
-                matched = articles_df[articles_df["article_id"].isin(id_set)]
-                selected_articles = matched.to_dict(orient="records")
-            else:
-                selected_articles = []
-            if not selected_articles:
-                selected_articles = [
-                    {"article_id": aid, "topic_key": "", "title": "", "summary": ""}
-                    for aid in cp.article_ids
-                ]
+            channel = cp.channel or channel
         else:
-            logger.info("Selecting domain digest articles from queue …")
-            selected_articles, domain, articles_df, topic_history_df = self._select_domain_digest_articles(
-                articles_df, topic_history_df
-            )
-            if not selected_articles:
-                logger.error("No eligible articles available after refresh. Aborting.")
+            topic = self._determine_topic()
+            if not topic:
                 return
-
-            topic = f"{domain.capitalize()} Rapid-Fire News Digest — {datetime.date.today().isoformat()}"
-            
             cp.topic = topic
-            cp.domain = domain
-            cp.article_ids = [a.get("article_id") for a in selected_articles if a.get("article_id")]
-            cp.mark_stage("articles_selected")
+            cp.channel = channel
+            cp.topic_hash = topic_hash(topic)
+            cp.mark_stage("topic_selected")
             save_checkpoint(cp)
 
-            logger.info(
-                "Selected %d articles for rapid-fire digest domain='%s'",
-                len(selected_articles),
-                domain,
-            )
+        num_scenes = int(
+            self.config.get("num_scenes")
+            or self.config.get("default_num_scenes", 6)
+        )
+        num_images = self.config.get("num_images")
+        if num_images is None:
+            num_images = self.config.get("default_num_images", 4)
+        num_images = int(num_images)
+        video_clip_ratio = float(self.config.get("video_clip_ratio", 0.0))
+        if num_scenes > 0 and num_images <= num_scenes:
+            video_clip_ratio = (num_scenes - num_images) / float(num_scenes)
 
-        # 2. Resolve playlist profile for this domain
-        playlist_profile = self._resolve_playlist_profile(domain)
-        style_name = playlist_profile.get("style", self.config.get("default_style", "viral_fast"))
-        
         logger.info(
-            "Routing to playlist: %s | style=%s | category=%s",
-            playlist_profile.get("youtube_playlist", "default"),
-            style_name,
-            playlist_profile.get("category_id", "24"),
+            "Topic: %s | scenes=%d images=%d video_clips=%d max=%ss",
+            topic,
+            num_scenes,
+            num_images,
+            num_scenes - num_images,
+            int(max_duration),
         )
 
-        # 3. Generate script
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
             script = cp.script
-        elif self.content_type == "non_rss":
-            logger.info("Generating non-RSS prompt-driven script …")
-            script = generate_non_rss_script(
-                channel_niche=domain,
-                topic=topic,
-                content_style=self.content_style,
+        else:
+            logger.info("Generating Shorts idea script …")
+            script = write_short_script(
+                topic,
+                channel_niche=channel,
+                max_seconds=int(max_duration),
                 prompt_override=self.prompt_override,
             )
             if not script:
-                logger.error("Non-RSS script generation failed. Aborting.")
-                return
-        else:
-            logger.info("Generating rapid-fire digest script …")
-            script = generate_digest_script(domain, selected_articles, prompt_override=self.prompt_override)
-            if not script:
-                logger.error("Script generation failed. Aborting.")
+                logger.error("Short script generation failed. Aborting.")
                 return
             cp.script = script
             cp.mark_stage("script_generated")
@@ -203,73 +162,81 @@ class ShortsPipeline(BasePipeline):
         save_script_to_temp(script, pipeline="shorts")
         logger.info("Script: %s …", script[:100])
 
-        # 4. Generate images (temp/images are resume assets — do not register for cleanup)
-        num_images = self.config.get("num_images", 4)
-        image_dir = None
-        if cp.has_stage("images_generated"):
-            if images_ready(cp.image_dir, num_images):
-                existing_imgs = [
-                    f
-                    for f in os.listdir(cp.image_dir)
-                    if f.lower().endswith((".jpg", ".jpeg", ".png"))
-                ]
-                logger.info(
-                    "RESUMING: Reusing %d scene images from %s",
-                    len(existing_imgs),
-                    cp.image_dir,
-                )
-                image_dir = cp.image_dir
-            else:
-                logger.warning(
-                    "Checkpoint images missing on disk; regenerating"
-                )
-                if "images_generated" in cp.completed_stages:
-                    cp.completed_stages.remove("images_generated")
+        style_cfg = get_styles_config().get(style_name, {})
+        scenes = build_scenes(
+            script,
+            num_scenes,
+            style=style_name,
+            video_clip_ratio=video_clip_ratio,
+            num_images=num_images,
+            scene_duration_min=float(self.config.get("scene_duration_min", 3)),
+            aspect_ratio="9:16 (vertical)",
+        )
+        logger.info(
+            "Built %d scenes (%d image / %d video)",
+            len(scenes),
+            sum(1 for s in scenes if s.media_type == "image"),
+            sum(1 for s in scenes if s.media_type == "video"),
+        )
 
-        if not image_dir:
-            logger.info("Generating scene images …")
-            image_dir = generate_images(script, topic, num_images=num_images)
-            cp.image_dir = image_dir
-            cp.mark_stage("images_generated")
-            save_checkpoint(cp)
+        music_volume_db = self.config.get("music_volume_db", -10)
+        tts_language = self.config.get("tts_language", "en")
+        voice_config = get_voice_config_from_pipeline(self.config)
+        include_music = bool(self.config.get("include_music", True))
+        music_path = self.config.get("music_path")
 
-        logger.info("Images ready in %s", image_dir)
-
-        # 5. Assemble video
         if cp.has_stage("video_created") and cp.video_path and os.path.exists(cp.video_path):
             logger.info("RESUMING: Using existing assembled video at %s", cp.video_path)
             video_path = cp.video_path
         else:
-            logger.info("Assembling video …")
-            style_cfg = get_styles_config().get(style_name, {})
-            music_volume_db = self.config.get("music_volume_db", -10)
-            tts_language = self.config.get("tts_language", "en")
-            voice_config = get_voice_config_from_pipeline(self.config)
-            include_music = bool(self.config.get("include_music", True))
-            music_path = self.config.get("music_path")
-
+            logger.info("Assembling 9:16 Shorts video …")
             video_path = create_video(
                 script,
-                image_dir,
                 topic,
+                scenes,
                 style_cfg=style_cfg,
                 music_volume_db=music_volume_db,
                 tts_language=tts_language,
                 voice_config=voice_config,
+                video_config=self.config,
                 include_music=include_music,
                 music_path=music_path,
+                output_dir=OUTPUT_SHORTS_DIR,
+                output_filename="short.mp4",
+                image_dir=os.path.join("temp", "images", "shorts"),
             )
+            try:
+                import subprocess
+                probe = subprocess.run(
+                    [
+                        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                        "-of", "default=noprint_wrappers=1:nokey=1", video_path,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                if probe.returncode == 0 and probe.stdout.strip():
+                    audio_duration = float(probe.stdout.strip())
+                    if audio_duration > max_duration:
+                        logger.error(
+                            "Short exceeded %ss cap (%.1fs); aborting upload.",
+                            max_duration,
+                            audio_duration,
+                        )
+                        return
+            except Exception as exc:
+                logger.warning("Could not verify duration for %s: %s", video_path, exc)
+
             cp.video_path = video_path
             cp.mark_stage("video_created")
             save_checkpoint(cp)
 
         logger.info("Video created: %s", video_path)
 
-        # 6. Build upload metadata from playlist profile
         upload_meta = build_upload_metadata(topic, script, playlist_profile)
         logger.info("Uploading to YouTube …")
         logger.info("Title: %s", upload_meta["title"])
-        logger.info("Category: %s | Tags: %s", upload_meta["category_id"], upload_meta["tags"][:5])
 
         video_id = cp.video_id if cp.has_stage("uploaded") else None
         if not video_id:
@@ -288,22 +255,10 @@ class ShortsPipeline(BasePipeline):
             except Exception as exc:
                 logger.error("YouTube upload failed: %s", exc)
 
-        # 7. Record result
         if video_id:
-            article_ids = cp.article_ids or [a.get("article_id") for a in selected_articles if a.get("article_id")]
-            topics_data = [(a.get("topic_key"), a.get("article_id")) for a in selected_articles if a.get("topic_key")]
-            
-            articles_df = mark_multiple_uploaded(articles_df, article_ids, video_id)
-            topic_history_df = append_multiple_processed_topics(
-                topic_history_df, topics_data, video_id
-            )
-            
-            save_articles_df(articles_df, self.output_dir)
-            save_topic_history_df(topic_history_df, self.output_dir)
-
-            remaining = len(articles_df[articles_df["is_uploaded"] == False])
+            mark_topic_processed(channel, topic, video_id=video_id, output_dir=self.output_dir)
             logger.info("SUCCESS! https://youtube.com/shorts/%s", video_id)
-            
+
             target_playlist = playlist_profile.get("youtube_playlist")
             if target_playlist:
                 logger.info("Organizing into playlist: %s", target_playlist)
@@ -311,10 +266,8 @@ class ShortsPipeline(BasePipeline):
                     logger.info("Video added to playlist: %s", target_playlist)
                 else:
                     logger.warning("Failed to add video to playlist: %s", target_playlist)
-            
-            logger.info("Remaining queue items: %d", remaining)
+
             self.finalize_successful_run()
-            # Cleanup only after successful upload so failed runs keep resume assets
             self.cleanup()
         else:
             logger.warning("Upload failed — video saved locally at %s", video_path)
@@ -322,4 +275,3 @@ class ShortsPipeline(BasePipeline):
         logger.info("=" * 50)
         logger.info("Pipeline complete.")
         logger.info("=" * 50)
-

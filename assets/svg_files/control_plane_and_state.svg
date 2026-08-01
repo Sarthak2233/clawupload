@@ -56,8 +56,8 @@
       <text x="15" y="45" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh status</text>
       <text x="15" y="63" fill="#a7f3d0" font-size="10" font-family="monospace">[✓] StudioState: ACTIVE | Farmer: ENABLED</text>
 
-      <text x="15" y="88" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh config set shorts.domain space</text>
-      <text x="15" y="106" fill="#cbd5e1" font-size="10" font-family="monospace">[OK] Updated active domain -> 'space'</text>
+      <text x="15" y="88" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh config set active_configurations.shorts.default_channel TECH</text>
+      <text x="15" y="106" fill="#cbd5e1" font-size="10" font-family="monospace">[OK] Updated active channel -&gt; 'TECH'</text>
 
       <text x="15" y="131" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh run --pipeline long --prompt-override "..."</text>
       <text x="15" y="149" fill="#f472b6" font-size="10" font-family="monospace">[►] Triggered Directed Long-form Pipeline</text>
@@ -81,7 +81,7 @@
       <text x="150" y="125" fill="#cbd5e1" font-size="11">Zero-restart dynamic setting updates</text>
 
       <text x="15" y="150" fill="#38bdf8" font-size="11" font-weight="600">./run.sh list</text>
-      <text x="150" y="150" fill="#cbd5e1" font-size="11">View playlists, niches, domains &amp; history</text>
+      <text x="150" y="150" fill="#cbd5e1" font-size="11">View playlists, niches, channels &amp; history</text>
 
       <text x="15" y="175" fill="#38bdf8" font-size="11" font-weight="600">./run.sh cleanup</text>
       <text x="150" y="175" fill="#cbd5e1" font-size="11">Interactive purging of temp/ directory</text>
@@ -104,7 +104,7 @@
       <text x="15" y="22" fill="#38bdf8" font-size="10" font-family="monospace">{</text>
       <text x="30" y="38" fill="#e2e8f0" font-size="10" font-family="monospace">"global_paused": <tspan fill="#ef4444">false</tspan>,</text>
       <text x="30" y="54" fill="#e2e8f0" font-size="10" font-family="monospace">"active_configurations": {</text>
-      <text x="45" y="70" fill="#e2e8f0" font-size="10" font-family="monospace">"shorts": { "default_domain": <tspan fill="#34d399">"techy"</tspan> },</text>
+      <text x="45" y="70" fill="#e2e8f0" font-size="10" font-family="monospace">"shorts": { "default_channel": <tspan fill="#34d399">"TECH"</tspan> },</text>
       <text x="45" y="86" fill="#e2e8f0" font-size="10" font-family="monospace">"long_form": { "default_niche": <tspan fill="#34d399">"simulation"</tspan> }</text>
       <text x="30" y="102" fill="#e2e8f0" font-size="10" font-family="monospace">},</text>
       <text x="30" y="118" fill="#e2e8f0" font-size="10" font-family="monospace">"stats": { "total_shorts": <tspan fill="#fbbf24">14</tspan>, "total_long": <tspan fill="#fbbf24">3</tspan> }</text>

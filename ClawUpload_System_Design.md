@@ -10,9 +10,9 @@
 ClawUpload is an autonomous content studio designed to generate and manage YouTube channels (Shorts and Long-form). The system is built on a **Research -> Orchestration -> Execution** lifecycle, now enhanced with a **Dynamic Control Plane** for real-time operational control.
 
 ### Core Components
-- **Dynamic Control Plane (CLI):** The central command center (`app/cli`) managing the `StudioState`, target channels, and selective Shorts modes.
-- **Pipeline Engines:** Specialized logic for `Shorts` (supporting both `rss_digest` news summaries and `non_rss` custom prompt tutorials/stories) and `Long-form` (Niche-driven, universally available to all channels).
-- **Service Layer:** Modular services for Content, Media, Video, and YouTube integration (with multi-channel OAuth discovery).
+- **Dynamic Control Plane (CLI):** The central command center (`app/cli`) managing the `StudioState`, target channels, and topic-file / `--topic` Shorts runs.
+- **Pipeline Engines:** Specialized logic for `Shorts` (unified **topic-file idea** pipeline `shorts_idea` via `topics/shorts_<CHANNEL>.txt` or `--topic`) and `Long-form` (niche-driven, universally available to all channels). Both use shared `composer.create_video` with aspect-specific options (Shorts 9:16 + burn_subtitles; Long 16:9 unchanged).
+- **Service Layer:** Modular services for Content (including **topic_store**), Media, Video, and YouTube integration (with multi-channel OAuth discovery).
 - **State & BYOK Secrets:** Persistent JSON-based state (`output/studio_state.json`) and BYOK Omni Settings (`output/operator_secrets.json`) that allow zero-touch VPS deployments without `.env` secrets.
 
 ---
@@ -29,15 +29,15 @@ ClawUpload is an autonomous content studio designed to generate and manage YouTu
                 │
                 ▼
       [ Pipeline Orchestrator ]
-       ├── ShortsPipeline (rss_digest | non_rss)
+       ├── ShortsPipeline (shorts_idea — topic file / --topic)
        └── LongVideoPipeline (niche-driven, any channel)
                 │
                 ├─────────────────────────────────────────┐
                 ▼                                         ▼
       [ Media Generation ]                      [ Video Assembly ]
-       ├── OpenRouter (Script/Images)            ├── FFmpeg / MoviePy
-       ├── XTTS / gTTS (Voice)                   └── Subtitle Engine
-       └── Background Music Mix
+       ├── OpenRouter (Script/Images/Clips)      ├── composer.create_video
+       ├── XTTS / gTTS (Voice)                   │    Shorts: 9:16 + burn_subs
+       └── Background Music Mix                  └──  Long: 16:9, no burn
                 │
                 ▼
       [ YouTube Service (Multi-Channel) ]
@@ -51,11 +51,11 @@ ClawUpload is an autonomous content studio designed to generate and manage YouTu
 
 The system uses a layered configuration approach to ensure both technical stability and operational flexibility.
 
-1. **Technical Defaults (`app/configs/pipelines.yaml`):** Fixed settings like resolution, fps, codecs, and parallel worker counts.
-2. **Playlist Structures (`app/configs/playlists.yaml`):** Define the "channels" and content styles (tags, templates, categories).
-3. **Dynamic State (`StudioState`):** Active settings managed via CLI (default domains, niches, global pauses).
+1. **Technical Defaults (`app/configs/pipelines.yaml`):** Fixed settings like resolution, fps, codecs, and parallel worker counts (`shorts_idea` profile).
+2. **Playlist Structures (`app/configs/playlists.yaml`):** Define Shorts **channels** (`TECH`, `KIDS`, `GENERAL`) with `topics_file` paths, and Long niches (tags, templates, categories).
+3. **Dynamic State (`StudioState`):** Active settings managed via CLI (`active_configurations.shorts.default_channel`, `default_topics_file`, long niches, global pauses).
 4. **BYOK Omni Settings (`output/operator_secrets.json`):** Dynamic app-managed credentials store for multi-channel profiles without needing `.env`.
-5. **Environment (`.env`):** Optional static secrets with strict channel suffixing (`YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>`).
+5. **Environment (`.env`):** Optional static secrets with strict channel suffixing (`YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>`) and `CLAWUPLOAD_ACTIVE_CHANNEL`.
 
 ---
 
@@ -64,16 +64,21 @@ The system uses a layered configuration approach to ensure both technical stabil
 ### Manual Control
 Users can override any setting at runtime using the CLI or select options interactively:
 ```bash
-# Interactive channel and content type menu:
+# Interactive channel + Shorts topic source (file vs single topic):
 studio run --pipeline shorts
 
-# Direct script override for a specific channel and non-RSS tutorial:
-studio run --pipeline shorts --channel TECH --content-type non_rss --topic "Vim Shortcuts"
+# Next topic from topics/shorts_TECH.txt:
+studio run --pipeline shorts --channel TECH --from-file
+
+# One-shot topic override:
+studio run --pipeline shorts --channel TECH --topic "Vim Shortcuts"
 ```
 
 ### Dynamic Adjustment
 Change the behavior of the deployed server without restarts:
-`studio config set active_configurations.shorts.default_domain space`
+```bash
+studio config set active_configurations.shorts.default_channel TECH
+```
 
 ### Maintenance
 - `studio status`: Real-time visibility into generated content and settings.
@@ -107,3 +112,4 @@ ClawUpload is designed for a **Distributed Service Architecture**. This allows f
 - **Introduced** the `StudioState` to replace rigid environment-variable configurations.
 - **Implemented** a Typer-based CLI with Rich formatting for professional orchestration.
 - **Consolidated** documentation and simplified the Docker deployment entry points.
+- **Unified Shorts** on topic-file / `--topic` (`shorts_idea`); removed RSS digest / content-type modes; shared `composer.create_video` across Shorts and Long.

@@ -13,7 +13,9 @@ class PipelineCheckpoint:
     """Stores the execution state of an active or interrupted pipeline run."""
     pipeline_type: str = ""  # "shorts" or "long"
     topic: str = ""
-    domain: str = ""
+    channel: str = ""
+    domain: str = ""  # legacy alias; prefer channel
+    topic_hash: str = ""
     article_id: str = ""
     article_ids: list[str] = field(default_factory=list)
     script: str = ""
@@ -21,6 +23,7 @@ class PipelineCheckpoint:
     video_path: str = ""
     video_id: str = ""
     completed_stages: list[str] = field(default_factory=list)
+    max_duration_seconds: float = 60.0
 
     def mark_stage(self, stage: str):
         if stage not in self.completed_stages:
@@ -48,7 +51,10 @@ def load_checkpoint(pipeline_type: str = "") -> PipelineCheckpoint | None:
     try:
         with open(CHECKPOINT_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-        cp = PipelineCheckpoint(**data)
+        from dataclasses import fields as dc_fields
+        known = {f.name for f in dc_fields(PipelineCheckpoint)}
+        filtered = {k: v for k, v in data.items() if k in known}
+        cp = PipelineCheckpoint(**filtered)
         if pipeline_type and cp.pipeline_type != pipeline_type:
             logger.info("Ignoring checkpoint for different pipeline_type (%s vs %s)", cp.pipeline_type, pipeline_type)
             return None

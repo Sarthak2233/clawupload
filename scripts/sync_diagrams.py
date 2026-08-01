@@ -104,7 +104,7 @@ def generate_ai_storytelling_matrix_svg():
       <text x="15" y="22" fill="#c084fc" font-size="12" font-weight="600">2. Directed Prompt Overrides (--prompt-override)</text>
       <text x="15" y="42" fill="#94a3b8" font-size="11">• Human-in-the-loop steering injection</text>
       <text x="15" y="58" fill="#94a3b8" font-size="11">• Specific hooks, dark/moody tone, custom story arc</text>
-      <text x="15" y="74" fill="#94a3b8" font-size="11">• Overrides default automated RSS / topic generator</text>
+      <text x="15" y="74" fill="#94a3b8" font-size="11">• Overrides default topic file / topic generator</text>
 
       <!-- Box 3 -->
       <rect x="0" y="190" width="410" height="95" fill="#0f172a" stroke="#334155" rx="6"/>
@@ -236,7 +236,7 @@ def generate_pipeline_execution_lifecycle_svg():
     <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: INIT_VALIDATE</text>
     <text x="10" y="45" fill="#cbd5e1" font-size="10">• Read StudioState</text>
     <text x="10" y="60" fill="#cbd5e1" font-size="10">• Check API keys &amp; OAuth</text>
-    <text x="10" y="75" fill="#cbd5e1" font-size="10">• Validate --domain/niche</text>
+    <text x="10" y="75" fill="#cbd5e1" font-size="10">• Validate --channel/niche</text>
     <rect x="8" y="92" width="144" height="20" fill="#047857" rx="4"/>
     <text x="80" y="106" fill="#d1fae5" font-size="9" font-weight="600" text-anchor="middle">Pre-flight Verification</text>
 
@@ -249,7 +249,7 @@ def generate_pipeline_execution_lifecycle_svg():
       <rect x="0" y="0" width="170" height="26" fill="url(#stateHeader)" rx="8"/>
       <rect x="0" y="16" width="170" height="10" fill="url(#stateHeader)"/>
       <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: SCRIPT_GEN</text>
-      <text x="10" y="45" fill="#cbd5e1" font-size="10">• RSS parsing / Topic AI</text>
+      <text x="10" y="45" fill="#cbd5e1" font-size="10">• Topic store / Topic AI</text>
       <text x="10" y="60" fill="#cbd5e1" font-size="10">• Prompt Override check</text>
       <text x="10" y="75" fill="#cbd5e1" font-size="10">• OpenRouter script write</text>
       <rect x="8" y="92" width="154" height="20" fill="#047857" rx="4"/>
@@ -347,7 +347,7 @@ def generate_pipeline_execution_lifecycle_svg():
       <text x="15" y="25" fill="#10b981" font-size="13" font-weight="600">Post-Run Cleanup Engine</text>
       <text x="15" y="48" fill="#cbd5e1" font-size="11">Automated temp storage manager:</text>
       <text x="15" y="70" fill="#94a3b8" font-size="11">• Purges intermediate temp audio clips</text>
-      <text x="15" y="88" fill="#94a3b8" font-size="11">• Cleans downloaded raw RSS images</text>
+      <text x="15" y="88" fill="#94a3b8" font-size="11">• Cleans downloaded scene media temps</text>
       <text x="15" y="106" fill="#94a3b8" font-size="11">• Retains content-hash audio cache</text>
       <text x="15" y="124" fill="#94a3b8" font-size="11">• Managed via CLI: studio cleanup</text>
 
