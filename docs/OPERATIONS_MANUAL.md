@@ -10,11 +10,12 @@ Agent contribution rules live in [`AGENTS.md`](../AGENTS.md) — this manual is 
 
 | You want… | Use this | Exact start |
 |-----------|----------|-------------|
-| One Shorts video now | Directed CLI run | `./run.sh run --pipeline shorts --domain general` |
+| One Shorts video from topics file | Directed CLI run | `./run.sh run --pipeline shorts --channel TECH --from-file` |
+| One Shorts video (steered topic) | Directed CLI run | `./run.sh run --pipeline shorts --channel TECH --topic "Three Vim Shortcuts"` |
 | One long documentary (steered) | Directed CLI run | `./run.sh run --pipeline long --niche philosophy --prompt-override "…"` |
 | Daily Shorts without babysitting | Docker stack + farmer | `docker compose up -d` then `./run.sh scheduler enable` |
 | Check if keys / Redis / XTTS work | Studio status / setup | `./run.sh setup` then `./run.sh status` |
-| Change default domain without rebuild | StudioState | `./run.sh config set active_configurations.shorts.default_domain techy` |
+| Change default channel without rebuild | StudioState | `./run.sh config set active_configurations.shorts.default_channel TECH` |
 | Force a music bed | CLI or `.env` | `--music-file techy/track.mp3` or `CLAWUPLOAD_INCLUDE_MUSIC_PATH=…` |
 | Resume after upload failed | Checkpoint (automatic) | Re-run same `./run.sh run …` |
 | Full redo (new script/video) | Clear checkpoint | Delete `temp/run_state.json` (and usually `temp/images`, `output/shorts/short.mp4`) |
@@ -47,7 +48,7 @@ Operator
 | 3 | Compose stack | [`docker-compose.yml`](../docker-compose.yml) | Long-lived Redis / Celery worker / scheduler / optional XTTS |
 | 4 | StudioState | `output/studio_state.json` | Runtime knobs without rebuilding images |
 | 5 | Environment | `.env` (from [`.env.example`](../.env.example)) | API keys, OAuth JSON, music path, Redis/XTTS URLs |
-| 6 | YAML configs | `app/configs/*.yaml` | Domains, niches, playlists, prompts, pipeline defaults |
+| 6 | YAML configs | `app/configs/*.yaml` | Channels, niches, playlists, prompts, pipeline defaults |
 | 7 | Checkpoint | `temp/run_state.json` + `temp/images` + `output/shorts` | Resume mid-pipeline after failures |
 | 8 | Harness | [`harness/verify.sh`](../harness/verify.sh) | Verify layering/tests before shipping code |
 
@@ -61,7 +62,7 @@ Supporting scripts (not daily control planes):
 
 ### Control-plane roadmap (phone remote)
 
-Phased plan for the Tailscale + VPS private phone control plane lives in [`harness/state/phases.json`](../harness/state/phases.json) (v1.3.0): RSS audit, Control API, app microcontrollers, remote laptop XTTS with gTTS fallback, full safe StudioState micro-config (including long `num_scenes` / `num_images`), BYOK append-only Omni secrets profiles, plus shipped long 16:9 / no burned subs / auto title notes. Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
+Phased plan for the Tailscale + VPS private phone control plane lives in [`harness/state/phases.json`](../harness/state/phases.json) (v1.4.0): **Topic Audit + CRUD** (CLI then Control API), Control API skeleton, remote laptop XTTS with gTTS fallback, StudioState micro-config, BYOK Omni secrets, and phone MVP. Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
 
 ---
 
@@ -80,8 +81,14 @@ Phased plan for the Tailscale + VPS private phone control plane lives in [`harne
 cp .env.example .env
 # Edit .env — set at least:
 #   OPENROUTER_API_KEY=...
-#   YOUTUBE_ACCESS_TOKEN_JSON=...   (after OAuth below)
+#   YOUTUBE_ACCESS_TOKEN_JSON=...               (default channel)
+#   YOUTUBE_ACCESS_TOKEN_JSON_TECH=...          (multi-channel: TECH channel)
 ```
+
+**Zero-Touch BYOK Security (Deploying without `.env` secrets):**  
+You can deploy ClawUpload on a fresh VPS with an empty `.env` file. By opening your Phone Control Plane / Omni Settings UI, you can add credentials dynamically; ClawUpload stores them in `output/operator_secrets.json` (gitignored) and merges them with `.env` at runtime.
+
+For complete multi-channel OAuth and topic-file Shorts setup, see [`docs/multi_channel_operations_guide.md`](multi_channel_operations_guide.md).
 
 Quote any value with spaces or parentheses (bash `source .env` and Compose both care):
 
@@ -109,6 +116,7 @@ CLAWUPLOAD_INCLUDE_MUSIC_PATH="/app/assets/music/philosophy/Whispers of echo (on
 | Mood music beds | `assets/music/<mood>/*.mp3` | `/app/assets/music/<mood>/` |
 | Explicit music path | Must be under `assets/music/` | Must be under `/app/assets/music/` |
 | Voice clone sample | `voices/` or `app/voices/` (see mount) | `/app/voices/my_voice.wav` (mp3 auto-converted) |
+| Shorts topic queues | `topics/shorts_<CHANNEL>.txt` | `/app/topics/shorts_<CHANNEL>.txt` |
 
 Compose mounts `./voices` → `/app/voices:ro` and `./assets/music` → `/app/assets/music`.
 
@@ -131,7 +139,9 @@ Compose mounts `./voices` → `/app/voices:ro` and `./assets/music` → `/app/as
 ./run.sh                          # prints usage
 ./run.sh status                   # → studio status
 ./run.sh bash                     # interactive shell in container
-./run.sh --with-tts run --pipeline shorts --domain space   # start XTTS profile for this run
+./run.sh --with-tts run --pipeline shorts --channel TECH --from-file
+./run.sh run --pipeline shorts    # interactive TTY: channel + topic source (file vs --topic)
+./run.sh run --pipeline shorts --channel TECH --topic "Three Vim Shortcuts"
 ```
 
 Flags:
@@ -160,35 +170,42 @@ All examples assume repo root. Inside the container the binary is `studio`.
 
 ```bash
 ./run.sh list playlists    # Shorts + Long playlist routing table
-./run.sh list domains      # Shorts domains from playlists.yaml
-./run.sh list niches       # Long niches from playlists.yaml
+./run.sh list channels      # Shorts channels from playlists.yaml (TECH, KIDS, GENERAL)
+./run.sh list domains       # Alias of list channels (legacy name)
+./run.sh list niches        # Long niches from playlists.yaml
 ```
 
 ### 4.3 Run (directed production)
 
 ```bash
-./run.sh run --pipeline shorts [--domain NAME] [--prompt-override "..."] \
-  [--music | --no-music] [--music-file REL_OR_ABS]
+./run.sh run --pipeline shorts [--channel NAME] [--from-file | --topic "..."] \
+  [--num-scenes N] [--num-images N] [--num-videos N] \
+  [--prompt-override "..."] [--music | --no-music] [--music-file REL_OR_ABS]
 
 ./run.sh run --pipeline long [--niche NAME] [--topic "..."] [--prompt-override "..."] \
+  [--num-scenes N] [--num-images N] [--num-videos N] \
   [--music | --no-music] [--music-file REL_OR_ABS]
 ```
 
 | Flag | Which pipeline | What |
 |------|----------------|------|
 | `--pipeline shorts\|long` | both | Required mode selector (default `shorts`) |
-| `--domain` | shorts | e.g. `techy`, `space`, `health`, `finance`, `general` |
+| `--channel` | shorts (upload) | e.g. `TECH`, `KIDS`, `GENERAL` — also binds OAuth `_<CHANNEL>` |
+| `--from-file` | shorts | Next unprocessed line from `topics/shorts_<CHANNEL>.txt` via topic_store |
+| `--topic` | both | Override topic string (Shorts: single idea; Long: also sets `CLAWUPLOAD_TOPIC`) |
 | `--niche` | long | e.g. `philosophy`, `simulation`, `science_mysteries`, `ancient_wisdom` |
-| `--topic` | long | Override topic string (also sets `CLAWUPLOAD_TOPIC`) |
+| `--num-scenes` / `--num-images` / `--num-videos` | both | Hybrid scene counts (images + silent clips) |
 | `--prompt-override` | both | Extra instructions for the script writer |
 | `--music` / `--no-music` | both | Force background music on/off |
 | `--music-file` | both | Explicit bed; must exist under `assets/music` (see §6) |
 
-Domain / niche resolution order for runs:
+Channel / niche resolution order for runs:
 
-1. CLI `--domain` / `--niche`
-2. Env `CLAWUPLOAD_DOMAIN` / `CLAWUPLOAD_NICHE`
-3. StudioState `active_configurations.shorts.default_domain` / `…long.default_niche`
+1. CLI `--channel` / `--niche`
+2. Env `CLAWUPLOAD_ACTIVE_CHANNEL` / `CLAWUPLOAD_NICHE`
+3. StudioState `active_configurations.shorts.default_channel` / `…long.default_niche`
+
+Shorts topic source: `--topic` wins as a one-shot override; otherwise `--from-file` (or interactive default) pulls the next line from the channel topics file / `default_topics_file`.
 
 ### 4.4 Config (StudioState)
 
@@ -196,7 +213,7 @@ Domain / niche resolution order for runs:
 ./run.sh config get
 ./run.sh config get scheduler.enabled
 ./run.sh config set scheduler.enabled false
-./run.sh config set active_configurations.shorts.default_domain techy
+./run.sh config set active_configurations.shorts.default_channel TECH
 ./run.sh config set voice.provider xtts
 ./run.sh config set voice.xtts_service_url http://xtts-service:8020
 ./run.sh config set audio.include_music true
@@ -209,7 +226,8 @@ Useful keys (dot notation):
 | Key | Meaning |
 |-----|---------|
 | `scheduler.enabled` | Farmer may enqueue jobs when true |
-| `active_configurations.shorts.default_domain` | Default Shorts domain |
+| `active_configurations.shorts.default_channel` | Default Shorts channel (`TECH` / `KIDS` / `GENERAL`) |
+| `active_configurations.shorts.default_topics_file` | Optional override path for topics file |
 | `active_configurations.long.default_niche` | Default long niche |
 | `active_configurations.long.num_scenes` | Long total scenes (min **8**, default 22) |
 | `active_configurations.long.num_images` | Long image scenes (min **4**, ≤ scenes; rest = video clips) |
@@ -231,7 +249,7 @@ Useful keys (dot notation):
 ./run.sh worker               # foreground Celery worker (usually use Compose instead)
 ```
 
-Farmer is **Shorts only**. Long-form stays directed.
+Farmer is **Shorts only**. Jobs are keyed by **channel** (`shorts_TECH`, etc.) from `playlists.yaml` schedule entries. Long-form stays directed.
 
 ### 4.6 Diagrams
 
@@ -259,10 +277,10 @@ Interactive viewer: [`docs/architecture_viewer.html`](architecture_viewer.html).
 1. `docker compose up -d` (redis + worker + scheduler)
 2. `./run.sh status` → Redis Online
 3. `./run.sh scheduler enable`
-4. `./run.sh scheduler status` → inspect jobs
-5. Ensure playlist / domain schedules are configured in YAML when you rely on cron-driven jobs; without schedule entries, enable alone may show no jobs
+4. `./run.sh scheduler status` → inspect channel-keyed jobs
+5. Ensure playlist / channel schedules are configured in YAML when you rely on cron-driven jobs; without schedule entries, enable alone may show no jobs
 
-**When not to use farmer:** long documentaries, first-ever smoke test, quota-sensitive days, or when you need `--prompt-override`.
+**When not to use farmer:** long documentaries, first-ever smoke test, quota-sensitive days, or when you need `--prompt-override` / one-shot `--topic`.
 
 ---
 
@@ -291,12 +309,14 @@ Relative paths are joined under the music root, e.g. `--music-file philosophy/Wh
 | Variable | Required | Notes |
 |----------|----------|-------|
 | `OPENROUTER_API_KEY` | yes | Scripts, images, video clips |
-| `YOUTUBE_ACCESS_TOKEN_JSON` | yes for upload | Full OAuth JSON + refresh_token |
+| `YOUTUBE_ACCESS_TOKEN_JSON` | yes for upload | Full OAuth JSON + refresh_token (or `_<CHANNEL>` suffix) |
 | `XTTS_SERVICE_URL` | no | Default `http://xtts-service:8020` |
 | `REDIS_URL` | no | Compose sets `redis://redis:6379/0` |
 | `CLAWUPLOAD_INCLUDE_MUSIC` | no | `true`/`false` |
 | `CLAWUPLOAD_INCLUDE_MUSIC_PATH` | no | Under music root; quote if needed |
-| `CLAWUPLOAD_DOMAIN` / `CLAWUPLOAD_NICHE` | no | Defaults when CLI omits flags |
+| `CLAWUPLOAD_ACTIVE_CHANNEL` | no | Default Shorts/upload channel when CLI omits `--channel` |
+| `CLAWUPLOAD_NICHE` | no | Default long niche when CLI omits `--niche` |
+| `CLAWUPLOAD_TOPIC` | no | Topic override for long (and scripts that set it) |
 
 ---
 
@@ -304,20 +324,20 @@ Relative paths are joined under the music root, e.g. `--music-file philosophy/Wh
 
 | File | Controls |
 |------|----------|
-| [`app/configs/playlists.yaml`](../app/configs/playlists.yaml) | Domains → playlists, niches → playlists, tags, titles, styles |
-| [`app/configs/pipelines.yaml`](../app/configs/pipelines.yaml) | Pipeline defaults (`include_music`, image counts, etc.) |
+| [`app/configs/playlists.yaml`](../app/configs/playlists.yaml) | Channels → playlists, niches → playlists, tags, titles, `topics_file` |
+| [`app/configs/pipelines.yaml`](../app/configs/pipelines.yaml) | Pipeline defaults (`shorts_idea`, `include_music`, scene counts, etc.) |
 | [`app/configs/prompts.yaml`](../app/configs/prompts.yaml) | LLM prompt templates |
 | [`app/configs/styles.yaml`](../app/configs/styles.yaml) | Visual/edit styles (`viral_fast`, `cinematic`, `documentary`) |
 
-### Shorts domains (current)
+### Shorts channels (current)
 
-| Domain | YouTube playlist | Category |
-|--------|------------------|----------|
-| `techy` | Tech Shorts | 28 Science & Technology |
-| `space` | Space Shorts | 28 |
-| `health` | Health Shorts | 22 People & Blogs |
-| `finance` | Finance Shorts | 22 |
-| `general` | General Shorts | 25 News & Politics |
+| Channel | YouTube playlist | Category | Topics file |
+|---------|------------------|----------|-------------|
+| `TECH` | Tech Shorts | 28 Science & Technology | `topics/shorts_TECH.txt` |
+| `KIDS` | Kids Shorts | 22 People & Blogs | `topics/shorts_KIDS.txt` |
+| `GENERAL` | General Shorts | 24 Entertainment | `topics/shorts_GENERAL.txt` |
+
+Pipeline profile: **`shorts_idea`** (topic-file / `--topic` hybrid scenes). Progress is tracked in `output/topics_processed_<channel>.csv`.
 
 ### Long niches (current)
 
@@ -337,17 +357,17 @@ Edit YAML → rebuild/rerun (`./run.sh` rebuilds). List with `./run.sh list …`
 **Where:** `temp/run_state.json`  
 **Related assets:** `temp/images/`, `temp/scripts/`, `output/shorts/short.mp4`, `output/long/`
 
-Typical Shorts stages: `articles_selected` → `script_generated` → `images_generated` → `video_created` → `uploaded`.
+Typical Shorts stages: `topic_selected` → `script_generated` → `scenes` / media → `video_created` → `uploaded`.
 
 | Situation | Behavior |
 |-----------|----------|
 | Re-run after upload OAuth failure | Reuses script/images/video if stages + files exist; retries upload |
-| `images_generated` but `temp/images` empty | Logs “Checkpoint images missing on disk; regenerating” |
-| Success | Checkpoint cleared; voice cache cleared |
+| Media missing on disk after a stage | Regenerates missing assets; keep dirs between failed uploads |
+| Success | Checkpoint cleared; topic marked processed; voice cache cleared |
 | Bad script in checkpoint | Delete `temp/run_state.json` (and preferably regenerate video assets) before re-run |
 | Want upload-only of existing mp4 | Keep `video_created` + file on disk; fix OAuth; re-run |
 
-**YouTube Shorts shelf:** vertical 9:16 alone is not enough. Keep final duration **≤ ~180 seconds** (prefer ~60s). Longer uploads still go to the channel/playlist but may not appear under Shorts.
+**YouTube Shorts shelf:** vertical 9:16 alone is not enough. Keep final duration **≤ ~60 seconds** (hard cap via pipeline `max_duration_seconds`). Longer uploads still go to the channel/playlist but may not appear under Shorts.
 
 ---
 
@@ -365,14 +385,16 @@ Agent rules: [`AGENTS.md`](../AGENTS.md).
 
 ## 10. Pipelines (what each run does)
 
-### Shorts — `./run.sh run --pipeline shorts`
+### Shorts — `./run.sh run --pipeline shorts` (`shorts_idea`)
 
-1. Refresh/select RSS articles for domain  
-2. Write digest script (OpenRouter)  
-3. Generate scene images  
+1. Resolve channel → pick topic via **topic_store** (`topics/shorts_<CHANNEL>.txt` or `--topic`)  
+2. Write short idea script (`script_short_idea` / OpenRouter)  
+3. **build_scenes** for vertical **9:16** `[1080, 1920]` hybrid stills + silent clips  
 4. TTS + optional music mix  
-5. Assemble vertical video + captions  
-6. Upload + create/add playlist  
+5. Shared **`composer.create_video`** with **burn_subtitles**  
+6. Duration cap (≤60s)  
+7. Upload + create/add playlist  
+8. **mark_topic_processed** → `output/topics_processed_<channel>.csv`
 
 ### Long — `./run.sh run --pipeline long`
 
@@ -381,10 +403,10 @@ Agent rules: [`AGENTS.md`](../AGENTS.md).
 3. Scene build (emotion/pace)  
 4. Hybrid images + optional silent clips (**16:9** / 1920×1080)  
 5. Per-scene voice + music  
-6. Compose **without burned-in subtitles** (use YouTube captions)  
+6. Shared **`composer.create_video`** **without** burned-in subtitles (use YouTube captions)  
 7. Auto-generate YouTube title from script (template fallback), upload, playlist  
 
-Shorts stay **9:16** with burned-in captions. After changing long aspect, clear `temp/run_state.json` and long temp media before a fresh render.
+Shorts stay **9:16** with burned-in captions. After changing aspect or composer settings, clear `temp/run_state.json` and temp media before a fresh render.
 
 ---
 
@@ -395,8 +417,8 @@ Shorts stay **9:16** with burned-in captions. After changing long aspect, clear 
 ```bash
 ./run.sh setup
 ./run.sh status
-./run.sh list domains
-./run.sh run --pipeline shorts --domain general
+./run.sh list channels
+./run.sh run --pipeline shorts --channel TECH --from-file
 # Watch logs; on success: https://youtube.com/shorts/<id>
 # Files: output/shorts/short.mp4, logs/app.log
 ```
@@ -405,11 +427,11 @@ Shorts stay **9:16** with burned-in captions. After changing long aspect, clear 
 
 ```bash
 # Host path under assets/music; relative path is fine:
-./run.sh run --pipeline shorts --domain techy \
+./run.sh run --pipeline shorts --channel TECH --from-file \
   --music-file "techy/your_track.mp3"
 
 # Or set in .env (quoted), then:
-./run.sh run --pipeline shorts --domain techy --music
+./run.sh run --pipeline shorts --channel TECH --topic "Three Vim Shortcuts" --music
 ```
 
 ### C. Directed long-form
@@ -429,7 +451,7 @@ Shorts stay **9:16** with burned-in captions. After changing long aspect, clear 
 
 ```bash
 # Put reference audio in voices/ (mounted read-only)
-./run.sh --with-tts run --pipeline shorts --domain space
+./run.sh --with-tts run --pipeline shorts --channel TECH --from-file
 # Or set: ./run.sh config set voice.provider xtts
 ```
 
@@ -450,15 +472,22 @@ docker compose up -d
 rm -f temp/run_state.json
 rm -rf temp/images temp/scripts
 rm -f output/shorts/short.mp4
-./run.sh run --pipeline shorts --domain general
+./run.sh run --pipeline shorts --channel TECH --from-file
 ```
 
 ### G. Re-auth YouTube after `invalid_scope`
 
 ```bash
 PYTHONPATH=app python scripts/youtube_oauth_setup.py
-# Paste new JSON into YOUTUBE_ACCESS_TOKEN_JSON in .env
-./run.sh run --pipeline shorts --domain general   # resumes video if checkpoint intact
+# Paste new JSON into YOUTUBE_ACCESS_TOKEN_JSON (or _TECH) in .env
+./run.sh run --pipeline shorts --channel TECH --from-file   # resumes video if checkpoint intact
+```
+
+### H. One-shot topic override
+
+```bash
+./run.sh run --pipeline shorts --channel KIDS --topic "The Little Star That Could Not Sleep" \
+  --num-images 4 --num-videos 2
 ```
 
 ---
@@ -467,11 +496,12 @@ PYTHONPATH=app python scripts/youtube_oauth_setup.py
 
 | Path | Purpose |
 |------|---------|
+| `topics/shorts_<CHANNEL>.txt` | Shorts topic queues (one idea per line) |
 | `output/shorts/` | Assembled Shorts mp4 |
 | `output/long/` | Assembled long mp4 |
 | `output/studio_state.json` | Dynamic StudioState |
 | `output/playlist_cache.json` | Cached YouTube playlist IDs |
-| `output/articles_active.csv` | Shorts article queue |
+| `output/topics_processed_<channel>.csv` | Shorts topic progress (per channel) |
 | `output/voice_cache/` | TTS segment cache |
 | `temp/run_state.json` | Pipeline checkpoint |
 | `temp/images/` | Scene stills (resume assets) |
@@ -489,18 +519,19 @@ Do **not** commit `output/shorts/*.mp4`, `temp/`, or `logs/` (gitignored). Large
 
 | Symptom | Cause | What to do |
 |---------|--------|------------|
-| `invalid_scope: Bad Request` | Refresh token / scope mismatch | Re-run `youtube_oauth_setup.py`; replace `YOUTUBE_ACCESS_TOKEN_JSON` |
+| `invalid_scope: Bad Request` | Refresh token / scope mismatch | Re-run `youtube_oauth_setup.py`; replace `YOUTUBE_ACCESS_TOKEN_JSON[_CHANNEL]` |
 | `Music path error` / must be under … | Path outside `assets/music` or missing file | Use path under music root; quote spaces/parens in `.env` |
 | `.env: syntax error near unexpected token '('` | Unquoted path with `()` | Quote: `CLAWUPLOAD_INCLUDE_MUSIC_PATH="…"` |
-| Upload OK but not on Shorts shelf | Duration > ~180s (or not vertical) | Clear checkpoint; regenerate shorter script/audio |
-| Images regenerate every run | Old bug wiped `temp/images`; or files missing | Confirm resume logs “Reusing N scene images”; keep dir between failed uploads |
+| Upload OK but not on Shorts shelf | Duration > ~60s (or not vertical) | Clear checkpoint; regenerate shorter script/audio |
+| Images regenerate every run | Files missing under `temp/images` | Confirm resume logs; keep dir between failed uploads |
 | Redis Offline in `status` | Compose not up | `docker compose up -d` |
 | XTTS Offline (gTTS fallback) | No TTS profile / no GPU service | `./run.sh --with-tts …` or point `voice.xtts_service_url` |
 | `Insufficient permission` | Missing `youtube` manage scope | Re-OAuth with upload + youtube scopes |
 | OpenRouter billing / empty JSON | No credits or bad key | Fund OpenRouter; fix `OPENROUTER_API_KEY` |
 | `GH001: Large files` on push | Committed `short.mp4` | Remove from git; keep under `output/` only (gitignored) |
-| Scheduler enabled, no jobs | No cron/schedule wiring for domains | Check `scheduler status`; configure schedules in playlist config when using farmer |
+| Scheduler enabled, no jobs | No cron/schedule wiring for channels | Check `scheduler status`; add `schedule` on channel playlists in YAML |
 | Playlist created, video not Shorts | Same as duration issue | Shorten; keep `#Shorts` in title/description as metadata only |
+| Wrong channel OAuth | Missing `YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>` | Mint channel token; set `CLAWUPLOAD_ACTIVE_CHANNEL` or `--channel` |
 
 ---
 

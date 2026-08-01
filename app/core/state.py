@@ -12,8 +12,8 @@ DEFAULT_STATE_PATH = Path("output/studio_state.json")
 DEFAULT_STATE = {
     "active_configurations": {
         "shorts": {
-            "default_domain": None,
-            "num_images": 3,
+            "default_channel": "TECH",
+            "default_topics_file": None,
         },
         "long": {
             "default_niche": "philosophy",

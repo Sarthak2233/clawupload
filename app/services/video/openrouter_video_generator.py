@@ -15,7 +15,7 @@ from utils.retry import retry
 
 logger = get_logger(__name__)
 
-DEFAULT_VIDEO_MODEL = os.getenv("OPENROUTER_VIDEO_MODEL", "x-ai/grok-imagine-video")
+DEFAULT_VIDEO_MODEL = os.getenv("OPENROUTER_VIDEO_MODEL", "bytedance/seedance-1-5-pro")
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
 
 

@@ -8,7 +8,7 @@ import os
 
 from core.config import (
     get_all_long_niches,
-    get_all_shorts_domains,
+    get_all_shorts_channels,
     get_playlists_config,
 )
 from core.state import state
@@ -24,7 +24,7 @@ app = typer.Typer(help="ClawUpload Dynamic Control Plane CLI")
 
 @app.command()
 def list(
-    item: str = typer.Argument(..., help="What to list (playlists, domains, niches)")
+    item: str = typer.Argument(..., help="What to list (playlists, channels, niches)")
 ):
     """List available configurations."""
     if item == "playlists":
@@ -32,26 +32,26 @@ def list(
         table = Table(title="YouTube Playlists")
         table.add_column("Type", style="cyan")
         table.add_column("Name", style="magenta")
-        table.add_column("Domain/Niche", style="green")
+        table.add_column("Channel/Niche", style="green")
         table.add_column("Pipeline", style="yellow")
 
         for p in cfg.get("shorts_playlists", []):
-            table.add_row("Shorts", p["name"], p.get("domain", "-"), p["pipeline"])
+            table.add_row("Shorts", p["name"], p.get("channel", "-"), p["pipeline"])
         for p in cfg.get("long_playlists", []):
             table.add_row("Long", p["name"], p.get("niche", "-"), p["pipeline"])
-        
+
         console.print(table)
 
-    elif item == "domains":
-        domains = get_all_shorts_domains()
-        rprint(f"[bold green]Shorts Domains:[/bold green] {', '.join(domains)}")
+    elif item in ("channels", "domains"):
+        channels = get_all_shorts_channels()
+        rprint(f"[bold green]Shorts Channels:[/bold green] {', '.join(channels)}")
 
     elif item == "niches":
         niches = get_all_long_niches()
         rprint(f"[bold magenta]Long-form Niches:[/bold magenta] {', '.join(niches)}")
-    
+
     else:
-        rprint(f"[bold red]Unknown item:[/bold red] {item}. Use 'playlists', 'domains', or 'niches'.")
+        rprint(f"[bold red]Unknown item:[/bold red] {item}. Use 'playlists', 'channels', or 'niches'.")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIG COMMAND
@@ -72,7 +72,6 @@ def config_get(key: Optional[str] = typer.Argument(None, help="State key (dot no
 @config_app.command("set")
 def config_set(key: str, value: str):
     """Set a value in the dynamic state."""
-    # Basic type inference for bool and int
     if value.lower() in ("true", "yes", "1"):
         parsed_val = True
     elif value.lower() in ("false", "no", "0"):
@@ -81,7 +80,7 @@ def config_set(key: str, value: str):
         parsed_val = int(value)
     else:
         parsed_val = value
-    
+
     state.set(key, parsed_val)
     rprint(f"[bold green]Updated[/bold green] {key} to {parsed_val}")
 
@@ -99,9 +98,14 @@ def config_reset():
 @app.command()
 def run(
     pipeline: str = typer.Option("shorts", "--pipeline", "-p", help="Pipeline to run (shorts/long)"),
-    domain: Optional[str] = typer.Option(None, "--domain", "-d", help="Shorts domain filter"),
+    channel: Optional[str] = typer.Option(None, "--channel", "-c", help="Target channel for upload credentials"),
     niche: Optional[str] = typer.Option(None, "--niche", "-n", help="Long-form niche filter"),
-    topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Topic override"),
+    topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Topic override (single video)"),
+    from_file: bool = typer.Option(
+        False,
+        "--from-file/--no-from-file",
+        help="Shorts: pull next topic from topics/shorts_<CHANNEL>.txt",
+    ),
     prompt_override: Optional[str] = typer.Option(None, "--prompt-override", help="Additional AI instructions for script writing"),
     music: Optional[bool] = typer.Option(
         None,
@@ -116,20 +120,75 @@ def run(
     num_scenes: Optional[int] = typer.Option(
         None,
         "--num-scenes",
-        help="Long-form total scenes (min 8; CLI > StudioState)",
+        help="Total scenes (Shorts or Long-form)",
     ),
     num_images: Optional[int] = typer.Option(
         None,
         "--num-images",
-        help="Long-form image scenes (min 4, <= num-scenes; rest are video clips)",
+        help="Number of image scenes to generate (Shorts or Long-form)",
+    ),
+    num_videos: Optional[int] = typer.Option(
+        None,
+        "--num-videos",
+        help="Number of silent model video clip scenes",
     ),
 ):
     """Trigger a pipeline run."""
+    import sys
     from pipelines.long_video_pipeline import LongVideoPipeline
     from pipelines.shorts_pipeline import ShortsPipeline
-    from core.config import get_long_pipeline_config, get_shorts_pipeline_config
+    from core.config import get_long_pipeline_config, get_shorts_idea_pipeline_config
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
     from utils.long_scene_options import LongSceneCountError, resolve_long_scene_counts
+    from services.youtube.auth import get_available_env_channels
+    from services.content.topic_store import canonicalize_channel
+
+    # Interactive channel selection if flag omitted
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if not target_channel and sys.stdin.isatty():
+        available_ch = get_available_env_channels()
+        if available_ch:
+            rprint("[bold cyan]Discovered YouTube Channels:[/bold cyan]")
+            for idx, ch in enumerate(available_ch, 1):
+                rprint(f"  [{idx}] {ch}")
+            choice = typer.prompt("Select target channel by number or name", default=available_ch[0])
+            if choice.isdigit() and 1 <= int(choice) <= len(available_ch):
+                target_channel = available_ch[int(choice) - 1]
+            else:
+                target_channel = choice
+    if target_channel:
+        target_channel = canonicalize_channel(target_channel)
+        os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = target_channel
+        rprint(f"[bold green]Target YouTube Channel:[/bold green] {target_channel}")
+
+    if sys.stdin.isatty() and pipeline == "shorts" and not topic and not from_file:
+        rprint("[bold cyan]Shorts topic source:[/bold cyan]")
+        rprint("  [1] Next topic from topics/shorts_<CHANNEL>.txt (--from-file)")
+        rprint("  [2] Single topic prompt")
+        choice = typer.prompt("Select mode", default="1")
+        if choice == "2":
+            topic = typer.prompt("Enter topic")
+        else:
+            from_file = True
+
+    if sys.stdin.isatty():
+        if pipeline == "shorts" and (num_images is None or num_videos is None):
+            choice_img = typer.prompt("How many images for Shorts?", default="4")
+            choice_vid = typer.prompt("How many silent video clips for Shorts?", default="2")
+            if choice_img.isdigit():
+                num_images = int(choice_img)
+            if choice_vid.isdigit():
+                num_videos = int(choice_vid)
+        elif pipeline == "long" and (num_images is None or num_videos is None):
+            choice_img = typer.prompt("How many images to generate for Long video?", default="15")
+            choice_vid = typer.prompt("How many silent model video clips to generate for Long video?", default="7")
+            if choice_img.isdigit():
+                num_images = int(choice_img)
+            if choice_vid.isdigit():
+                num_videos = int(choice_vid)
+
+    if num_images is not None and num_videos is not None and num_scenes is None:
+        num_scenes = int(num_images) + int(num_videos)
 
     include_music = resolve_include_music(
         cli_music=music,
@@ -145,8 +204,7 @@ def run(
     except MusicPathError as exc:
         rprint(f"[bold red]Music path error:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
-    
-    # Resolve overrides: State < Env < CLI
+
     if pipeline == "long":
         cfg = get_long_pipeline_config()
         cfg["include_music"] = include_music
@@ -166,36 +224,60 @@ def run(
         cfg["num_images"] = images_n
         cfg["video_clip_ratio"] = clip_ratio
         target_niche = niche or os.getenv("CLAWUPLOAD_NICHE") or state.get("active_configurations.long.default_niche")
-        
-        rprint(f"[bold magenta]Starting Long-form pipeline...[/bold magenta]")
+
+        rprint("[bold magenta]Starting Long-form pipeline...[/bold magenta]")
         rprint(f"Niche: {target_niche}")
         rprint(
             f"Scenes: {scenes_n} total | {images_n} images | "
             f"{scenes_n - images_n} video clips"
         )
         rprint(f"Music: {'on' if include_music else 'off'}" + (f" ({resolved_music_path})" if resolved_music_path else ""))
-        if topic: rprint(f"Topic Override: {topic}")
-        if prompt_override: rprint(f"Prompt Override: {prompt_override}")
-        
-        # We need to temporarily set env for the pipeline if it uses os.getenv
-        if topic: os.environ["CLAWUPLOAD_TOPIC"] = topic
-        
+        if topic:
+            rprint(f"Topic Override: {topic}")
+        if prompt_override:
+            rprint(f"Prompt Override: {prompt_override}")
+
+        if topic:
+            os.environ["CLAWUPLOAD_TOPIC"] = topic
+
         p = LongVideoPipeline(config=cfg, target_niche=target_niche, prompt_override=prompt_override)
         p.run()
-        
+
     else:
-        cfg = get_shorts_pipeline_config()
+        cfg = get_shorts_idea_pipeline_config()
         cfg["include_music"] = include_music
         if resolved_music_path:
             cfg["music_path"] = resolved_music_path
-        target_domain = domain or os.getenv("CLAWUPLOAD_DOMAIN") or state.get("active_configurations.shorts.default_domain")
-        
-        rprint(f"[bold cyan]Starting Shorts pipeline...[/bold cyan]")
-        rprint(f"Domain: {target_domain or 'Any'}")
+        if num_scenes is not None:
+            cfg["num_scenes"] = int(num_scenes)
+        if num_images is not None:
+            cfg["num_images"] = int(num_images)
+        if num_scenes is not None and num_images is not None:
+            cfg["video_clip_ratio"] = (int(num_scenes) - int(num_images)) / float(num_scenes)
+
+        target_ch = (
+            target_channel
+            or state.get("active_configurations.shorts.default_channel")
+            or "TECH"
+        )
+        target_ch = canonicalize_channel(str(target_ch))
+
+        rprint("[bold cyan]Starting Shorts idea pipeline...[/bold cyan]")
+        rprint(f"Channel: {target_ch}")
+        rprint(f"Source: {'topics file' if from_file or not topic else 'single topic'}")
         rprint(f"Music: {'on' if include_music else 'off'}" + (f" ({resolved_music_path})" if resolved_music_path else ""))
-        if prompt_override: rprint(f"Prompt Override: {prompt_override}")
-        
-        p = ShortsPipeline(config=cfg, target_domain=target_domain, prompt_override=prompt_override)
+        if topic:
+            rprint(f"Topic: {topic}")
+        if prompt_override:
+            rprint(f"Prompt Override: {prompt_override}")
+
+        p = ShortsPipeline(
+            config=cfg,
+            target_channel=target_ch,
+            prompt_override=prompt_override,
+            topic_override=topic,
+            from_file=from_file or not topic,
+        )
         p.run()
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -210,17 +292,17 @@ def scheduler_status():
     """Show status of the autonomous shorts farmer."""
     from scheduler.scheduler import studio_scheduler
     status = studio_scheduler.get_status()
-    
+
     rprint(f"[bold cyan]Scheduler Status:[/bold cyan] {'Running' if status['running'] else 'Stopped'}")
     rprint(f"Enabled in state: {state.get('scheduler.enabled')}")
-    
+
     if status['jobs']:
         table = Table(title="Scheduled Shorts Jobs")
         table.add_column("ID", style="magenta")
         table.add_column("Name", style="green")
         table.add_column("Next Run", style="yellow")
         table.add_column("Schedule", style="cyan")
-        
+
         for job in status['jobs']:
             table.add_row(job['id'], job['name'], job['next_run'], job['trigger'])
         console.print(table)
@@ -257,8 +339,7 @@ def worker():
 def setup():
     """Interactive setup wizard for the ClawUpload studio."""
     rprint("[bold cyan]Welcome to the ClawUpload Setup Wizard![/bold cyan]")
-    
-    # 1. API Key Check
+
     api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key or "your_openrouter_api_key" in api_key:
         rprint("[yellow]OPENROUTER_API_KEY is missing or invalid in your environment.[/yellow]")
@@ -268,7 +349,6 @@ def setup():
     else:
         rprint("[green]✔ OpenRouter API Key found.[/green]")
 
-    # 2. YouTube OAuth Check
     yt_token = os.getenv("YOUTUBE_ACCESS_TOKEN_JSON")
     if not yt_token:
         rprint("[yellow]YOUTUBE_ACCESS_TOKEN_JSON is missing.[/yellow]")
@@ -279,12 +359,10 @@ def setup():
     else:
         rprint("[green]✔ YouTube OAuth configuration found.[/green]")
 
-    # 3. Infrastructure Check
     rprint("\n[bold cyan]Checking Infrastructure...[/bold cyan]")
     redis_url = state.get("infrastructure.redis_url")
     rprint(f"Redis URL: {redis_url}")
-    
-    # 4. Assets Check
+
     rprint("\n[bold cyan]Checking Assets...[/bold cyan]")
     music_dir = Path("assets/music")
     if music_dir.exists():
@@ -292,6 +370,13 @@ def setup():
         rprint(f"Found music moods: {', '.join(moods)}")
     else:
         rprint("[red]❌ assets/music directory not found![/red]")
+
+    topics_dir = Path("topics")
+    if topics_dir.exists():
+        files = list(topics_dir.glob("shorts_*.txt"))
+        rprint(f"Found topic files: {', '.join(f.name for f in files) or '(none)'}")
+    else:
+        rprint("[yellow]topics/ directory missing — create topics/shorts_<CHANNEL>.txt[/yellow]")
 
     rprint("\n[bold green]Setup check complete! Use 'studio status' to see your current configuration.[/bold green]")
 
@@ -307,16 +392,13 @@ def status():
     table.add_column("Key", style="magenta")
     table.add_column("Value", style="green")
 
-    # Runtime State
     table.add_row("Runtime", "Pause All Uploads", str(state.get("runtime_overrides.pause_all_uploads")))
     table.add_row("Runtime", "Max Uploads/Run", str(state.get("runtime_overrides.max_uploads_per_run")))
     table.add_row("Runtime", "Scheduler Enabled", str(state.get("scheduler.enabled")))
-    
-    # Infrastructure
+
     redis_url = state.get("infrastructure.redis_url")
     table.add_row("Infra", "Redis URL", redis_url)
-    
-    # Simple Redis Ping
+
     try:
         import redis
         r = redis.from_url(redis_url, socket_timeout=2)
@@ -324,16 +406,14 @@ def status():
         table.add_row("Infra", "Redis Health", "[green]Online[/green]")
     except Exception:
         table.add_row("Infra", "Redis Health", "[red]Offline[/red]")
-    
-    # XTTS Health
+
     from services.audio.voice_generator import _check_xtts_service
     xtts_url = state.get("voice.xtts_service_url")
     if _check_xtts_service(xtts_url):
         table.add_row("Infra", "XTTS Health", "[green]Online[/green]")
     else:
         table.add_row("Infra", "XTTS Health", "[yellow]Offline (Fallback to gTTS)[/yellow]")
-    
-    # Recent Activity
+
     shorts_count = len(os.listdir("output/shorts")) if os.path.exists("output/shorts") else 0
     long_count = len(os.listdir("output/long")) if os.path.exists("output/long") else 0
     table.add_row("Activity", "Generated Shorts", str(shorts_count))
@@ -375,40 +455,10 @@ def diagrams_status():
         for f in sorted(svg_files):
             size_kb = f.stat().st_size / 1024
             table.add_row(f.name, f"{size_kb:.1f}", str(f))
-        
+
         console.print(table)
     else:
         rprint("[bold red]❌ assets/svg_files directory missing.[/bold red]")
 
-# ─────────────────────────────────────────────────────────────────────────────
-# RSS COMMANDS
-# ─────────────────────────────────────────────────────────────────────────────
-
-rss_app = typer.Typer(help="Manage RSS feeds and active queues")
-app.add_typer(rss_app, name="rss")
-
-@rss_app.command("refresh")
-def rss_refresh(
-    output_dir: Optional[str] = typer.Option(
-        None,
-        "--output-dir",
-        "-o",
-        help="Custom output directory for active articles CSV",
-    )
-):
-    """Fetch the latest RSS feed articles and refresh the active article queue CSV."""
-    from services.content.rss_service import refresh_active_article_queue
-    rprint("[bold cyan]Refreshing active RSS article queue...[/bold cyan]")
-    try:
-        fresh_df, topic_history_df = refresh_active_article_queue(output_dir)
-        rprint(f"[bold green]✔ RSS refresh complete![/bold green]")
-        rprint(f"Fetched [green]{len(fresh_df)}[/green] new/active articles.")
-        rprint(f"Processed topics in history: [magenta]{len(topic_history_df)}[/magenta]")
-    except Exception as e:
-        rprint(f"[bold red]❌ Failed to refresh RSS queue:[/bold red] {e}")
-        raise typer.Exit(code=1)
-
 if __name__ == "__main__":
     app()
-
-

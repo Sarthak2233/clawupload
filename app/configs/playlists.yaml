@@ -1,67 +1,48 @@
 # Playlist routing profiles
-# Each playlist defines routing, metadata, and style for a content type + domain/niche combination.
+# Each playlist defines routing, metadata, and style for a content type + channel/niche combination.
 # YouTube category IDs: https://developers.google.com/youtube/v3/docs/videoCategories/list
 #   22 = People & Blogs, 24 = Entertainment, 25 = News & Politics, 27 = Education, 28 = Science & Technology
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SHORTS PLAYLISTS (RSS-driven, domain-routed)
+# SHORTS PLAYLISTS (topic-file driven, channel-routed)
 # ─────────────────────────────────────────────────────────────────────────────
 
 shorts_playlists:
   - name: Tech Shorts
     type: shorts
-    domain: techy
-    youtube_playlist: Tech Shorts
+    channel: TOPICSDIGEST
+    youtube_playlist: TopicsDigest Shorts
     category_id: "28"  # Science & Technology
-    tags: ["Shorts", "Tech", "Technology", "AI", "Innovation", "Viral"]
+    tags: ["Shorts", "Hypothetical", "AI", "Innovation", "Viral", "Exploration"]
     style: viral_fast
-    pipeline: shorts_rss
-    title_template: "{topic} #Shorts #Tech"
-    description_template: "{script}\n\n#Shorts #Tech #Technology #Viral #AI"
+    pipeline: shorts_idea
+    topics_file: topics/shorts_TOPICSDIGEST.txt
+    title_template: "{topic} #Shorts #Hypothetical"
+    description_template: "{script}\n\n#Shorts #Hypothetical #AI #Innovation #Viral #Exploration"
 
-  - name: Space Shorts
+  - name: Kids Shorts
     type: shorts
-    domain: space
-    youtube_playlist: Space Shorts
-    category_id: "28"  # Science & Technology
-    tags: ["Shorts", "Space", "NASA", "Universe", "Astronomy", "Viral"]
-    style: cinematic
-    pipeline: shorts_rss
-    title_template: "{topic} #Shorts #Space"
-    description_template: "{script}\n\n#Shorts #Space #NASA #Universe #Astronomy"
-
-  - name: Health Shorts
-    type: shorts
-    domain: health
-    youtube_playlist: Health Shorts
+    channel: KIDS
+    youtube_playlist: Kids Shorts
     category_id: "22"  # People & Blogs
-    tags: ["Shorts", "Health", "Wellness", "Medical", "Fitness", "Viral"]
+    tags: ["Shorts", "Kids", "Stories", "Family", "Viral"]
     style: viral_fast
-    pipeline: shorts_rss
-    title_template: "{topic} #Shorts #Health"
-    description_template: "{script}\n\n#Shorts #Health #Wellness #Fitness #Viral"
-
-  - name: Finance Shorts
-    type: shorts
-    domain: finance
-    youtube_playlist: Finance Shorts
-    category_id: "22"  # People & Blogs
-    tags: ["Shorts", "Finance", "Money", "Investing", "Stocks", "Viral"]
-    style: viral_fast
-    pipeline: shorts_rss
-    title_template: "{topic} #Shorts #Finance"
-    description_template: "{script}\n\n#Shorts #Finance #Money #Investing #Viral"
+    pipeline: shorts_idea
+    topics_file: topics/shorts_KIDS.txt
+    title_template: "{topic} #Shorts #Kids"
+    description_template: "{script}\n\n#Shorts #Kids #Stories #Family"
 
   - name: General Shorts
     type: shorts
-    domain: general
+    channel: GENERAL
     youtube_playlist: General Shorts
-    category_id: "25"  # News & Politics
-    tags: ["Shorts", "News", "Trending", "Viral", "Breaking"]
+    category_id: "24"  # Entertainment
+    tags: ["Shorts", "Viral", "Trending", "MindBending"]
     style: viral_fast
-    pipeline: shorts_rss
+    pipeline: shorts_idea
+    topics_file: topics/shorts_GENERAL.txt
     title_template: "{topic} #Shorts #Viral"
-    description_template: "{script}\n\n#Shorts #News #Trending #Viral"
+    description_template: "{script}\n\n#Shorts #Viral #Trending #AI"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # LONG-FORM PLAYLISTS (topic_generator driven, niche-routed)

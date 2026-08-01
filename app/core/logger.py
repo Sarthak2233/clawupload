@@ -26,10 +26,13 @@ def get_logger(name: str) -> logging.Logger:
     for log_path in log_candidates:
         log_dir = os.path.dirname(log_path)
         if os.path.isdir(log_dir):
-            fh = logging.FileHandler(log_path)
-            fh.setLevel(logging.DEBUG)
-            fh.setFormatter(fmt)
-            logger.addHandler(fh)
-            break
+            try:
+                fh = logging.FileHandler(log_path)
+                fh.setLevel(logging.DEBUG)
+                fh.setFormatter(fmt)
+                logger.addHandler(fh)
+                break
+            except (PermissionError, OSError):
+                continue
 
     return logger

@@ -42,7 +42,13 @@ def get_prompts_config() -> dict:
 
 
 def get_shorts_pipeline_config() -> dict:
-    return get_pipelines_config().get("shorts_rss", {})
+    """Back-compat alias for get_shorts_idea_pipeline_config."""
+    return get_shorts_idea_pipeline_config()
+
+
+def get_shorts_idea_pipeline_config() -> dict:
+    cfg = get_pipelines_config()
+    return cfg.get("shorts_idea") or cfg.get("shorts_rss", {})
 
 
 def get_long_pipeline_config() -> dict:
@@ -75,15 +81,75 @@ def get_playlists_by_type(playlist_type: str) -> list[dict]:
     return []
 
 
-def get_playlist_for_domain(domain: str) -> dict | None:
+def get_playlist_for_channel(channel: str) -> dict | None:
     """
-    Find a shorts playlist profile matching the given domain.
-    Used for RSS-based Shorts to route by article domain.
+    Find a shorts playlist profile matching the given channel.
+    Channel names are compared case-insensitively (stored uppercase).
+    If missing, auto-registers a new channel profile.
     """
+    if not channel:
+        return None
+    cleaned = channel.strip().upper()
     for playlist in get_shorts_playlists():
-        if playlist.get("domain") == domain:
+        if str(playlist.get("channel", "")).strip().upper() == cleaned:
             return playlist
-    return None
+    return register_new_channel(cleaned)
+
+
+def get_playlist_for_domain(domain: str) -> dict | None:
+    """Legacy alias: treat domain as channel for older call sites."""
+    return get_playlist_for_channel(domain)
+
+
+def register_new_channel(channel: str) -> dict:
+    """
+    Dynamically register a new shorts channel/playlist profile,
+    append it to playlists.yaml, clear cache, and return the profile.
+    """
+    cleaned = (channel or "").strip().upper() or "GENERAL"
+    display_name = cleaned.replace("_", " ").title() + " Shorts"
+
+    new_profile = {
+        "name": display_name,
+        "type": "shorts",
+        "channel": cleaned,
+        "youtube_playlist": display_name,
+        "category_id": "24",
+        "tags": ["Shorts", "Viral", cleaned.title()],
+        "style": "viral_fast",
+        "pipeline": "shorts_idea",
+        "topics_file": f"topics/shorts_{cleaned}.txt",
+        "title_template": "{topic} #Shorts #Viral",
+        "description_template": "{script}\n\n#Shorts #Viral #Trending #AI",
+    }
+
+    path = os.path.join(_configs_dir(), "playlists.yaml")
+    try:
+        if os.path.isfile(path):
+            with open(path, "r") as f:
+                cfg = yaml.safe_load(f) or {}
+        else:
+            cfg = {}
+
+        if "shorts_playlists" not in cfg:
+            cfg["shorts_playlists"] = []
+
+        for p in cfg["shorts_playlists"]:
+            if str(p.get("channel", "")).strip().upper() == cleaned:
+                return p
+
+        cfg["shorts_playlists"].append(new_profile)
+
+        with open(path, "w") as f:
+            f.write("# Auto-generated and updated playlist routing profiles\n")
+            yaml.safe_dump(cfg, f, sort_keys=False, default_flow_style=False)
+
+        _cached_config.cache_clear()
+    except Exception as exc:
+        from core.logger import get_logger
+        get_logger(__name__).error("Failed to dynamically register channel '%s': %s", cleaned, exc)
+
+    return new_profile
 
 
 def register_new_niche(niche: str) -> dict:
@@ -191,9 +257,18 @@ def get_default_long_profile() -> dict:
     })
 
 
+def get_all_shorts_channels() -> list[str]:
+    """Return all configured shorts channels."""
+    return [
+        str(p.get("channel")).strip().upper()
+        for p in get_shorts_playlists()
+        if p.get("channel")
+    ]
+
+
 def get_all_shorts_domains() -> list[str]:
-    """Return all configured shorts domains."""
-    return [p.get("domain") for p in get_shorts_playlists() if p.get("domain")]
+    """Legacy alias for get_all_shorts_channels."""
+    return get_all_shorts_channels()
 
 
 def get_all_long_niches() -> list[str]:
@@ -205,27 +280,29 @@ def resolve_playlist_profile(
     playlist_type: str,
     domain: str | None = None,
     niche: str | None = None,
+    channel: str | None = None,
 ) -> dict:
     """
     Resolve a complete playlist profile for routing.
-    
-    For shorts: uses domain to find matching profile, falls back to default.
-    For long: uses niche to find matching profile, falls back to default.
+
+    For shorts: uses channel (or legacy domain) to find matching profile.
+    For long: uses niche to find matching profile.
     """
     if playlist_type == "shorts":
-        if domain:
-            profile = get_playlist_for_domain(domain)
+        target = channel or domain
+        if target:
+            profile = get_playlist_for_channel(target)
             if profile:
                 return profile
         return get_default_shorts_profile()
-    
+
     elif playlist_type == "long":
         if niche:
             profile = get_playlist_for_niche(niche)
             if profile:
                 return profile
         return get_default_long_profile()
-    
+
     return {}
 
 

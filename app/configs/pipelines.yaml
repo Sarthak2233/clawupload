@@ -2,18 +2,29 @@
 # This file contains "fixed" hardware/encoding settings.
 # Operational settings are now managed via the Studio CLI (state).
 
-shorts_rss:
-  source: rss
+shorts_idea:
+  source: idea
+  video_model: ytedance/seedance-1-5-pro
+  video_resolution: 720p
+  video_aspect_ratio: "9:16"
+  video_clip_duration: 4
+  poll_interval_seconds: 10
+  poll_timeout_seconds: 600
+  default_style: viral_fast
   resolution: [1080, 1920]
   fps: 30
   music_volume_db: -10
   include_music: true
-  default_style: viral_fast
+  burn_subtitles: true
   subtitle_style: bold_centered
+  max_duration_seconds: 60
+  default_num_scenes: 6
+  default_num_images: 4
   video_codec: libx264
   audio_codec: aac
   threads: 4
   preset: ultrafast
+  parallel_workers: 4
 
 long_idea:
   source: idea

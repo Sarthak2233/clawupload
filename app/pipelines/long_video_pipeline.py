@@ -16,7 +16,7 @@ from services.content.script_writer import (
 )
 from services.audio.voice_generator import get_voice_config_from_pipeline
 from services.content.script_store import save_script_to_temp
-from services.video.long_composer import create_long_video
+from services.video.composer import create_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
 from services.youtube.playlist_manager import organize_video
 from services.content.youtube_title import (
@@ -184,6 +184,7 @@ class LongVideoPipeline(BasePipeline):
             video_clip_ratio=video_clip_ratio,
             num_images=int(num_images) if num_images is not None else None,
             scene_duration_min=float(self.config.get("scene_duration_min", 6)),
+            aspect_ratio="16:9 widescreen (cinematic)",
         )
         video_scenes = sum(1 for s in scenes if s.media_type == "video")
         image_scenes = sum(1 for s in scenes if s.media_type == "image")
@@ -204,7 +205,7 @@ class LongVideoPipeline(BasePipeline):
             logger.info("RESUMING: Using existing assembled video at %s", cp.video_path)
             video_path = cp.video_path
         else:
-            video_path = create_long_video(
+            video_path = create_video(
                 script,
                 topic,
                 scenes,
@@ -215,6 +216,7 @@ class LongVideoPipeline(BasePipeline):
                 video_config=self.config,
                 include_music=include_music,
                 music_path=music_path,
+                output_filename="long.mp4",
             )
             cp.video_path = video_path
             cp.mark_stage("video_created")

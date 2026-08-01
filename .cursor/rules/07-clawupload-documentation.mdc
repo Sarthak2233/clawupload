@@ -1,0 +1,10 @@
+---
+description: Governance for ClawUpload doucmentating styles.
+---
+
+# ONLY
+Use the only /docs and the 4 files present to add any documentation related with the core features of the application and about the system only use these 4 files strictly.
+
+
+## What You Can Do!
+You can ehnanace the by making svg files related with the thing you are documenting and make the html_utils `docs/html_utils` to make more css and html related files with svd usage and main architecture_viewer will be the entry point of the whole documentation that is easy to see not too complicated.

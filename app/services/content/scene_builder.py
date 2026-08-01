@@ -27,6 +27,7 @@ class Scene:
     emotion: Emotion = "neutral"
     pace: Pace = "medium"
     pause_ms: int = 0
+    aspect_ratio: str = "16:9"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -125,7 +126,10 @@ def _calculate_pause_ms(emotion: Emotion, pace: Pace, is_scene_end: bool) -> int
 # VISUAL PROMPT GENERATION (template-driven)
 # ─────────────────────────────────────────────────────────────────────────────
 
-_DEFAULT_VISUAL_PROMPT_TEMPLATE = "{style} cinematic still, {scene_text}, wide angle, high resolution, dramatic lighting"
+_DEFAULT_VISUAL_PROMPT_TEMPLATE = (
+    '{aspect_ratio} cinematic still that literally illustrates this narration: "{scene_text}". '
+    "Style: {style}. Stay faithful to the described subject; no text overlays or watermarks."
+)
 
 
 def _get_visual_prompt_template() -> str:
@@ -160,6 +164,7 @@ def _generate_visual_prompt(
     text: str,
     style: str = "cinematic",
     emotion: Emotion = "neutral",
+    aspect_ratio: str = "16:9",
 ) -> str:
     """Generate visual prompt using template from prompts.yaml."""
     template = _get_visual_prompt_template()
@@ -179,10 +184,14 @@ def _generate_visual_prompt(
         scene_text = f"{scene_text}, {emotion_mod}"
 
     try:
-        return template.format(style=style, scene_text=scene_text)
+        return template.format(
+            style=style,
+            scene_text=scene_text,
+            aspect_ratio=aspect_ratio,
+        )
     except KeyError:
         return (
-            f'Horizontal 16:9 cinematic widescreen still that literally illustrates this narration: "{scene_text}". '
+            f'{aspect_ratio} cinematic still that literally illustrates this narration: "{scene_text}". '
             f"Style: {style}. No text overlays or watermarks."
         )
 
@@ -241,12 +250,14 @@ def build_scenes(
     video_clip_ratio: float = 0.3,
     num_images: int | None = None,
     scene_duration_min: float = 6.0,
+    aspect_ratio: str = "16:9",
 ) -> list[Scene]:
     """
-    Split a long-form script into scenes with emotion/pace metadata.
+    Split a script into scenes with emotion/pace metadata.
 
     When num_images is set, exactly that many scenes are images and the rest
     are silent model video clips. Otherwise video_clip_ratio spaces video scenes.
+    aspect_ratio should be e.g. "16:9 widescreen (cinematic)" or "9:16 (vertical)".
     """
     sentences = _split_sentences(script)
     buckets = _bucket_sentences(sentences, num_scenes)
@@ -274,7 +285,9 @@ def build_scenes(
         is_last_scene = i == len(buckets) - 1
         pause_ms = _calculate_pause_ms(emotion, pace, is_scene_end=is_last_scene)
 
-        visual_prompt = _generate_visual_prompt(text, style=style, emotion=emotion)
+        visual_prompt = _generate_visual_prompt(
+            text, style=style, emotion=emotion, aspect_ratio=aspect_ratio
+        )
         duration = _estimate_duration(text, min_duration=scene_duration_min, pace=pace)
         media_type: MediaType = "video" if i in video_indices else "image"
 
@@ -289,6 +302,7 @@ def build_scenes(
                 emotion=emotion,
                 pace=pace,
                 pause_ms=pause_ms,
+                aspect_ratio=aspect_ratio,
             )
         )
         cumulative += duration

@@ -2,10 +2,14 @@
 .env
 .venv/
 venv/
+
+# Python bytecode / caches
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.so
+.Python
 
 # IDE
 .DS_Store
@@ -22,7 +26,7 @@ __pycache__/
 htmlcov/
 
 # Secrets - NEVER commit these
-youtube_token.json
+youtube_token_*.json
 client_secrets.json
 output/operator_secrets.json
 *.pem
