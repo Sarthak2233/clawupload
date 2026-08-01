@@ -8,21 +8,19 @@ class MockPackage(MagicMock):
         return []
 
 # Register all packages and submodules in sys.modules
+# Only stub packages that may be missing in slim environments.
+# Do NOT stub pandas (or other deps used by shared services) — that pollutes
+# later tests via sys.modules.
 mock_modules = [
-    "gtts", "pydub", "googleapiclient", "googleapiclient.discovery", 
-    "googleapiclient.http", "google_auth_oauthlib", "google_auth_oauthlib.flow", 
-    "google.oauth2", "google.oauth2.credentials", "moviepy", "moviepy.editor", 
-    "redis", "apscheduler", "celery", "pandas", "feedparser", "bs4", "beautifulsoup4"
+    "gtts",
+    "redis",
+    "apscheduler",
+    "celery",
 ]
 
 for name in mock_modules:
     if name not in sys.modules:
         sys.modules[name] = MockPackage()
-
-# Stub out AudioSegment in pydub mock
-pydub_mock = sys.modules["pydub"]
-if not hasattr(pydub_mock, "AudioSegment"):
-    pydub_mock.AudioSegment = MagicMock()
 
 from pipelines.long_video_pipeline import LongVideoPipeline
 
@@ -31,7 +29,7 @@ from pipelines.long_video_pipeline import LongVideoPipeline
 @patch("pipelines.long_video_pipeline.write_long_script")
 @patch("pipelines.long_video_pipeline.save_script_to_temp")
 @patch("pipelines.long_video_pipeline.build_scenes")
-@patch("pipelines.long_video_pipeline.create_long_video")
+@patch("pipelines.long_video_pipeline.create_video")
 @patch("pipelines.long_video_pipeline.generate_long_youtube_title")
 @patch("pipelines.long_video_pipeline.build_upload_metadata")
 @patch("pipelines.long_video_pipeline.upload_to_youtube")

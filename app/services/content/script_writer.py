@@ -1,5 +1,3 @@
-import csv
-import io
 import os
 import random
 
@@ -15,29 +13,16 @@ logger = get_logger(__name__)
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 MAX_TOKENS_INPUT = 150_000
 
-# Fallbacks used if prompts.yaml can't be loaded
-_FALLBACK_SHORT_SYSTEM = (
-    "You are a viral YouTube Shorts news host writing spoken narration only. "
-    "Output continuous spoken words only — no titles, markdown, or stage directions. "
-    "Cold-open with a specific hook; use concrete facts from context; end with a brief follow CTA."
+_FALLBACK_SHORT_IDEA_SYSTEM = (
+    "You are a viral YouTube Shorts narrator. "
+    "Output continuous spoken narration only — no markdown, titles, bullets, or stage directions. "
+    "Cold-open with a hook, keep pacing tight, end with a brief follow CTA."
 )
-_FALLBACK_SHORT_USER = (
-    "{context}\n\n"
-    "Topic: {topic}\n\n"
-    "Write a 30–45 second Shorts script (3–5 punchy sentences). "
-    "Hook first, facts from context, short CTA. Spoken narration only."
-)
-
-_FALLBACK_DIGEST_SYSTEM = (
-    "You are a rapid-fire YouTube Shorts news host writing spoken digests. "
-    "Output continuous spoken narration only. Use only supplied article facts. "
-    "Cold-open hook, one beat per story, tight transitions, ~45–70 seconds, short follow CTA."
-)
-_FALLBACK_DIGEST_USER = (
-    "Domain: {domain}\n\n"
-    "Articles:\n{context}\n\n"
-    "Pick the 3–5 strongest stories, order by impact. "
-    "Write one continuous rapid-fire Shorts digest (~45–70 seconds). Spoken narration only."
+_FALLBACK_SHORT_IDEA_USER = (
+    "Channel / Niche: {channel_niche}\n"
+    "Topic: {topic}\n"
+    "Max spoken duration: {max_seconds} seconds (~{max_words} words).\n\n"
+    "Write the narration. Spoken words only."
 )
 
 _FALLBACK_LONG_SYSTEM = (
@@ -52,141 +37,50 @@ _FALLBACK_LONG_USER = (
     "Spoken narration only."
 )
 
-# Back-compat aliases used by older call sites
-_FALLBACK_SYSTEM = _FALLBACK_SHORT_SYSTEM
-_FALLBACK_USER_TEMPLATE = _FALLBACK_SHORT_USER
 
-
-def _get_prompt() -> tuple[str, str]:
-    """Load system + user_template from prompts.yaml; fall back to hardcoded strings."""
+def _get_short_idea_prompt() -> tuple[str, str]:
+    """Load system + user_template for idea-driven Shorts scripts."""
     try:
-        cfg = get_prompts_config().get("script_short", {})
+        cfg = get_prompts_config().get("script_short_idea", {})
         system = cfg.get("system", "").strip()
         user_tmpl = cfg.get("user_template", "").strip()
         if system and user_tmpl:
             return system, user_tmpl
     except Exception as exc:
-        logger.warning("Could not load prompts.yaml — using fallbacks: %s", exc)
-    return _FALLBACK_SHORT_SYSTEM, _FALLBACK_SHORT_USER
+        logger.warning("Could not load script_short_idea from prompts.yaml: %s", exc)
+    return _FALLBACK_SHORT_IDEA_SYSTEM, _FALLBACK_SHORT_IDEA_USER
 
 
-def _get_digest_prompt() -> tuple[str, str]:
-    """Load system + user_template for digest scripts from prompts.yaml."""
-    try:
-        cfg = get_prompts_config().get("script_digest", {})
-        system = cfg.get("system", "").strip()
-        user_tmpl = cfg.get("user_template", "").strip()
-        if system and user_tmpl:
-            return system, user_tmpl
-    except Exception as exc:
-        logger.warning("Could not load script_digest from prompts.yaml: %s", exc)
-    return _FALLBACK_DIGEST_SYSTEM, _FALLBACK_DIGEST_USER
-
-
-@retry(max_attempts=3, delay=5.0)
-def _call_script_api(topic: str, context: str, prompt_override: str | None = None) -> str | None:
-    system_prompt, user_template = _get_prompt()          # ← load from YAML
-    
-    user_content = user_template.format(context=context, topic=topic)
+def write_short_script(
+    topic: str,
+    channel_niche: str = "general",
+    *,
+    max_seconds: int = 60,
+    prompt_override: str | None = None,
+) -> str | None:
+    """Generate a Shorts narration targeting max_seconds spoken (~2.3 words/sec)."""
+    max_words = max(40, int(max_seconds * 2.3))
+    system_prompt, user_template = _get_short_idea_prompt()
+    user_content = user_template.format(
+        topic=topic,
+        channel_niche=channel_niche,
+        max_seconds=max_seconds,
+        max_words=max_words,
+    )
     if prompt_override:
         user_content += f"\n\nAdditional Instructions: {prompt_override}"
 
     payload = {
-        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        "max_tokens": 1200,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {
-                "role": "user",
-                "content": user_content,
-            },
-        ],
-    }
-    response = requests.post(
-        url=API_URL,
-        headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-            "Content-Type": "application/json",
-        },
-        json=payload,
-        timeout=60,
-    )
-    data = response.json()
-    if "choices" in data:
-        return data["choices"][0]["message"]["content"].strip()
-    logger.error("Script API unexpected response: %s", data)
-    return None
-
-
-def generate_script(topic: str, article_context: dict | None = None, prompt_override: str | None = None) -> str | None:
-    """Generate a 30-45 second YouTube Shorts script via OpenRouter."""
-    context = _build_context(topic, article_context)
-    try:
-        raw_script = _call_script_api(topic, context, prompt_override)
-        if not raw_script:
-            return None
-            
-        # Clean LLM fluff (removes instructions or conversational filler)
-        cleaned = _clean_llm_script(raw_script)
-        
-        # Safety cap: If it's still way too long for a Short (e.g. > 2000 chars), truncate
-        if len(cleaned) > 1500:
-            logger.warning("Script too long (%d chars), truncating for safety.", len(cleaned))
-            cleaned = cleaned[:1500] + "..."
-            
-        return cleaned
-    except Exception as exc:
-        logger.error("Script generation failed for topic '%s': %s", topic, exc)
-        return None
-
-
-def build_digest_article_context(domain: str, articles: list[dict]) -> str:
-    """Build LLM context for a domain digest as raw CSV rows so each row is clearly a separate article."""
-    if not articles:
-        return f"No recent news items for the '{domain}' domain."
-
-    output = io.StringIO()
-    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
-    writer.writerow(["article_id", "source", "published_at", "fetched_at", "title", "summary"])
-
-    for a in articles:
-        aid = str(a.get("article_id") or "").strip()
-        source = str(a.get("source") or "Unknown").strip()
-        published = str(a.get("published_at") or "").strip()
-        fetched = str(a.get("fetched_at") or "").strip()
-        title = str(a.get("title") or "").strip()
-        summary = str(a.get("summary") or a.get("content") or "").strip()
-        writer.writerow([aid, source, published, fetched, title, summary])
-
-    csv_text = output.getvalue().strip()
-    return (
-        f"Here is the raw CSV data of recent news articles for the '{domain}' domain. "
-        "Each row below represents a distinct, separate news article from its respective source feed:\n\n"
-        f"{csv_text}"
-    )
-
-
-def generate_digest_script(domain: str, articles: list[dict], prompt_override: str | None = None) -> str | None:
-    """Generate a 30-50 second rapid-fire YouTube Shorts digest script."""
-    system_prompt, user_template = _get_digest_prompt()
-    
-    context = build_digest_article_context(domain, articles)
-    if len(context) > MAX_TOKENS_INPUT:
-        context = context[:MAX_TOKENS_INPUT]
-        
-    user_content = user_template.format(context=context, domain=domain)
-    if prompt_override:
-        user_content += f"\n\nAdditional Instructions: {prompt_override}"
-
-    payload = {
-        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "model": os.getenv(
+            "OPENROUTER_SCRIPT_MODEL",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        ),
         "max_tokens": 1200,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
         ],
     }
-    
     try:
         response = requests.post(
             url=API_URL,
@@ -198,25 +92,22 @@ def generate_digest_script(domain: str, articles: list[dict], prompt_override: s
             timeout=60,
         )
         data = response.json()
-        
         if "choices" in data:
             raw_script = data["choices"][0]["message"]["content"].strip()
             cleaned = _clean_llm_script(raw_script)
-            if len(cleaned) > 2000:
-                logger.warning("Digest script too long (%d chars), truncating.", len(cleaned))
-                cleaned = cleaned[:2000] + "..."
+            if len(cleaned) > 1500:
+                logger.warning("Short idea script too long (%d chars), truncating.", len(cleaned))
+                cleaned = cleaned[:1500] + "..."
             return cleaned
-            
-        logger.error("Digest script API unexpected response: %s", data)
+        logger.error("Short idea script API unexpected response: %s", data)
         return None
     except Exception as exc:
-        logger.error("Digest script generation failed for domain '%s': %s", domain, exc)
+        logger.error("Short idea script generation failed for topic '%s': %s", topic, exc)
         return None
 
 
 def _clean_llm_script(text: str) -> str:
     """Remove instructions, prefixes, and formatting often added by LLMs."""
-    # Remove common prefixes
     prefixes = [
         "Here is a viral YouTube Shorts script",
         "Here is the script",
@@ -224,27 +115,24 @@ def _clean_llm_script(text: str) -> str:
         "Spoken words only:",
         "YouTube Shorts Script:",
     ]
-    
+
     lines = text.split("\n")
     processed_lines = []
-    
+
     for line in lines:
         line = line.strip()
         if not line:
             continue
-            
-        # Skip lines that look like instructions or metadata
+
         if any(line.lower().startswith(p.lower()) for p in ["requirements:", "hook:", "duration:", "sentences:", "format:"]):
             continue
         if any(line.lower().endswith(p.lower()) for p in ["seconds", "short sentences", "nothing else"]):
             if "script" in line.lower() or "produce" in line.lower():
                 continue
-                
-        # Remove markdown bolding/italics
+
         line = line.replace("**", "").replace("__", "").replace("*", "")
-        
         processed_lines.append(line)
-        
+
     return " ".join(processed_lines)
 
 
@@ -320,7 +208,7 @@ def _call_topic_generator_api(
             "Each topic should be specific, factual, and suitable for a {duration}-minute video.\n"
             "Return only a numbered list of topics, nothing else."
         )
-    
+
     if not system:
         system = "You are a YouTube content strategist. Generate unique video topics."
     if not user_tmpl:
@@ -328,7 +216,7 @@ def _call_topic_generator_api(
             'Generate {count} unique YouTube video topic ideas for the "{domain}" niche.\n'
             "Return only a numbered list of topics."
         )
-    
+
     payload = {
         "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-super-120b-a12b:free"),
         "max_tokens": 1500,
@@ -344,7 +232,7 @@ def _call_topic_generator_api(
             },
         ],
     }
-    
+
     response = requests.post(
         url=API_URL,
         headers={
@@ -355,11 +243,11 @@ def _call_topic_generator_api(
         timeout=60,
     )
     data = response.json()
-    
+
     if "choices" not in data:
         logger.error("Topic generator API unexpected response: %s", data)
         return []
-    
+
     raw_text = data["choices"][0]["message"]["content"].strip()
     return _parse_topic_list(raw_text)
 
@@ -382,17 +270,7 @@ def generate_topics(
     count: int = 5,
     duration_minutes: int = 5,
 ) -> list[str]:
-    """
-    Generate topic ideas for a given domain/niche using the topic_generator prompt.
-    
-    Args:
-        domain: The niche/domain for topic ideation (e.g., 'philosophy', 'simulation').
-        count: Number of topics to generate.
-        duration_minutes: Target video duration for the topics.
-    
-    Returns:
-        List of topic strings.
-    """
+    """Generate topic ideas for a given domain/niche using the topic_generator prompt."""
     try:
         topics = _call_topic_generator_api(domain, count, duration_minutes)
         logger.info("Generated %d topics for domain '%s'", len(topics), domain)
@@ -406,39 +284,13 @@ def select_topic(
     topics: list[str],
     strategy: str = "first",
 ) -> str | None:
-    """
-    Select a topic from the generated list based on strategy.
-    
-    Args:
-        topics: List of generated topics.
-        strategy: Selection strategy - 'first', 'random', or 'ranked'.
-    
-    Returns:
-        Selected topic string, or None if list is empty.
-    """
+    """Select a topic from the generated list based on strategy."""
     if not topics:
         return None
-    
+
     if strategy == "random":
         return random.choice(topics)
     elif strategy == "ranked":
         return topics[0]
     else:
         return topics[0]
-
-
-def _build_context(topic: str, article_context: dict | None) -> str:
-    if article_context:
-        ctx = (
-            "Based on this selected trending article:\n"
-            f"- Title: {article_context.get('title', '')}\n"
-            f"- Summary: {article_context.get('summary', '')}\n"
-            f"- Published: {article_context.get('published_at', '')}\n"
-            f"- Topic domain: {article_context.get('domain', '')}\n"
-        )
-    else:
-        ctx = f"General topic: {topic}\n"
-
-    if len(ctx) > MAX_TOKENS_INPUT:
-        ctx = ctx[:MAX_TOKENS_INPUT]
-    return ctx

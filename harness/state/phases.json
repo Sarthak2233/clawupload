@@ -1,8 +1,8 @@
 {
-  "version": "1.3.0",
-  "updated": "2026-07-26",
+  "version": "1.4.0",
+  "updated": "2026-08-01",
   "intent": {
-    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); first-class RSS feed audit/rescrape and full safe StudioState micro-config from the control plane; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
+    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); topic-file Shorts (topics/shorts_<CHANNEL>.txt) with Topic Audit + CRUD from the control plane; long hybrid pipelines; full safe StudioState micro-config; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
     "constraints": [
       "No new public domain purchase required for this remote path",
       "No App Store distribution; private device install or Safari MVP only",
@@ -15,7 +15,10 @@
   "product_invariants": {
     "long_video": {
       "aspect_ratio": "16:9",
-      "resolution": [1920, 1080],
+      "resolution": [
+        1920,
+        1080
+      ],
       "burn_subtitles": false,
       "youtube_title": "auto_from_script_with_template_fallback"
     },
@@ -24,7 +27,10 @@
       "burn_subtitles": true
     },
     "music": {
-      "env_keys": ["CLAWUPLOAD_INCLUDE_MUSIC", "CLAWUPLOAD_INCLUDE_MUSIC_PATH"],
+      "env_keys": [
+        "CLAWUPLOAD_INCLUDE_MUSIC",
+        "CLAWUPLOAD_INCLUDE_MUSIC_PATH"
+      ],
       "compose_forwarded": true,
       "path_rule": "relative_under_music_root"
     },
@@ -84,8 +90,9 @@
     "In-place overwrite of an existing Omni secrets profile payload"
   ],
   "config_allowlist": [
-    "active_configurations.shorts.default_domain",
-    "active_configurations.shorts.num_images",
+    "active_configurations.shorts.default_channel",
+    "active_configurations.shorts.default_topics_file",
+    "active_configurations.active_channel_id",
     "active_configurations.long.default_niche",
     "active_configurations.long.num_scenes",
     "active_configurations.long.num_images",
@@ -126,6 +133,11 @@
       "id": "post_upload_temp_cleanup",
       "status": "done",
       "summary": "finalize_successful_run clears checkpoint, voice cache, and pipeline temp media so the next topic cannot reuse stale scene-index files"
+    },
+    {
+      "id": "shorts_topic_file_composer",
+      "status": "done",
+      "summary": "Shorts unified on topics/shorts_<CHANNEL>.txt + topic_store; shared composer.create_video; 9:16 burn_subtitles; RSS digest/content-type removed"
     }
   ],
   "microcontrollers": [
@@ -139,19 +151,15 @@
     },
     {
       "id": "catalog",
-      "responsibility": "List domains, niches, and playlists for produce UI"
+      "responsibility": "List channels, niches, and playlists for produce UI"
     },
     {
-      "id": "rss_audit",
-      "responsibility": "Per-feed health (working/not), last fetch, entry counts, errors; queue unuploaded vs uploaded by domain; processed history summary"
-    },
-    {
-      "id": "rss_rescrape",
-      "responsibility": "Force refresh of active article queue; surface all-uploaded/exhausted state and before/after rescrape counts"
+      "id": "topic_audit",
+      "responsibility": "Topic Audit + CRUD for channel topic files: list pending vs processed topics per channel (topics/shorts_<CHANNEL>.txt vs output/topics_processed_<channel>.csv); create/append topic lines; update/edit topic text; delete/remove topics; optional unmark/reset processed rows; surface queue counts and exhausted state; never invent topics from RSS"
     },
     {
       "id": "produce",
-      "responsibility": "Start Shorts or Long runs with domain/niche/prompt/music options; long runs accept num_scenes and num_images (enforced via long_scene_limits mins)"
+      "responsibility": "Start Shorts or Long runs with channel/niche/topic/from-file/music options; long runs accept num_scenes and num_images; Shorts driven by topics/shorts_<CHANNEL>.txt or --topic override"
     },
     {
       "id": "run_progress",
@@ -163,7 +171,7 @@
     },
     {
       "id": "config",
-      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only — account secrets belong to the secrets microcontroller / Omni Settings."
+      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only \u2014 account secrets belong to the secrets microcontroller / Omni Settings."
     },
     {
       "id": "voice",
@@ -171,7 +179,7 @@
     },
     {
       "id": "secrets",
-      "responsibility": "BYOK Omni Settings: list profiles (redacted presence only); append new profile; select active_profile_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
+      "responsibility": "BYOK Omni Settings and .env multi-channel discovery: list profiles/channels (redacted presence only); append new profile; select active_profile_id / active_channel_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
     }
   ],
   "phases": [
@@ -183,7 +191,7 @@
       "depends_on": [],
       "microcontrollers": [],
       "deliverables": [
-        "Create phases.json with intent, access, microcontrollers, and phases P0–P6",
+        "Create phases.json with intent, access, microcontrollers, and phases P0\u2013P6",
         "Relocate to harness/state/phases.json and point OPERATIONS_MANUAL at it"
       ],
       "touches": [
@@ -198,42 +206,46 @@
       "out_of_scope": [
         "Control API implementation",
         "iOS or web client",
-        "RSS audit service code"
+        "Topic audit service code"
       ]
     },
     {
       "id": "P1",
-      "name": "RSS audit core",
+      "name": "Topic audit + CRUD core",
       "status": "pending",
-      "goal": "Make feed health, active queue, processed history, and force rescrape visible and actionable from the Studio CLI without HTTP.",
-      "depends_on": ["P0"],
-      "microcontrollers": ["rss_audit", "rss_rescrape"],
+      "goal": "Make per-channel Shorts topic queues auditable and editable from the Studio CLI: list pending/processed, add/edit/delete topic lines, and optional unmark of processed rows \u2014 without HTTP.",
+      "depends_on": [
+        "P0"
+      ],
+      "microcontrollers": [
+        "topic_audit"
+      ],
       "deliverables": [
-        "Service to probe each RSS_FEEDS entry: ok/fail, parse signal, entry count, latency",
-        "Queue audit from output/articles_active.csv and output/topics_processed.csv: unuploaded vs uploaded by domain, processed counts, queue_exhausted flag",
-        "CLI commands such as studio feeds status, studio feeds audit, studio feeds rescrape",
-        "Persist last audit snapshot to output/feeds_audit.json",
-        "Force rescrape via existing refresh_active_article_queue path with before/after counts",
-        "TDD tests for audit helpers; mock external feed HTTP"
+        "Extend topic_store (or thin topic_audit helpers) with: list_topics(channel) pending+processed, add_topic, update_topic, delete_topic, unmark_processed",
+        "CLI: studio topics list|audit|add|edit|delete|unmark [--channel CHANNEL]",
+        "Audit snapshot: pending_count, processed_count, exhausted flag; optional persist to output/topics_audit.json",
+        "CRUD mutates topics/shorts_<CHANNEL>.txt; processed history stays in output/topics_processed_<channel>.csv",
+        "TDD for parse/CRUD/audit helpers (tmp_path); no network"
       ],
       "touches": [
-        "app/services/content/rss_service.py",
-        "app/services/storage/metadata_store.py",
+        "app/services/content/topic_store.py",
         "app/cli/main.py",
-        "output/feeds_audit.json",
+        "output/topics_audit.json",
+        "topics/",
         "tests/"
       ],
       "acceptance": [
-        "feeds status shows each configured feed as working or not with last error when failed",
-        "feeds audit reports unuploaded/uploaded/processed counts and exhausted state from CSVs",
-        "feeds rescrape refreshes the active queue and writes feeds_audit.json",
-        "Unit tests cover audit helpers without live network",
+        "topics list/audit shows pending vs processed for a channel from file + CSV",
+        "topics add/edit/delete updates the channel topics file and is reflected on next list",
+        "topics unmark removes or clears a processed CSV row so the topic can run again",
+        "exhausted flag true when all file topics are processed",
+        "Unit tests cover CRUD/audit without live network",
         "bash harness/verify.sh passes"
       ],
       "out_of_scope": [
         "HTTP Control API",
         "Phone UI",
-        "Changing RSS_FEEDS catalog UX beyond audit"
+        "Editing playlists.yaml from CLI"
       ]
     },
     {
@@ -241,8 +253,13 @@
       "name": "Control API skeleton",
       "status": "pending",
       "goal": "Expose a Tailscale-reachable authenticated Control API with health and studio status only.",
-      "depends_on": ["P1"],
-      "microcontrollers": ["connection", "studio_status"],
+      "depends_on": [
+        "P1"
+      ],
+      "microcontrollers": [
+        "connection",
+        "studio_status"
+      ],
       "deliverables": [
         "Thin FastAPI (or equivalent) control service added to Compose",
         "Bind for Tailnet access; document firewall: no public publish",
@@ -264,7 +281,7 @@
         "bash harness/verify.sh passes"
       ],
       "out_of_scope": [
-        "RSS HTTP endpoints",
+        "Topic audit HTTP endpoints",
         "Run start endpoints",
         "iOS app binary",
         "Omni secrets profile CRUD"
@@ -275,8 +292,13 @@
       "name": "Remote laptop XTTS plane",
       "status": "pending",
       "goal": "Wire and document StudioState so the VPS points at laptop XTTS over Tailscale; status reports availability; offline runs still succeed via gTTS fallback.",
-      "depends_on": ["P2"],
-      "microcontrollers": ["voice", "studio_status"],
+      "depends_on": [
+        "P2"
+      ],
+      "microcontrollers": [
+        "voice",
+        "studio_status"
+      ],
       "deliverables": [
         "Ops notes: run XTTS on laptop (scripts/start_xtts_api.py or compose TTS profile), Tailscale up, set voice.xtts_service_url to laptop MagicDNS",
         "Prefer voice.provider=xtts with automatic gTTS fallback via existing _check_xtts_service behavior; add/confirm tests",
@@ -291,8 +313,8 @@
         "harness/state/phases.json"
       ],
       "acceptance": [
-        "Laptop XTTS online → runs use XTTS at configured voice.xtts_service_url",
-        "Laptop XTTS offline → runs use gTTS without aborting the pipeline",
+        "Laptop XTTS online \u2192 runs use XTTS at configured voice.xtts_service_url",
+        "Laptop XTTS offline \u2192 runs use gTTS without aborting the pipeline",
         "voice.xtts_service_url is configurable via StudioState",
         "bash harness/verify.sh passes"
       ],
@@ -304,17 +326,23 @@
     },
     {
       "id": "P3",
-      "name": "Wire RSS into Control API",
+      "name": "Wire Topic Audit CRUD into Control API",
       "status": "pending",
-      "goal": "Expose feed audit, queue status, and force rescrape over the Control API for the phone remote.",
-      "depends_on": ["P2"],
-      "microcontrollers": ["rss_audit", "rss_rescrape"],
+      "goal": "Expose channel topic audit and CRUD over the Control API so the phone remote can inspect queues and manage topics/shorts_<CHANNEL>.txt safely.",
+      "depends_on": [
+        "P2"
+      ],
+      "microcontrollers": [
+        "topic_audit"
+      ],
       "deliverables": [
-        "GET /v1/feeds",
-        "GET /v1/feeds/audit",
-        "GET /v1/queue",
-        "POST /v1/feeds/rescrape",
-        "Rescrape semantics: when all_uploaded or empty queue, refresh via refresh_active_article_queue; return before/after counts"
+        "GET /v1/topics?channel= \u2014 list pending + processed with counts",
+        "GET /v1/topics/audit?channel= \u2014 audit summary (pending/processed/exhausted)",
+        "POST /v1/topics \u2014 append topic (body: channel, topic_text)",
+        "PATCH /v1/topics/{topic_hash} \u2014 edit topic text in the channel file",
+        "DELETE /v1/topics/{topic_hash} \u2014 remove topic line from file",
+        "POST /v1/topics/{topic_hash}/unmark \u2014 clear processed CSV row so topic can re-run",
+        "Auth same as Control API bearer; reject cross-channel hash mismatch"
       ],
       "touches": [
         "app/",
@@ -322,9 +350,9 @@
         "harness/state/phases.json"
       ],
       "acceptance": [
-        "GET /v1/feeds lists configured feeds with last known health from feeds_audit.json or live probe",
-        "GET /v1/queue reports unuploaded and uploaded by domain plus processed summary",
-        "POST /v1/feeds/rescrape updates articles_active.csv and returns before/after counts",
+        "GET /v1/topics returns pending and processed lists for the channel",
+        "POST/PATCH/DELETE mutate topics/shorts_<CHANNEL>.txt and are visible on subsequent GET",
+        "POST unmark allows next_unprocessed_topic to return that topic again",
         "bash harness/verify.sh passes"
       ],
       "out_of_scope": [
@@ -337,11 +365,22 @@
       "name": "Produce, scheduler, config, and secrets API",
       "status": "pending",
       "goal": "Complete the control-plane HTTP surface for runs, catalog, farmer, voice, full safe StudioState micro-config, and BYOK append-only secrets profiles.",
-      "depends_on": ["P3", "P2V"],
-      "microcontrollers": ["produce", "run_progress", "scheduler", "config", "catalog", "voice", "secrets"],
+      "depends_on": [
+        "P3",
+        "P2V"
+      ],
+      "microcontrollers": [
+        "produce",
+        "run_progress",
+        "scheduler",
+        "config",
+        "catalog",
+        "voice",
+        "secrets"
+      ],
       "deliverables": [
         "POST /v1/runs and GET /v1/runs/{id}",
-        "Catalog list endpoints for domains, niches, playlists",
+        "Catalog list endpoints for channels, niches, playlists",
         "Scheduler enable/disable and status endpoints",
         "GET/PATCH /v1/config covering the full config_allowlist including long.num_scenes / long.num_images (mins from long_scene_limits) and all voice.* / other micro-keys",
         "Async run execution so the phone does not block on full render",
@@ -378,14 +417,15 @@
       "id": "P5",
       "name": "Phone client MVP",
       "status": "pending",
-      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with RSS Audit, Voice, and Omni Settings (BYOK secrets) as first-class screens.",
-      "depends_on": ["P4"],
+      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with Topic Audit (CRUD), Voice, and Omni Settings (BYOK secrets) as first-class screens.",
+      "depends_on": [
+        "P4"
+      ],
       "microcontrollers": [
         "connection",
         "studio_status",
         "catalog",
-        "rss_audit",
-        "rss_rescrape",
+        "topic_audit",
         "produce",
         "run_progress",
         "scheduler",
@@ -396,7 +436,7 @@
       "deliverables": [
         "SwiftUI app or mobile web shell against the Control API over Tailscale",
         "Screens/modules mapped 1:1 to microcontrollers",
-        "RSS Audit screen: working/broken feeds, processed vs pending queue, rescrape action",
+        "Topic Audit screen: pending vs processed per channel; add/edit/delete topics; unmark processed; exhausted indicator",
         "Voice screen: online/offline, xtts_service_url, provider preference, will-use-gTTS-if-offline indicator",
         "Config screen can edit the full safe micro-config allowlist including long scene/image counts",
         "Omni Settings: add profile (paste keys), list profiles (redacted), activate, soft-retire; cannot start runs on VPS without an active complete profile",
@@ -408,7 +448,7 @@
         "mobile/ or equivalent client tree if added"
       ],
       "acceptance": [
-        "From cellular Tailscale, operator can view status, audit feeds, rescrape, set voice URL, manage Omni secrets profiles, and start a Shorts run",
+        "From cellular Tailscale, operator can view status, audit/CRUD topics, set voice URL, manage Omni secrets profiles, and start a Shorts run (--from-file or --topic)",
         "Connection failure states are visible when Tailscale or API is down",
         "Voice screen shows effective backend when laptop XTTS is offline",
         "Produce is blocked when no active secrets profile with mandatory keys (VPS path)",
@@ -424,15 +464,21 @@
       "name": "VPS harden and ops polish",
       "status": "pending",
       "goal": "Document and harden the VPS + Tailscale three-node production loop (phone, VPS, laptop XTTS) for daily phone remote use, including BYOK secrets backup.",
-      "depends_on": ["P5"],
-      "microcontrollers": ["connection", "voice", "secrets"],
+      "depends_on": [
+        "P5"
+      ],
+      "microcontrollers": [
+        "connection",
+        "voice",
+        "secrets"
+      ],
       "deliverables": [
         "Compose service wiring finalized for control API on VPS",
         "Tailscale three-node runbook: phone + VPS + laptop XTTS (MagicDNS, voice.xtts_service_url)",
         "API token rotation notes",
-        "Backup note for articles_active.csv, topics_processed.csv, feeds_audit.json, and gitignored operator_secrets.json (append-only multi-profile)",
+        "Backup note for topics/shorts_*.txt, output/topics_processed_*.csv, optional topics_audit.json, and gitignored operator_secrets.json (append-only multi-profile)",
         "Gitignore checklist confirming output/operator_secrets.json is never committed",
-        "Ops manual section: Phone remote (Tailscale) including laptop voice plane and BYOK Omni Settings"
+        "Ops manual section: Phone remote (Tailscale) including laptop voice plane, Topic Audit CRUD, and BYOK Omni Settings"
       ],
       "touches": [
         "docker-compose.yml",
@@ -442,7 +488,7 @@
         "harness/state/phases.json"
       ],
       "acceptance": [
-        "Ops manual documents full loop: phone to status to RSS audit to rescrape to voice check to Omni secrets to start Shorts",
+        "Ops manual documents full loop: phone to status to Topic Audit/CRUD to voice check to Omni secrets to start Shorts",
         "Control API and XTTS remain Tailscale-private by documented default",
         "BYOK append-only multi-profile store and backup/gitignore notes are documented",
         "bash harness/verify.sh passes if code changed"
@@ -450,6 +496,117 @@
       "out_of_scope": [
         "Public Cloudflare tunnel as primary path",
         "Multi-tenant auth"
+      ]
+    },
+    {
+      "id": "P7",
+      "name": "Multi-Channel Discovery & Universal Long-Form Routing",
+      "status": "done",
+      "goal": "Support multi-channel discovery from both Omni Settings and .env file suffix keys (e.g. YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>), and ensure Long-Form video production is universally available as a target for all channels.",
+      "depends_on": [
+        "P4",
+        "P6"
+      ],
+      "microcontrollers": [
+        "secrets",
+        "produce",
+        "catalog"
+      ],
+      "deliverables": [
+        "Channel discovery service merging BYOK Omni Settings profiles and .env suffix keys (YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>)",
+        "Ensure any selected channel can route to either ShortsPipeline or LongVideoPipeline (long_idea)",
+        "CLI commands studio channels list and studio channels activate <id>",
+        "Control API /v1/channels endpoint for channel enumeration and selection",
+        "TDD tests for multi-channel discovery and activation"
+      ],
+      "touches": [
+        "app/services/storage/secrets_store.py",
+        "app/core/config.py",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Channels defined in .env or Omni Settings are listed via studio channels list and Control API",
+        "Activating a channel switches upload credentials for subsequent runs",
+        "Long-Form pipeline can target any selected channel",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Multi-tenant auth",
+        "Phone UI channel switcher (P9)"
+      ]
+    },
+    {
+      "id": "P8",
+      "name": "Topic-file Shorts & Interactive CLI Prompting",
+      "status": "done",
+      "goal": "ShortsPipeline is topic-file / --topic driven (shorts_idea), with interactive TTY prompting for channel and topic source when flags are omitted.",
+      "depends_on": [
+        "P7"
+      ],
+      "microcontrollers": [
+        "produce",
+        "config",
+        "catalog"
+      ],
+      "deliverables": [
+        "Interactive TTY prompt in studio produce (or ./run.sh run) to select target channel and topic source (--from-file vs --topic)",
+        "script_short_idea prompt and shorts_idea pipeline profile",
+        "Channel-routed playlists with topics_file: topics/shorts_<CHANNEL>.txt",
+        "ShortsPipeline uses topic_store + shared composer (9:16)",
+        "TDD for topic_store and shorts pipeline rewrite"
+      ],
+      "touches": [
+        "app/configs/prompts.yaml",
+        "app/configs/playlists.yaml",
+        "app/pipelines/shorts_pipeline.py",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Running studio produce in interactive TTY prompts for channel and topic source",
+        "--from-file pulls next unprocessed topic; --topic runs a single override",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Rewriting video or audio rendering engines",
+        "iOS client UI (P9)"
+      ]
+    },
+    {
+      "id": "P9",
+      "name": "Multi-Channel Phone Control & Selective Scheduling",
+      "status": "pending",
+      "goal": "Enable channel switching and profile-aware selective scheduling (topic-file Shorts and long-form) directly from the Control Plane Phone UI and background farmer.",
+      "depends_on": [
+        "P8",
+        "P5"
+      ],
+      "microcontrollers": [
+        "secrets",
+        "produce",
+        "scheduler",
+        "config"
+      ],
+      "deliverables": [
+        "Channel Switcher UI in the Phone MVP client mapped to /v1/channels",
+        "Scheduler enhancement for multi-channel jobs reading playlists.yaml channel + schedule + topics_file",
+        "Control API endpoints to configure per-channel scheduler rules",
+        "Documentation in docs/OPERATIONS_MANUAL.md for multi-channel automation"
+      ],
+      "touches": [
+        "app/scheduler/scheduler.py",
+        "docs/OPERATIONS_MANUAL.md",
+        "harness/state/phases.json",
+        "mobile/"
+      ],
+      "acceptance": [
+        "Operator can switch active channel from phone and start topic-file Shorts (--from-file) or Long-Form run",
+        "Scheduler can run scheduled jobs across multiple channels, each consuming one topic from its file per tick",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "App Store submission"
       ]
     }
   ]

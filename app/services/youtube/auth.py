@@ -79,16 +79,66 @@ def _read_token_file(path: str) -> dict:
     return _parse_token_payload(token_path.read_text(encoding="utf-8"))
 
 
-def _load_token_from_env() -> dict | None:
+def get_available_env_channels() -> list[str]:
+    """Discover available channel names from YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL> and DEVELOPER_API_KEY_YOUTUBE_<CHANNEL>."""
+    channels: set[str] = set()
+    for key in os.environ:
+        if key.startswith("YOUTUBE_ACCESS_TOKEN_JSON_"):
+            suffix = key[len("YOUTUBE_ACCESS_TOKEN_JSON_"):].strip()
+            if suffix:
+                channels.add(suffix)
+        elif key.startswith("DEVELOPER_API_KEY_YOUTUBE_"):
+            suffix = key[len("DEVELOPER_API_KEY_YOUTUBE_"):].strip()
+            if suffix:
+                channels.add(suffix)
+    return sorted(channels)
+
+
+def _load_token_from_env(channel: str | None = None) -> dict | None:
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if target_channel:
+        target_channel = target_channel.strip().upper()
+        env_name = f"YOUTUBE_ACCESS_TOKEN_JSON_{target_channel}"
+        raw = os.getenv(env_name)
+        if not raw:
+            # Strict mode: no fallback to un-suffixed YOUTUBE_ACCESS_TOKEN_JSON
+            return None
+        logger.debug("Loading YouTube credentials from %s", env_name)
+        info = _parse_token_payload(raw)
+        dev_key = os.getenv(f"DEVELOPER_API_KEY_YOUTUBE_{target_channel}")
+        if dev_key:
+            info["developer_api_key"] = dev_key
+        return info
+
     for env_name in ("YOUTUBE_ACCESS_TOKEN_JSON", "YOUTUBE_ACCESS_TOKEN"):
         raw = os.getenv(env_name)
         if raw:
             logger.debug("Loading YouTube credentials from %s", env_name)
-            return _parse_token_payload(raw)
+            info = _parse_token_payload(raw)
+            dev_key = os.getenv("DEVELOPER_API_KEY_YOUTUBE")
+            if dev_key:
+                info["developer_api_key"] = dev_key
+            return info
     return None
 
 
-def _load_token_from_file_env() -> dict | None:
+
+def _load_token_from_file_env(channel: str | None = None) -> dict | None:
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if target_channel:
+        target_channel = target_channel.strip().upper()
+        env_name = f"YOUTUBE_TOKEN_FILE_{target_channel}"
+        file_path = os.getenv(env_name)
+        if file_path:
+            logger.debug("Loading YouTube credentials from %s", env_name)
+            return _read_token_file(file_path)
+        channel_file = _DEFAULT_TOKEN_FILE.parent / f"youtube_token_{target_channel}.json"
+        if channel_file.is_file():
+            logger.debug("Loading YouTube credentials from %s", channel_file)
+            return _read_token_file(str(channel_file))
+        # Strict mode: no fallback to un-suffixed YOUTUBE_TOKEN_FILE / youtube_token.json
+        return None
+
     file_path = os.getenv("YOUTUBE_TOKEN_FILE")
     if file_path:
         logger.debug("Loading YouTube credentials from YOUTUBE_TOKEN_FILE")
@@ -125,34 +175,34 @@ def _refresh_if_needed(creds: Credentials) -> Credentials:
     return creds
 
 
-def validate_youtube_auth_config() -> None:
+def validate_youtube_auth_config(channel: str | None = None) -> None:
     """
     Validate that YouTube upload credentials are configured.
     Call at startup before running expensive pipeline steps.
     """
-    if _load_token_from_env() or _load_token_from_file_env():
+    if _load_token_from_env(channel) or _load_token_from_file_env(channel):
         return
     if _CLIENT_SECRETS_PATH.is_file():
         return
     raise YouTubeAuthError(
         "YouTube upload credentials not configured. Set one of:\n"
-        "  - YOUTUBE_ACCESS_TOKEN_JSON (full OAuth JSON — recommended)\n"
+        "  - YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL> (full OAuth JSON — recommended)\n"
         "  - YOUTUBE_TOKEN_FILE or youtube_token.json at project root\n"
         "  - client_secrets.json for interactive OAuth setup\n"
-        "Note: DEVELOPER_API_KEY_YOUTUBE / API keys cannot upload videos; OAuth is required."
+        "Note: DEVELOPER_API_KEY_YOUTUBE_<CHANNEL> / API keys cannot upload videos; OAuth is required."
     )
 
 
-def get_credentials() -> Credentials:
+def get_credentials(channel: str | None = None) -> Credentials:
     """
     Build YouTube API credentials.
 
     Priority:
-    1. YOUTUBE_ACCESS_TOKEN_JSON or YOUTUBE_ACCESS_TOKEN (JSON string)
+    1. YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL> or YOUTUBE_ACCESS_TOKEN_JSON (JSON string)
     2. YOUTUBE_TOKEN_FILE or youtube_token.json at project root
     3. client_secrets.json + interactive OAuth flow (local setup only)
     """
-    info = _load_token_from_env() or _load_token_from_file_env()
+    info = _load_token_from_env(channel) or _load_token_from_file_env(channel)
     if info:
         try:
             creds = _credentials_from_info(info)
@@ -170,7 +220,14 @@ def get_credentials() -> Credentials:
     logger.info("Starting interactive OAuth flow (local setup) …")
     flow = InstalledAppFlow.from_client_secrets_file(str(_CLIENT_SECRETS_PATH), SCOPES)
     creds = flow.run_local_server(port=0)
-    token_out = _DEFAULT_TOKEN_FILE
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if target_channel:
+        target_channel = target_channel.strip().upper()
+        token_out = _DEFAULT_TOKEN_FILE.parent / f"youtube_token_{target_channel}.json"
+        env_key = f"YOUTUBE_ACCESS_TOKEN_JSON_{target_channel}"
+    else:
+        token_out = _DEFAULT_TOKEN_FILE
+        env_key = "YOUTUBE_ACCESS_TOKEN_JSON"
     token_out.write_text(creds.to_json(), encoding="utf-8")
-    logger.info("Saved OAuth token to %s — copy contents to YOUTUBE_ACCESS_TOKEN_JSON for Docker.", token_out)
+    logger.info("Saved OAuth token to %s — copy contents to %s for Docker or BYOK Omni Settings.", token_out, env_key)
     return creds

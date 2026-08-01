@@ -17,7 +17,7 @@ ClawUpload is controlled via the `run.sh` entry point, which wraps docker execut
 | :--- | :--- |
 | `./run.sh status` | Runs the cli dashboard to show scheduler, redis, and video statistics. |
 | `./run.sh list playlists` | Displays target YouTube playlists. |
-| `./run.sh list domains` | Lists available Shorts pipeline domains. |
+| `./run.sh list channels` | Lists available Shorts pipeline channels. |
 | `./run.sh list niches` | Lists available Long-form pipeline niches. |
 | `./run.sh run --pipeline [shorts/long]` | Executes a pipeline generation pass. |
 | `./run.sh bash` | Spawns an interactive shell inside the ClawUpload container. |
