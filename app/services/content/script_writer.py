@@ -1,3 +1,5 @@
+import csv
+import io
 import os
 import random
 
@@ -167,23 +169,29 @@ def generate_script(topic: str, article_context: dict | None = None, prompt_over
 
 
 def build_digest_article_context(domain: str, articles: list[dict]) -> str:
-    """Build LLM context for a domain digest, including publish/scrape dates."""
-    context_lines = [f"Here are the recent news items for the '{domain}' domain:"]
-    for i, a in enumerate(articles, 1):
-        context_lines.append(f"\nItem {i}:")
-        title = (a.get("title") or "").strip()
-        if title:
-            context_lines.append(f"- Title: {title}")
-        published = (a.get("published_at") or "").strip()
-        if published:
-            context_lines.append(f"- Published: {published}")
-        scraped = (a.get("fetched_at") or "").strip() if a.get("fetched_at") else ""
-        if scraped:
-            context_lines.append(f"- Scraped: {scraped}")
-        summary = (a.get("summary") or a.get("content") or "").strip()
-        if summary:
-            context_lines.append(f"- Summary: {summary}")
-    return "\n".join(context_lines)
+    """Build LLM context for a domain digest as raw CSV rows so each row is clearly a separate article."""
+    if not articles:
+        return f"No recent news items for the '{domain}' domain."
+
+    output = io.StringIO()
+    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
+    writer.writerow(["article_id", "source", "published_at", "fetched_at", "title", "summary"])
+
+    for a in articles:
+        aid = str(a.get("article_id") or "").strip()
+        source = str(a.get("source") or "Unknown").strip()
+        published = str(a.get("published_at") or "").strip()
+        fetched = str(a.get("fetched_at") or "").strip()
+        title = str(a.get("title") or "").strip()
+        summary = str(a.get("summary") or a.get("content") or "").strip()
+        writer.writerow([aid, source, published, fetched, title, summary])
+
+    csv_text = output.getvalue().strip()
+    return (
+        f"Here is the raw CSV data of recent news articles for the '{domain}' domain. "
+        "Each row below represents a distinct, separate news article from its respective source feed:\n\n"
+        f"{csv_text}"
+    )
 
 
 def generate_digest_script(domain: str, articles: list[dict], prompt_override: str | None = None) -> str | None:
