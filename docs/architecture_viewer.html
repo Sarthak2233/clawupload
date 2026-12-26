@@ -371,6 +371,22 @@
         <span class="nav-btn-title">Assets &amp; Media Routing</span>
         <span class="nav-btn-sub">assets_and_media_routing.svg</span>
       </button>
+
+      <div class="sidebar-heading">Cinema &amp; catalog (docs)</div>
+
+      <button class="nav-btn" type="button" role="button" tabindex="0"
+        onclick="showDocPointer('Movie / Universe (MVP)', 'No movie_pipeline_flow.svg yet. Scope: harness/state/phases.json M3–M5 (partial). Operator commands: docs/OPERATIONS_MANUAL.md §15. Shipped vs remaining: docs/movie_engine.md')"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <span class="nav-btn-title">Movie &amp; Universe</span>
+        <span class="nav-btn-sub">movie_engine.md</span>
+      </button>
+
+      <button class="nav-btn" type="button" role="button" tabindex="0"
+        onclick="showDocPointer('Studio catalog', 'clawupload_studio.db — publish + cinema verticals. Import API: services.studio_catalog.api. Full schema: docs/studio_catalog_schema.md')"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <span class="nav-btn-title">Studio Catalog</span>
+        <span class="nav-btn-sub">studio_catalog_schema.md</span>
+      </button>
     </sidebar>
 
     <!-- Main Viewer Stage -->
@@ -399,6 +415,16 @@
 
   <script>
     let currentZoom = 1;
+
+    function showDocPointer(title, desc) {
+      const img = document.getElementById('activeImage');
+      img.removeAttribute('src');
+      img.alt = title + ' (documentation pointer)';
+      document.getElementById('activeTitle').innerText = title;
+      document.getElementById('activeDesc').innerText = desc;
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      if (event && event.currentTarget) event.currentTarget.classList.add('active');
+    }
 
     function loadDiagram(path, title, desc) {
       const img = document.getElementById('activeImage');

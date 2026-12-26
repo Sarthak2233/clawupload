@@ -136,8 +136,8 @@ def _generate_xtts(
     base_url = config.xtts_service_url.rstrip("/")
     
     speed = config.base_speed
-    speed *= config.emotion_speed_modifiers.get(emotion, 1.0)
-    speed *= config.pace_speed_modifiers.get(pace, 1.0)
+    speed *= (config.emotion_speed_modifiers or {}).get(emotion, 1.0)
+    speed *= (config.pace_speed_modifiers or {}).get(pace, 1.0)
     
     payload = {
         "text": text,
@@ -193,8 +193,8 @@ def _generate_xtts_streaming(
     base_url = config.xtts_service_url.rstrip("/")
     
     speed = config.base_speed
-    speed *= config.emotion_speed_modifiers.get(emotion, 1.0)
-    speed *= config.pace_speed_modifiers.get(pace, 1.0)
+    speed *= (config.emotion_speed_modifiers or {}).get(emotion, 1.0)
+    speed *= (config.pace_speed_modifiers or {}).get(pace, 1.0)
     
     payload = {
         "text": text,

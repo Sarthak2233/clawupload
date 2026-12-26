@@ -1,6 +1,8 @@
 # ClawUpload — Automated YouTube Content Studio
 
-ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTube videos. It features a **Dynamic Control Plane** (CLI) for real-time orchestration of Shorts and Long-form content, with XTTS voice cloning and automatic playlist organization.
+ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTube videos. It features a **Dynamic Control Plane** (CLI) for real-time orchestration of **Shorts**, **Long-form**, and an experimental **Movie / Universe** cinema track, with XTTS voice cloning, **studio catalog** asset reuse, and automatic playlist organization.
+
+**Roadmap:** [`harness/state/phases.json`](harness/state/phases.json) (phone remote P1+ vs cinema M0–M5). Cinema MVP details: [`docs/movie_engine.md`](docs/movie_engine.md).
 
 ## Architecture
 
@@ -41,6 +43,9 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 │  Multi-Channel YouTube Upload + Playlist Manager                    │
 │  (Strict _<CHANNEL> OAuth / BYOK Omni Settings)                     │
 │                                                                     │
+│  [Movie / Universe] ──► universes/ YAML + studio_catalog (cinema)   │
+│       └── MVP planning + placeholder render (see docs/movie_engine)   │
+│                                                                     │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -50,6 +55,7 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 |------|---------|-----------------|---------|-------|-------------------------------|
 | **Shorts (topic file / `--topic`)** | `./run.sh run --pipeline shorts --channel TECH --from-file` | `topics/shorts_<CHANNEL>.txt` via topic_store, or `--topic` override | Hybrid stills + silent clips (9:16) | XTTS or gTTS | Selected channel (`_<CHANNEL>`), auto-playlist by channel |
 | **Long-form** | `./run.sh run --pipeline long` | AI topic_generator (niche-based) or `--topic` | Hybrid: silent clips + images (16:9) | XTTS with emotion/pace | Selected channel (`_<CHANNEL>`), auto-playlist by niche |
+| **Movie (MVP)** | `./run.sh run --pipeline movie` | `universes/` + premise flags | Placeholder stills → shared composer | Shared voice path | **No movie upload yet** — artifacts under `output/movies/` |
 
 **Key Features:**
 - **Multi-Channel Control Plane:** Seamlessly switch and target different YouTube channels (`_<CHANNEL>` suffixed credentials in `.env` or interactive TTY selection) with strict zero-fallback OAuth.
@@ -62,6 +68,7 @@ ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTu
 - **Autonomous Mode (Shorts Farmer):** Set-and-forget automation for Shorts production using a background scheduler and task queue (channel-keyed jobs).
 - **Automated Organization:** Automatic YouTube playlist creation and categorization.
 - **Content-hash Caching:** Avoids redundant audio synthesis for the same script content.
+- **Studio catalog:** `output/clawupload_studio.db` indexes publish + cinema generations for reuse ([`docs/studio_catalog_schema.md`](docs/studio_catalog_schema.md)).
 
 ## Operations
 

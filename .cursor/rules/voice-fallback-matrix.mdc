@@ -1,0 +1,11 @@
+---
+description: XTTS multi-character vs narrator rolling movie fallback
+globs:
+  - app/services/universe/voice_fallback_resolver.py
+  - app/pipelines/movie_pipeline.py
+alwaysApply: false
+---
+
+# Voice fallback matrix
+
+Multi-character XTTS only when XTTS is reachable **and** every selected character has `speaker_wav`. Otherwise narrator fallback + rolling_movie assembly; log `fallback_reason`.

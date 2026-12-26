@@ -1,8 +1,29 @@
 {
-  "version": "1.4.0",
-  "updated": "2026-08-01",
+  "version": "1.6.0",
+  "updated": "2026-12-26",
+  "documentation_sources": [
+    "harness/state/phases.json",
+    "harness/state/PLAN_INDEX.md",
+    "docs/OPERATIONS_MANUAL.md",
+    "docs/movie_engine.md",
+    "docs/studio_catalog_schema.md",
+    "AGENTS.md"
+  ],
+  "tracks": {
+    "phone_remote": {
+      "summary": "Tailscale + Control API + phone MVP for Shorts/Long operations (phases P1–P9).",
+      "north_star": "intent.summary",
+      "active_next": "P1"
+    },
+    "cinema_studio": {
+      "summary": "Studio catalog, universe YAML, experimental movie pipeline (phases M0–M5).",
+      "north_star": "Parallel track; does not block P1 unless a phase explicitly depends on an M phase.",
+      "active_next": "M3"
+    }
+  },
   "intent": {
     "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); topic-file Shorts (topics/shorts_<CHANNEL>.txt) with Topic Audit + CRUD from the control plane; long hybrid pipelines; full safe StudioState micro-config; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
+    "cinema_parallel": "In parallel, an optional cinema track (M0–M5) adds studio_catalog, universes/, and an MVP movie pipeline via CLI and a dev-only Control API bootstrap—see docs/movie_engine.md for shipped vs remaining scope.",
     "constraints": [
       "No new public domain purchase required for this remote path",
       "No App Store distribution; private device install or Safari MVP only",
@@ -35,7 +56,33 @@
       "path_rule": "relative_under_music_root"
     },
     "voice": "See access.voice_plane (laptop XTTS over Tailscale; gTTS if offline)",
-    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps"
+    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps",
+    "studio_catalog": {
+      "db_path": "output/clawupload_studio.db",
+      "dsn_env": "CLAWUPLOAD_CATALOG_DSN",
+      "ingest_timing": "on_gen",
+      "verticals": [
+        "publish",
+        "cinema"
+      ]
+    },
+    "cinema_reuse": {
+      "mode": "cinema_only",
+      "required_dimensions": [
+        "universe_id"
+      ],
+      "vertical_local": true,
+      "bridge_audit_table": "vertical_blob_bridge_audit"
+    },
+    "movie_video": {
+      "profiles": [
+        "movie_16x9",
+        "movie_9x16"
+      ],
+      "burn_subtitles": false,
+      "require_explicit_duration": true,
+      "require_explicit_aspect": true
+    }
   },
   "long_scene_limits": {
     "min_scenes": 8,
@@ -43,6 +90,18 @@
     "default_scenes": 22,
     "default_images": 15,
     "notes": "num_images <= num_scenes; video clips = num_scenes - num_images; video_clip_ratio is derived/compat optional"
+  },
+  "movie_scene_limits": {
+    "movie_16x9": {
+      "min_duration_seconds": 180,
+      "max_duration_seconds": 900,
+      "max_scenes": 48
+    },
+    "movie_9x16": {
+      "min_duration_seconds": 60,
+      "max_duration_seconds": 300,
+      "max_scenes": 24
+    }
   },
   "access": {
     "transport": "tailscale",
@@ -73,10 +132,10 @@
     }
   },
   "how_agents_use_this_file": [
-    "Read harness/state/phases.json",
-    "Pick the lowest pending phase whose depends_on are all done",
-    "Implement only that phase deliverables and acceptance",
-    "Mark phase status done and bump updated",
+    "Read harness/state/phases.json and harness/state/PLAN_INDEX.md",
+    "Pick the lowest phase whose status is pending or partial and whose depends_on are all done or partial (prefer the phone_remote track active_next unless the user asked for cinema work)",
+    "Implement only that phase deliverables; use acceptance_met / acceptance_remaining when status is partial",
+    "Mark phase status done only when acceptance_remaining is empty; bump version.updated",
     "Run bash harness/verify.sh before finishing any coding phase"
   ],
   "non_goals_until_amended": [
@@ -108,6 +167,11 @@
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
     "scheduler.enabled"
+  ],
+  "catalog_runtime_env": [
+    "CLAWUPLOAD_CATALOG_DSN",
+    "CLAWUPLOAD_NO_CATALOG",
+    "CLAWUPLOAD_FORCE_REGEN"
   ],
   "secrets_allowlist": [
     "OPENROUTER_API_KEY",
@@ -210,6 +274,208 @@
       ]
     },
     {
+      "id": "M0",
+      "name": "Studio catalog foundation",
+      "status": "done",
+      "goal": "Dual-vertical clawupload_studio.db with publish reuse for shorts/long and StudioCatalogPort portability.",
+      "depends_on": [
+        "P0"
+      ],
+      "microcontrollers": [
+        "catalog"
+      ],
+      "deliverables": [
+        "app/services/studio_catalog (DSN backends, migrations)",
+        "Publish reuse hooks via services.studio_catalog.api in image and clip generators",
+        "phases product_invariants.studio_catalog"
+      ],
+      "touches": [
+        "app/services/studio_catalog/",
+        "app/configs/pipelines.yaml"
+      ],
+      "acceptance": [
+        "pytest test_studio_catalog passes",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "movie pipeline runtime",
+        "cinema row population"
+      ]
+    },
+    {
+      "id": "M1",
+      "name": "Cinema harness and governance",
+      "status": "done",
+      "goal": "AGENTS carve-out, cinema cursor rules/skills, docker universes mount, M2 test skeletons.",
+      "depends_on": [
+        "M0"
+      ],
+      "microcontrollers": [],
+      "deliverables": [
+        "AGENTS.md 1.1",
+        ".cursor/rules cinema-*",
+        "docker universes volume"
+      ],
+      "touches": [
+        "AGENTS.md",
+        ".cursor/",
+        "docker-compose.yml"
+      ],
+      "acceptance": [
+        "harness/verify.sh green"
+      ],
+      "out_of_scope": [
+        "movie render"
+      ]
+    },
+    {
+      "id": "M2",
+      "name": "Universe registry and voice fallback",
+      "status": "done",
+      "goal": "services/universe YAML CRUD, cinema_universes sync, voice resolver, prompts cinema templates.",
+      "depends_on": [
+        "M1"
+      ],
+      "microcontrollers": [
+        "universe_registry"
+      ],
+      "deliverables": [
+        "app/services/universe/",
+        "universes/_example/"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "universes/",
+        "app/configs/prompts.yaml"
+      ],
+      "acceptance": [
+        "universe and resolver tests pass"
+      ],
+      "out_of_scope": [
+        "movie_pipeline.py"
+      ]
+    },
+    {
+      "id": "M3",
+      "name": "Cinema pipeline and CLI",
+      "status": "partial",
+      "goal": "MVP movie path: services/cinema stubs, movie_pipeline, universe CLI, strict movie run flags, mocked E2E test. Production cinema (LLM beat sheet, OpenRouter visuals, upload, resume) remains.",
+      "depends_on": [
+        "M2"
+      ],
+      "microcontrollers": [
+        "movie_produce",
+        "produce"
+      ],
+      "deliverables": [
+        "movie_pipeline.py",
+        "run --pipeline movie",
+        "studio universe * and catalog publish-stats / cinema-stats"
+      ],
+      "touches": [
+        "app/pipelines/movie_pipeline.py",
+        "app/services/cinema/",
+        "app/cli/"
+      ],
+      "acceptance_met": [
+        "pytest movie E2E with mocks passes",
+        "studio run --pipeline movie with required flags produces beat_sheet, shot_list, continuity_report; final.mp4 when not --review-only (placeholder assembler + shared composer)",
+        "CLI universe init / character add / series add",
+        "imports use services.studio_catalog.api only",
+        "CinemaCanonReuseService vertical-local reuse (cinema_only); vertical_blob_bridge_audit migration; movie assembler ingest/reuse hooks"
+      ],
+      "acceptance_remaining": [
+        "Real LLM beat sheet via prompts cinema templates (not deterministic stub only)",
+        "OpenRouter (or configured visual backend) for cinema shots; full visual ingest rows on generation",
+        "Movie YouTube upload + episode ledger",
+        "CLI --resume and rich checkpoint stages for movie",
+        "Per-character TTS / dialogue timeline / composer cinema_shots extensions per movie_universe spec"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "ComfyUI adapter (deferred to M5)"
+      ]
+    },
+    {
+      "id": "M4",
+      "name": "Control API and UI",
+      "status": "partial",
+      "goal": "Dev bootstrap at app/control_api (health, catalog stats, POST movie runs). Production phone Control API (Compose, auth hardening, async runs) is phases P2–P4.",
+      "depends_on": [
+        "M3"
+      ],
+      "microcontrollers": [
+        "connection",
+        "produce",
+        "universe_registry"
+      ],
+      "deliverables": [
+        "app/control_api/ cinema bootstrap",
+        "docs/control_api_universe_ui.html stub"
+      ],
+      "touches": [
+        "app/control_api/",
+        "docs/"
+      ],
+      "acceptance_met": [
+        "POST /v1/movie/runs accepts same required JSON fields as CLI movie run",
+        "GET /v1/publish/catalog/stats and /v1/cinema/catalog/stats",
+        "Optional CONTROL_API_BEARER_TOKEN"
+      ],
+      "acceptance_remaining": [
+        "fastapi and uvicorn in project requirements; documented run command",
+        "docker-compose service for Tailscale-bound control plane (P2 deliverable)",
+        "GET /v1/runs/{id} and async job execution (P4)",
+        "Universe HTTP CRUD and product UI state machine (docs/control_api_universe_ui.html beyond stub)",
+        "Full microcontroller surface in tracks.phone_remote P2–P5"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Omni secrets profiles HTTP",
+        "Topic audit HTTP"
+      ]
+    },
+    {
+      "id": "M5",
+      "name": "Visual adapter polish and backlog resume",
+      "status": "partial",
+      "goal": "Cinema visual adapter polish, diagram/docs; does not gate phone_remote track (P1 depends on P0 only).",
+      "depends_on": [
+        "M4"
+      ],
+      "microcontrollers": [],
+      "deliverables": [
+        "VisualBackend ComfyUI",
+        "OPERATIONS_MANUAL movie section",
+        "assets/svg_files/movie_pipeline_flow.svg"
+      ],
+      "touches": [
+        "app/services/cinema/visual_backend.py",
+        "docs/",
+        "assets/svg_files/"
+      ],
+      "acceptance_met": [
+        "ComfyUIVisualBackend stub registered (raises NotImplementedError until configured)",
+        "docs/OPERATIONS_MANUAL.md section 15 movie/universe commands",
+        "shorts/long regression and harness/verify.sh green"
+      ],
+      "acceptance_remaining": [
+        "Working ComfyUI visual backend or documented OpenRouter-only cinema path",
+        "movie_pipeline_flow.svg synced via diagrams",
+        "SRT/thumbnail/J-L polish items from movie_universe spec"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Blocking P1 topic audit on M5 completion"
+      ]
+    },
+    {
       "id": "P1",
       "name": "Topic audit + CRUD core",
       "status": "pending",
@@ -261,6 +527,7 @@
         "studio_status"
       ],
       "deliverables": [
+        "Productionize app/control_api (M4 bootstrap) as Compose service",
         "Thin FastAPI (or equivalent) control service added to Compose",
         "Bind for Tailnet access; document firewall: no public publish",
         "Bearer token auth header",
@@ -504,9 +771,9 @@
       "status": "done",
       "goal": "Support multi-channel discovery from both Omni Settings and .env file suffix keys (e.g. YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>), and ensure Long-Form video production is universally available as a target for all channels.",
       "depends_on": [
-        "P4",
-        "P6"
+        "P0"
       ],
+      "notes": "CLI multi-channel shipped ahead of phone Control API (P4/P6); HTTP /v1/channels remains a P4 deliverable.",
       "microcontrollers": [
         "secrets",
         "produce",

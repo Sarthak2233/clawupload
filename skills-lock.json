@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "right-interaction": {
+      "commit": "a56b4a86f8f33735112df303d7704ae325e56c90",
+      "computedHash": "f9d222e830b52c580abb13db690a06f63ab11754858b23afbc0c1f6580dbbc48",
+      "ref": "v0.1.0",
+      "skillPath": "skills/right-interaction/SKILL.md",
+      "source": "Sarthak2233/RIAI",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

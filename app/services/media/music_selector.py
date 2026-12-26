@@ -126,7 +126,7 @@ def classify_script_mood(script: str) -> str:
     """
 
     script_lower = script.lower()
-    scores = defaultdict(float)
+    scores: dict[str, float] = defaultdict(float)
 
     # Normalize text
     words = re.findall(r"\b\w+\b", script_lower)
@@ -163,7 +163,7 @@ def classify_script_mood(script: str) -> str:
 
         return "general"
 
-    return max(scores, key=scores.get)
+    return max(scores, key=lambda k: scores[k])
 
 
 def get_music_path(mood: str) -> str | None:

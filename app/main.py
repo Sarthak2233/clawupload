@@ -1,5 +1,6 @@
 import os
 import sys
+from typing import Any
 
 # Fix for Matplotlib backend issues in headless/Colab environments
 import matplotlib
@@ -46,6 +47,7 @@ def main() -> None:
     pipeline_name = _resolve_pipeline_name()
     get_playlists_config()
 
+    pipeline: Any = None
     if pipeline_name == "long":
         pipeline_cfg = get_long_pipeline_config()
         target_niche = os.getenv("CLAWUPLOAD_NICHE") or state.get("active_configurations.long.default_niche")

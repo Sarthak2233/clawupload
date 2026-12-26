@@ -60,9 +60,20 @@ Supporting scripts (not daily control planes):
 | `PYTHONPATH=app python scripts/start_xtts_api.py` | Standalone GPU XTTS outside Compose |
 | `python3 scripts/sync_diagrams.py` or `./run.sh diagrams sync` | Refresh SVG architecture diagrams |
 
-### Control-plane roadmap (phone remote)
+### Roadmap and documentation truth
 
-Phased plan for the Tailscale + VPS private phone control plane lives in [`harness/state/phases.json`](../harness/state/phases.json) (v1.4.0): **Topic Audit + CRUD** (CLI then Control API), Control API skeleton, remote laptop XTTS with gTTS fallback, StudioState micro-config, BYOK Omni secrets, and phone MVP. Agents and operators should read that file and implement **one pending phase at a time**; do not treat this manual as the feature backlog.
+| Topic | Source of truth |
+|-------|-----------------|
+| Phase status (P*, M*) | [`harness/state/phases.json`](../harness/state/phases.json) — `status` `done` \| `pending` \| `partial`; use `acceptance_met` / `acceptance_remaining` for partial phases |
+| Cursor plans | [`harness/state/PLAN_INDEX.md`](../harness/state/PLAN_INDEX.md) — plans are notes; do not trust YAML todos alone |
+| Cinema MVP scope | [`movie_engine.md`](movie_engine.md) |
+| Catalog tables | [`studio_catalog_schema.md`](studio_catalog_schema.md) |
+
+**Phone remote (primary track):** Tailscale + VPS Control API, Topic Audit + CRUD (P1 CLI, then P3 HTTP), laptop XTTS with gTTS fallback, StudioState micro-config, BYOK Omni secrets, phone MVP (P5). **Next pending phone phase:** P1.
+
+**Cinema parallel (M0–M5):** studio catalog, universes, experimental `./run.sh run --pipeline movie` (§15). M3–M5 are **partial** in phases.json; movie runs today are MVP (placeholder visuals, no movie upload).
+
+Implement **one** `pending` or `partial` phase at a time per `how_agents_use_this_file` in phases.json; this manual is operator procedures, not the backlog.
 
 ---
 
@@ -367,7 +378,7 @@ Typical Shorts stages: `topic_selected` → `script_generated` → `scenes` / me
 | Bad script in checkpoint | Delete `temp/run_state.json` (and preferably regenerate video assets) before re-run |
 | Want upload-only of existing mp4 | Keep `video_created` + file on disk; fix OAuth; re-run |
 
-**YouTube Shorts shelf:** vertical 9:16 alone is not enough. Keep final duration **≤ ~60 seconds** (hard cap via pipeline `max_duration_seconds`). Longer uploads still go to the channel/playlist but may not appear under Shorts.
+**YouTube Shorts shelf:** vertical 9:16 alone is not enough. Keep final duration **≤ ~180 seconds / 3 minutes** (hard cap via pipeline `max_duration_seconds`). Longer uploads still go to the channel/playlist but may not appear under Shorts.
 
 ---
 
@@ -547,6 +558,29 @@ PYTHONPATH=app python scripts/start_xtts_api.py --port 8020 --device cuda
 ```
 
 Reference clip: place under `voices/`; system targets `/app/voices/my_voice.wav` after conversion.
+
+---
+
+## 15. Movie / Universe pipeline (MVP)
+
+Canon YAML lives under `universes/<id>/`. The studio catalog indexes universes and runs in `output/clawupload_studio.db` (see [studio_catalog_schema.md](studio_catalog_schema.md)).
+
+**Scope:** Planning + placeholder render to `final.mp4` via shared composer—not production OpenRouter cinema visuals or YouTube movie upload. See [movie_engine.md](movie_engine.md) and `acceptance_remaining` on phases M3–M5.
+
+| Task | Command |
+|------|---------|
+| List universes | `./run.sh universe list` |
+| Scaffold universe | `./run.sh universe init MY_U --display-name "My Universe"` |
+| Add character | `./run.sh universe character add MY_U hero --display-name Hero` |
+| Add series arc | `./run.sh universe series add MY_U prelude` |
+| Plan + render movie | `./run.sh run --pipeline movie --universe MY_U --characters hero --outfits hero:default --profile movie_16x9 --duration 180 --premise "…" --channel GENERAL` |
+| Planning only | Add `--review-only` |
+| Catalog publish stats | `./run.sh catalog publish-stats` |
+| Catalog cinema stats | `./run.sh catalog cinema-stats` |
+
+Control API (optional): set `CONTROL_API_BEARER_TOKEN` then call `POST /v1/movie/runs` with the same required JSON fields as the CLI. Stats: `/v1/publish/catalog/stats`, `/v1/cinema/catalog/stats`.
+
+Outputs: `output/movies/<universe>/<run_id>/` (`beat_sheet.json`, `shot_list.json`, `continuity_report.json`, `final.mp4`, `manifest.json`).
 
 ---
 

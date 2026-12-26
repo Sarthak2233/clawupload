@@ -273,7 +273,7 @@ def get_all_shorts_domains() -> list[str]:
 
 def get_all_long_niches() -> list[str]:
     """Return all configured long-form niches."""
-    return [p.get("niche") for p in get_long_playlists() if p.get("niche")]
+    return [str(p.get("niche")) for p in get_long_playlists() if p.get("niche")]
 
 
 def resolve_playlist_profile(
@@ -322,6 +322,23 @@ def merge_playlist_with_pipeline_config(
     
     merged["playlist_profile"] = playlist_profile
     return merged
+
+
+def get_movie_pipeline_config(profile: str) -> dict:
+    cfg = get_pipelines_config()
+    key = profile if profile in cfg else "movie_16x9"
+    return cfg.get(key, {})
+
+
+def get_movie_playlists() -> list[dict]:
+    return get_playlists_config().get("movie_playlists", [])
+
+
+def get_playlist_for_universe(universe_id: str) -> dict | None:
+    for p in get_movie_playlists():
+        if p.get("universe") == universe_id:
+            return p
+    return None
 
 
 def validate_env(*, require_youtube: bool = True) -> None:

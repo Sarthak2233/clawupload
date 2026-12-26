@@ -35,4 +35,4 @@ def test_get_shorts_idea_pipeline_config_has_916():
     assert cfg.get("video_aspect_ratio") == "9:16"
     assert cfg.get("resolution") == [1080, 1920]
     assert cfg.get("burn_subtitles") is True
-    assert cfg.get("max_duration_seconds") == 60
+    assert cfg.get("max_duration_seconds") == 180

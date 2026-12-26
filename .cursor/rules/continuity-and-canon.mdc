@@ -1,0 +1,14 @@
+---
+description: Canon YAML, memory, and continuity gates for cinema vertical
+globs:
+  - universes/**
+  - app/services/universe/**
+  - app/services/cinema/continuity_supervisor.py
+alwaysApply: false
+---
+
+# Continuity and canon
+
+- YAML under `universes/<id>/` is source of truth; catalog rows are indexes only.
+- Outfit locks and cast subset must match user flags; continuity supervisor fails closed before render spend.
+- Memory ledger writes only after successful upload or explicit `--write-memory` with `--dry-run`.

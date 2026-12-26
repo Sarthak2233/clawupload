@@ -22,6 +22,7 @@ from services.video.composer import create_video
 from services.youtube.playlist_manager import organize_video
 from services.youtube.uploader import upload_to_youtube, build_upload_metadata
 
+from services.studio_catalog.api import publish_catalog_session
 from utils.checkpoint import (
     PipelineCheckpoint,
     load_checkpoint,
@@ -102,10 +103,11 @@ class ShortsPipeline(BasePipeline):
             "style", self.config.get("default_style", "viral_fast")
         )
         max_duration = float(
-            self.config.get("max_duration_seconds", 60)
+            self.config.get("max_duration_seconds", 180)
         )
         cp.max_duration_seconds = max_duration
 
+        topic: str | None = None
         if cp.has_stage("topic_selected") and cp.topic:
             logger.info("RESUMING: Using checkpointed topic '%s'", cp.topic)
             topic = cp.topic
@@ -120,6 +122,31 @@ class ShortsPipeline(BasePipeline):
             cp.mark_stage("topic_selected")
             save_checkpoint(cp)
 
+        with publish_catalog_session(
+            pipeline="shorts",
+            profile="shorts_idea",
+            topic=topic,
+            aspect_ratio="9:16",
+            channel=channel,
+        ):
+            self._run_after_topic(
+                cp,
+                topic,
+                channel,
+                playlist_profile,
+                style_name,
+                max_duration,
+            )
+
+    def _run_after_topic(
+        self,
+        cp: PipelineCheckpoint,
+        topic: str,
+        channel: str,
+        playlist_profile: dict,
+        style_name: str,
+        max_duration: float,
+    ) -> None:
         num_scenes = int(
             self.config.get("num_scenes")
             or self.config.get("default_num_scenes", 6)
@@ -141,6 +168,7 @@ class ShortsPipeline(BasePipeline):
             int(max_duration),
         )
 
+        script: str | None = None
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
             script = cp.script

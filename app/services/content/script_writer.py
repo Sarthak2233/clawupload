@@ -124,6 +124,8 @@ def _clean_llm_script(text: str) -> str:
         if not line:
             continue
 
+        if any(line.lower().startswith(p.lower()) for p in prefixes):
+            continue
         if any(line.lower().startswith(p.lower()) for p in ["requirements:", "hook:", "duration:", "sentences:", "format:"]):
             continue
         if any(line.lower().endswith(p.lower()) for p in ["seconds", "short sentences", "nothing else"]):

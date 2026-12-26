@@ -1,5 +1,6 @@
 import base64
 import os
+from typing import Any
 
 import requests
 from PIL import Image, ImageDraw, ImageFont
@@ -8,6 +9,7 @@ from core.constants import API_URL, FONT_BOLD, TEMP_IMAGES_DIR
 from core.logger import get_logger
 from services.media.image_prompts import build_scene_image_prompt, chunk_script_for_images
 from utils.openrouter import OpenRouterError, openrouter_headers, raise_for_openrouter_response
+from utils.parallel import run_parallel
 from utils.retry import retry
 
 logger = get_logger(__name__)
@@ -53,7 +55,7 @@ def create_fallback_images(
         img = Image.new("RGB", (width, height), color)
         draw = ImageDraw.Draw(img)
         try:
-            font = ImageFont.truetype(FONT_BOLD, 80)
+            font: Any = ImageFont.truetype(FONT_BOLD, 80)
         except Exception:
             font = ImageFont.load_default()
         text = f"Scene {i + 1}"
@@ -80,9 +82,59 @@ def _extract_image_url(message: dict) -> str | None:
     return None
 
 
+def _catalog_try_reuse_image(prompt: str, index: int, output_path: str) -> bool:
+    try:
+        from services.studio_catalog.api import (
+            PublishReuseService,
+            get_publish_catalog_context,
+            get_studio_catalog,
+        )
+        from services.studio_catalog.domain.models import GenerationKind
+
+        if not get_publish_catalog_context():
+            return False
+        svc = PublishReuseService(get_studio_catalog())
+        return svc.try_reuse_scene_file(
+            visual_prompt=prompt,
+            scene_index=index,
+            kind=GenerationKind.IMAGE,
+            dest_path=output_path,
+            model_id=IMAGE_MODEL,
+        )
+    except Exception as exc:
+        logger.warning("Studio catalog reuse skipped: %s", exc)
+        return False
+
+
+def _catalog_ingest_image(prompt: str, index: int, output_path: str) -> None:
+    try:
+        from services.studio_catalog.api import (
+            PublishReuseService,
+            get_publish_catalog_context,
+            get_studio_catalog,
+        )
+        from services.studio_catalog.domain.models import GenerationKind
+
+        if not get_publish_catalog_context() or not os.path.isfile(output_path):
+            return
+        PublishReuseService(get_studio_catalog()).ingest_generated_file(
+            source_path=output_path,
+            visual_prompt=prompt,
+            scene_index=index,
+            kind=GenerationKind.IMAGE,
+            model_id=IMAGE_MODEL,
+        )
+    except Exception as exc:
+        logger.warning("Studio catalog ingest skipped: %s", exc)
+
+
 @retry(max_attempts=3, delay=5.0, exceptions=(OpenRouterError, requests.RequestException))
 def _request_image(prompt: str, index: int, image_dir: str) -> bool:
     """Request a single image from OpenRouter. Returns True on success."""
+    output_path = os.path.join(image_dir, f"scene_{index}.png")
+    if _catalog_try_reuse_image(prompt, index, output_path):
+        return True
+
     payload = {
         "model": IMAGE_MODEL,
         "messages": [{"role": "user", "content": prompt}],
@@ -113,8 +165,8 @@ def _request_image(prompt: str, index: int, image_dir: str) -> bool:
         message = result["choices"][0].get("message", {})
         image_data_url = _extract_image_url(message)
         if image_data_url:
-            output_path = os.path.join(image_dir, f"scene_{index}.png")
             save_base64_image(image_data_url, output_path)
+            _catalog_ingest_image(prompt, index, output_path)
             logger.info("Image scene %d saved to %s", index, output_path)
             return True
         logger.warning("Image scene %d: API OK but no images in response: %s", index, message.keys())
@@ -182,10 +234,6 @@ def generate_images(
 
     return image_dir
 
-
-from utils.parallel import run_parallel
-
-...
 
 def generate_scene_images(scenes: list, image_dir: str) -> dict[int, str]:
     """Generate still images for image-type scenes in parallel. Returns scene index -> path."""

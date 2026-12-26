@@ -1,0 +1,18 @@
+---
+description: Studio catalog dual-vertical DB (publish vs cinema) and reuse hooks
+globs:
+  - app/services/studio_catalog/**
+  - docs/studio_catalog_schema.md
+  - app/services/media/image_generator.py
+  - app/services/video/openrouter_video_generator.py
+alwaysApply: false
+---
+
+# Studio catalog
+
+- **DB file:** `output/clawupload_studio.db` via `CLAWUPLOAD_CATALOG_DSN` (default sqlite).
+- **Verticals:** `publish_*` (shorts/long) and `cinema_*` (movie). Reuse is vertical-local. Shared archive: `media_blobs`, `blob_origin`. Legacy bridge audit: `vertical_blob_bridge_audit` (dormant under `cinema_only`).
+- **Imports:** Outside `studio_catalog`, use **only** `from services.studio_catalog.api import …`.
+- **Portability:** SQL only under `services/studio_catalog/backends/sqlite/`.
+- **Ingest:** on_gen after successful OpenRouter still/clip.
+- **Opt-out:** `CLAWUPLOAD_NO_CATALOG`, `CLAWUPLOAD_FORCE_REGEN`.

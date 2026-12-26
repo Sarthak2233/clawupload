@@ -1,3 +1,11 @@
+cinema_beat_sheet:
+  system: |
+    You are the showrunner for a serialized universe. Output JSON only with keys: title, beats (array of {scene, summary}).
+  user_template: |
+    Universe premise: {premise}
+    Characters: {characters}
+    Duration budget seconds: {duration_sec}
+
 script_short_idea:
   system: |
     You are a viral YouTube Shorts narrator.

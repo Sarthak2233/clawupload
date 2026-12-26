@@ -1,149 +1,223 @@
-# Playlist routing profiles
-# Each playlist defines routing, metadata, and style for a content type + channel/niche combination.
-# YouTube category IDs: https://developers.google.com/youtube/v3/docs/videoCategories/list
-#   22 = People & Blogs, 24 = Entertainment, 25 = News & Politics, 27 = Education, 28 = Science & Technology
-
-# ─────────────────────────────────────────────────────────────────────────────
-# SHORTS PLAYLISTS (topic-file driven, channel-routed)
-# ─────────────────────────────────────────────────────────────────────────────
-
+# Auto-generated and updated playlist routing profiles
 shorts_playlists:
-  - name: Tech Shorts
-    type: shorts
-    channel: TOPICSDIGEST
-    youtube_playlist: TopicsDigest Shorts
-    category_id: "28"  # Science & Technology
-    tags: ["Shorts", "Hypothetical", "AI", "Innovation", "Viral", "Exploration"]
-    style: viral_fast
-    pipeline: shorts_idea
-    topics_file: topics/shorts_TOPICSDIGEST.txt
-    title_template: "{topic} #Shorts #Hypothetical"
-    description_template: "{script}\n\n#Shorts #Hypothetical #AI #Innovation #Viral #Exploration"
+- name: TopicsDigest Shorts
+  type: shorts
+  channel: TOPICSDIGEST
+  youtube_playlist: TopicsDigest Shorts
+  category_id: '28'
+  tags:
+  - Shorts
+  - Science
+  - AI
+  - Innovation
+  - Viral
+  - Exploration
+  - Educational
+  style: viral_fast
+  pipeline: shorts_idea
+  topics_file: topics/shorts_TOPICSDIGEST.txt
+  title_template: '{topic} #Shorts #Science'
+  description_template: '{script}
 
-  - name: Kids Shorts
-    type: shorts
-    channel: KIDS
-    youtube_playlist: Kids Shorts
-    category_id: "22"  # People & Blogs
-    tags: ["Shorts", "Kids", "Stories", "Family", "Viral"]
-    style: viral_fast
-    pipeline: shorts_idea
-    topics_file: topics/shorts_KIDS.txt
-    title_template: "{topic} #Shorts #Kids"
-    description_template: "{script}\n\n#Shorts #Kids #Stories #Family"
 
-  - name: General Shorts
-    type: shorts
-    channel: GENERAL
-    youtube_playlist: General Shorts
-    category_id: "24"  # Entertainment
-    tags: ["Shorts", "Viral", "Trending", "MindBending"]
-    style: viral_fast
-    pipeline: shorts_idea
-    topics_file: topics/shorts_GENERAL.txt
-    title_template: "{topic} #Shorts #Viral"
-    description_template: "{script}\n\n#Shorts #Viral #Trending #AI"
+    #Shorts #Science #AI #Innovation #Viral #Exploration #Educational'
+- name: Kids Shorts
+  type: shorts
+  channel: KIDS
+  youtube_playlist: Kids Shorts
+  category_id: '22'
+  tags:
+  - Shorts
+  - Kids
+  - Stories
+  - Family
+  - Viral
+  style: viral_fast
+  pipeline: shorts_idea
+  topics_file: topics/shorts_KIDS.txt
+  title_template: '{topic} #Shorts #Kids'
+  description_template: '{script}
 
-# ─────────────────────────────────────────────────────────────────────────────
-# LONG-FORM PLAYLISTS (topic_generator driven, niche-routed)
-# ─────────────────────────────────────────────────────────────────────────────
 
+    #Shorts #Kids #Stories #Family'
+- name: General Shorts
+  type: shorts
+  channel: GENERAL
+  youtube_playlist: General Shorts
+  category_id: '24'
+  tags:
+  - Shorts
+  - Viral
+  - Trending
+  - MindBending
+  style: viral_fast
+  pipeline: shorts_idea
+  topics_file: topics/shorts_GENERAL.txt
+  title_template: '{topic} #Shorts #Viral'
+  description_template: '{script}
+
+
+    #Shorts #Viral #Trending #AI'
+- name: Tech Shorts
+  type: shorts
+  channel: TECH
+  youtube_playlist: Tech Shorts
+  category_id: '24'
+  tags:
+  - Shorts
+  - Viral
+  - Tech
+  style: viral_fast
+  pipeline: shorts_idea
+  topics_file: topics/shorts_TECH.txt
+  title_template: '{topic} #Shorts #Viral'
+  description_template: '{script}
+
+
+    #Shorts #Viral #Trending #AI'
 long_playlists:
-  - name: Mind Bending Ideas
-    type: long
-    niche: philosophy
-    youtube_playlist: Mind Bending Ideas
-    category_id: "27"  # Education
-    tags: ["Philosophy", "Mind", "Consciousness", "Deep Thoughts", "Documentary"]
-    style: documentary
-    pipeline: long_idea
-    title_template: "{topic} | Mind Bending Ideas"
-    description_template: "{script_excerpt}\n\n#Philosophy #Consciousness #MindBending #Documentary"
-    topic_domains:
-      - philosophy
-      - consciousness
-      - existential questions
-      - reality and perception
-    topic_selection_strategy: first  # first | random | ranked
-    default_topic_count: 5
-    default_duration_minutes: 5
+- name: Mind Bending Ideas
+  type: long
+  niche: philosophy
+  youtube_playlist: Mind Bending Ideas
+  category_id: '27'
+  tags:
+  - Philosophy
+  - Mind
+  - Consciousness
+  - Deep Thoughts
+  - Documentary
+  style: documentary
+  pipeline: long_idea
+  title_template: '{topic} | Mind Bending Ideas'
+  description_template: '{script_excerpt}
 
-  - name: Simulation Theory
-    type: long
-    niche: simulation
-    youtube_playlist: Simulation Theory
-    category_id: "27"  # Education
-    tags: ["Simulation", "Reality", "Matrix", "Universe", "Science", "Documentary"]
-    style: documentary
-    pipeline: long_idea
-    title_template: "{topic} | Simulation Theory"
-    description_template: "{script_excerpt}\n\n#Simulation #Reality #Matrix #Documentary"
-    topic_domains:
-      - simulation hypothesis
-      - virtual reality
-      - nature of reality
-      - digital universe
-    topic_selection_strategy: first
-    default_topic_count: 5
-    default_duration_minutes: 5
 
-  - name: Mysteries of Science
-    type: long
-    niche: science_mysteries
-    youtube_playlist: Mysteries of Science
-    category_id: "28"  # Science & Technology
-    tags: ["Science", "Mysteries", "Unexplained", "Universe", "Documentary"]
-    style: documentary
-    pipeline: long_idea
-    title_template: "{topic} | Mysteries of Science"
-    description_template: "{script_excerpt}\n\n#Science #Mysteries #Unexplained #Documentary"
-    topic_domains:
-      - unsolved science
-      - quantum mysteries
-      - cosmic anomalies
-      - unexplained phenomena
-    topic_selection_strategy: random
-    default_topic_count: 5
-    default_duration_minutes: 5
+    #Philosophy #Consciousness #MindBending #Documentary'
+  topic_domains:
+  - philosophy
+  - consciousness
+  - existential questions
+  - reality and perception
+  topic_selection_strategy: first
+  default_topic_count: 5
+  default_duration_minutes: 5
+- name: Simulation Theory
+  type: long
+  niche: simulation
+  youtube_playlist: Simulation Theory
+  category_id: '27'
+  tags:
+  - Simulation
+  - Reality
+  - Matrix
+  - Universe
+  - Science
+  - Documentary
+  style: documentary
+  pipeline: long_idea
+  title_template: '{topic} | Simulation Theory'
+  description_template: '{script_excerpt}
 
-  - name: Ancient Wisdom
-    type: long
-    niche: ancient_wisdom
-    youtube_playlist: Ancient Wisdom
-    category_id: "27"  # Education
-    tags: ["Ancient", "History", "Wisdom", "Philosophy", "Civilization", "Documentary"]
-    style: documentary
-    pipeline: long_idea
-    title_template: "{topic} | Ancient Wisdom"
-    description_template: "{script_excerpt}\n\n#Ancient #History #Wisdom #Documentary"
-    topic_domains:
-      - ancient philosophy
-      - lost civilizations
-      - ancient knowledge
-      - historical mysteries
-    topic_selection_strategy: first
-    default_topic_count: 5
-    default_duration_minutes: 5
 
-# ─────────────────────────────────────────────────────────────────────────────
-# DEFAULT PROFILES (fallbacks)
-# ─────────────────────────────────────────────────────────────────────────────
+    #Simulation #Reality #Matrix #Documentary'
+  topic_domains:
+  - simulation hypothesis
+  - virtual reality
+  - nature of reality
+  - digital universe
+  topic_selection_strategy: first
+  default_topic_count: 5
+  default_duration_minutes: 5
+- name: Mysteries of Science
+  type: long
+  niche: science_mysteries
+  youtube_playlist: Mysteries of Science
+  category_id: '28'
+  tags:
+  - Science
+  - Mysteries
+  - Unexplained
+  - Universe
+  - Documentary
+  style: documentary
+  pipeline: long_idea
+  title_template: '{topic} | Mysteries of Science'
+  description_template: '{script_excerpt}
 
+
+    #Science #Mysteries #Unexplained #Documentary'
+  topic_domains:
+  - unsolved science
+  - quantum mysteries
+  - cosmic anomalies
+  - unexplained phenomena
+  topic_selection_strategy: random
+  default_topic_count: 5
+  default_duration_minutes: 5
+- name: Ancient Wisdom
+  type: long
+  niche: ancient_wisdom
+  youtube_playlist: Ancient Wisdom
+  category_id: '27'
+  tags:
+  - Ancient
+  - History
+  - Wisdom
+  - Philosophy
+  - Civilization
+  - Documentary
+  style: documentary
+  pipeline: long_idea
+  title_template: '{topic} | Ancient Wisdom'
+  description_template: '{script_excerpt}
+
+
+    #Ancient #History #Wisdom #Documentary'
+  topic_domains:
+  - ancient philosophy
+  - lost civilizations
+  - ancient knowledge
+  - historical mysteries
+  topic_selection_strategy: first
+  default_topic_count: 5
+  default_duration_minutes: 5
 defaults:
   shorts:
-    category_id: "24"  # Entertainment
-    tags: ["Shorts", "Viral", "Trending"]
+    category_id: '24'
+    tags:
+    - Shorts
+    - Viral
+    - Trending
     style: viral_fast
-    title_template: "{topic} #Shorts #Viral"
-    description_template: "{script}\n\n#Shorts #Viral #Trending #AI"
+    title_template: '{topic} #Shorts #Viral'
+    description_template: '{script}
 
+
+      #Shorts #Viral #Trending #AI'
   long:
-    category_id: "27"  # Education
-    tags: ["Documentary", "Mind Bending", "Philosophy"]
+    category_id: '27'
+    tags:
+    - Documentary
+    - Mind Bending
+    - Philosophy
     style: documentary
-    title_template: "{topic} | Documentary"
-    description_template: "{script_excerpt}\n\n#Documentary #AI"
+    title_template: '{topic} | Documentary'
+    description_template: '{script_excerpt}
+
+
+      #Documentary #AI'
     niche: philosophy
     topic_selection_strategy: first
     default_topic_count: 5
     default_duration_minutes: 5
+movie_playlists:
+- name: Example Universe Cinema
+  type: movie
+  universe: _example
+  channel: GENERAL
+  youtube_playlist: Example Universe Episodes
+  category_id: '24'
+  tags:
+  - Series
+  - Sci-Fi

@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from services.cinema.duration_budgeter import DurationBudget
+
+
+def build_shot_list(budget: DurationBudget, beat_sheet: dict) -> dict:
+    """Director/editor pass: one medium shot per beat sheet scene (M3 MVP)."""
+    beats = beat_sheet.get("scenes")
+    if beats:
+        scenes = []
+        for item in beats:
+            scenes.append(
+                {
+                    "index": item.get("index", len(scenes)),
+                    "shot_type": "medium",
+                    "transition": "cut",
+                    "focus_character": item.get("focus_character"),
+                    "characters": beat_sheet.get("characters", []),
+                    "reuse": None,
+                    "flashback": None,
+                }
+            )
+        return {"scenes": scenes}
+    scenes = []
+    for i in range(budget.scene_count):
+        scenes.append(
+            {
+                "index": i,
+                "shot_type": "medium",
+                "transition": "cut",
+                "characters": beat_sheet.get("characters", []),
+                "reuse": None,
+                "flashback": None,
+            }
+        )
+    return {"scenes": scenes}

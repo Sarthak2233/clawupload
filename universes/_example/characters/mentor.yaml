@@ -1,0 +1,6 @@
+display_name: Dr. Chen
+immutable_traits: "50s, silver hair, round glasses"
+speaker_wav: voices/mentor.wav
+outfits:
+  lab:
+    description: "white lab coat over turtleneck"

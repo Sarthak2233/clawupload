@@ -32,6 +32,8 @@ fi
 # Run custom layering and architecture fitness sensors
 PYTHONPATH=app python3 harness/sensors/architecture_fitness.py
 python3 harness/sensors/token_fitness.py
+python3 harness/sensors/catalog_fitness.py
+python3 harness/sensors/canon_yaml_fitness.py
 
 # -----------------------------------------------------------------------------
 # LAYER 2: RUNTIME INTEGRATION & UNIT TESTS

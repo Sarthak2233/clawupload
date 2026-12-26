@@ -78,6 +78,9 @@ def build_timed_captions(
         units = split_caption_sentences(joined)
         return _allocate_proportional(units, 0.0, float(total_duration))
 
+    if scene_offsets is None or scene_durations is None:
+        return []
+
     captions: list[dict[str, Any]] = []
     for text, offset, duration in zip(scene_texts, scene_offsets, scene_durations):
         units = split_caption_sentences(text)
@@ -136,9 +139,9 @@ def create_positioned_textclip(
     max_w = max_width or style.get("max_text_width") or 900
 
     try:
-        video_w, video_h = video_clip.size
+        _video_w, video_h = video_clip.size
     except Exception:
-        video_w = getattr(video_clip, "w", 1080)
+        _video_w = getattr(video_clip, "w", 1080)
         video_h = getattr(video_clip, "h", 1920)
 
     video_h = int(video_h)

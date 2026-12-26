@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import yaml
+
+from core.logger import get_logger
+from services.universe.schema import CharacterSheet, SeriesArc, UniverseBible
+
+logger = get_logger(__name__)
+
+DEFAULT_ROOT = Path("universes")
+
+
+class UniverseRegistry:
+    def __init__(self, root: Path | None = None):
+        self.root = root or DEFAULT_ROOT
+
+    def universe_path(self, universe_id: str) -> Path:
+        return self.root / universe_id
+
+    def load_bible(self, universe_id: str) -> UniverseBible:
+        path = self.universe_path(universe_id) / "universe.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"universe not found: {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return UniverseBible(
+            id=universe_id,
+            display_name=data.get("display_name", universe_id),
+            schema_version=str(data.get("schema_version", "1")),
+            default_aspect_ratio=data.get("default_aspect_ratio", "16:9"),
+            style_prefix=data.get("style_prefix", ""),
+            narrator_speaker_wav=data.get("narrator_speaker_wav"),
+            default_music_path=data.get("default_music_path"),
+        )
+
+    def load_character(self, universe_id: str, char_id: str) -> CharacterSheet:
+        path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"character {char_id} in {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        outfits = {
+            k: {"id": k, "description": v if isinstance(v, str) else v.get("description", "")}
+            for k, v in (data.get("outfits") or {}).items()
+        }
+        from services.universe.schema import OutfitPreset
+
+        return CharacterSheet(
+            id=char_id,
+            display_name=data.get("display_name", char_id),
+            immutable_traits=data.get("immutable_traits", ""),
+            speaker_wav=data.get("speaker_wav"),
+            reference_images=list(data.get("reference_images") or []),
+            outfits={k: OutfitPreset(id=k, description=v["description"]) for k, v in outfits.items()},
+        )
+
+    def init_universe(
+        self,
+        universe_id: str,
+        *,
+        display_name: str | None = None,
+        default_aspect_ratio: str = "16:9",
+    ) -> Path:
+        base = self.universe_path(universe_id)
+        if (base / "universe.yaml").is_file():
+            raise FileExistsError(universe_id)
+        (base / "characters").mkdir(parents=True, exist_ok=True)
+        (base / "spinoffs").mkdir(parents=True, exist_ok=True)
+        payload = {
+            "display_name": display_name or universe_id,
+            "schema_version": "1",
+            "default_aspect_ratio": default_aspect_ratio,
+            "style_prefix": "",
+        }
+        (base / "universe.yaml").write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
+        return base
+
+    def add_character(
+        self,
+        universe_id: str,
+        char_id: str,
+        *,
+        display_name: str | None = None,
+        outfits: dict[str, str] | None = None,
+    ) -> Path:
+        path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
+        if path.is_file():
+            raise FileExistsError(char_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "display_name": display_name or char_id,
+            "immutable_traits": "",
+            "outfits": outfits or {"default": "casual look"},
+        }
+        path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
+        return path
+
+    def add_series(
+        self,
+        universe_id: str,
+        series_id: str,
+        *,
+        display_name: str | None = None,
+    ) -> Path:
+        path = self.universe_path(universe_id) / "spinoffs" / f"{series_id}.yaml"
+        if path.is_file():
+            raise FileExistsError(series_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "display_name": display_name or series_id,
+            "inherits_canon": True,
+        }
+        path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
+        return path
+
+    def list_universes(self) -> list[str]:
+        if not self.root.is_dir():
+            return []
+        return sorted(
+            d.name for d in self.root.iterdir() if d.is_dir() and not d.name.startswith("_")
+        )
+
+    def load_series(self, universe_id: str, series_id: str) -> SeriesArc:
+        path = self.universe_path(universe_id) / "spinoffs" / f"{series_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(series_id)
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return SeriesArc(
+            id=series_id,
+            universe_id=universe_id,
+            display_name=data.get("display_name", series_id),
+            inherits_canon=bool(data.get("inherits_canon", True)),
+            tone_shift=data.get("tone_shift", ""),
+        )
+
+    def sync_to_catalog(self, universe_id: str) -> None:
+        """Register universe and series arcs via StudioCatalogPort."""
+        try:
+            from services.studio_catalog.api import get_studio_catalog
+            from services.studio_catalog.domain.models import CinemaSeries, CinemaUniverse
+
+            bible = self.load_bible(universe_id)
+            cat = get_studio_catalog()
+            root_path = str(self.universe_path(universe_id))
+            cat.cinema_universes.upsert(
+                CinemaUniverse(
+                    id=bible.id,
+                    display_name=bible.display_name,
+                    root_path=root_path,
+                    default_aspect_ratio=bible.default_aspect_ratio,
+                    yaml_revision=bible.schema_version,
+                )
+            )
+            spinoffs = self.universe_path(universe_id) / "spinoffs"
+            if spinoffs.is_dir():
+                for path in spinoffs.glob("*.yaml"):
+                    series_id = path.stem
+                    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                    cat.cinema_series.upsert(
+                        CinemaSeries(
+                            id=series_id,
+                            universe_id=universe_id,
+                            display_name=data.get("display_name", series_id),
+                            config_path=str(path),
+                        )
+                    )
+            logger.info("Synced universe %s to cinema catalog", universe_id)
+        except Exception as exc:
+            logger.warning("Catalog sync skipped for %s: %s", universe_id, exc)

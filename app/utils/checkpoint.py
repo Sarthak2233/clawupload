@@ -11,8 +11,12 @@ CHECKPOINT_FILE = os.path.join("temp", "run_state.json")
 @dataclass
 class PipelineCheckpoint:
     """Stores the execution state of an active or interrupted pipeline run."""
-    pipeline_type: str = ""  # "shorts" or "long"
+    pipeline_type: str = ""  # shorts, long, or movie
     topic: str = ""
+    universe_id: str = ""
+    movie_run_id: str = ""
+    beat_sheet_path: str = ""
+    shot_list_path: str = ""
     channel: str = ""
     domain: str = ""  # legacy alias; prefer channel
     topic_hash: str = ""
@@ -23,7 +27,7 @@ class PipelineCheckpoint:
     video_path: str = ""
     video_id: str = ""
     completed_stages: list[str] = field(default_factory=list)
-    max_duration_seconds: float = 60.0
+    max_duration_seconds: float = 180.0
 
     def mark_stage(self, stage: str):
         if stage not in self.completed_stages:

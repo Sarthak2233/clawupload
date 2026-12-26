@@ -2,9 +2,21 @@
 # This file contains "fixed" hardware/encoding settings.
 # Operational settings are now managed via the Studio CLI (state).
 
+catalog:
+  publish:
+    enabled: true
+    reuse_ratio: 1.0
+    max_reuses_per_asset_per_channel: 50
+  cinema:
+    enabled: true
+    mode: cinema_only
+    allow_reuse_within_universe: true
+    require_character_match: true
+    require_outfit_match: true
+
 shorts_idea:
   source: idea
-  video_model: ytedance/seedance-1-5-pro
+  video_model: bytedance/seedance-1-5-pro
   video_resolution: 720p
   video_aspect_ratio: "9:16"
   video_clip_duration: 4
@@ -17,7 +29,7 @@ shorts_idea:
   include_music: true
   burn_subtitles: true
   subtitle_style: bold_centered
-  max_duration_seconds: 60
+  max_duration_seconds: 180
   default_num_scenes: 6
   default_num_images: 4
   video_codec: libx264
@@ -26,9 +38,35 @@ shorts_idea:
   preset: ultrafast
   parallel_workers: 4
 
+movie_16x9:
+  source: cinema
+  video_model: bytedance/seedance-1-5-pro
+  video_aspect_ratio: "16:9"
+  resolution: [1920, 1080]
+  burn_subtitles: false
+  min_duration_seconds: 180
+  max_duration_seconds: 900
+  max_scenes: 40
+  max_llm_calls: 80
+  fps: 30
+  include_music: true
+
+movie_9x16:
+  source: cinema
+  video_model: bytedance/seedance-1-5-pro
+  video_aspect_ratio: "9:16"
+  resolution: [1080, 1920]
+  burn_subtitles: true
+  min_duration_seconds: 60
+  max_duration_seconds: 300
+  max_scenes: 24
+  max_llm_calls: 50
+  fps: 30
+  include_music: true
+
 long_idea:
   source: idea
-  video_model: x-ai/grok-imagine-video
+  video_model: bytedance/seedance-1-5-pro
   video_resolution: 720p
   video_aspect_ratio: "16:9"
   video_clip_duration: 6

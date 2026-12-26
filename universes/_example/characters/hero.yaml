@@ -1,0 +1,9 @@
+display_name: Alex Rivers
+immutable_traits: "early 30s, short dark hair, scar on left cheek"
+speaker_wav: voices/hero.wav
+reference_images: []
+outfits:
+  casual:
+    description: "worn leather jacket, jeans"
+  formal:
+    description: "black suit, white shirt"

@@ -9,6 +9,7 @@ services:
     volumes:
       - ./output:/app/output:z
       - ./topics:/app/topics:z
+      - ./universes:/app/universes:z
       - ./assets/music:/app/assets/music:z
       - ./temp:/app/temp:z
       - ./logs:/app/logs:z
@@ -47,6 +48,7 @@ services:
     volumes:
       - ./output:/app/output:z
       - ./topics:/app/topics:z
+      - ./universes:/app/universes:z
       - ./assets/music:/app/assets/music:z
       - ./temp:/app/temp:z
       - ./logs:/app/logs:z
@@ -76,6 +78,7 @@ services:
     volumes:
       - ./output:/app/output:z
       - ./topics:/app/topics:z
+      - ./universes:/app/universes:z
     environment:
       - REDIS_URL=redis://redis:6379/0
     depends_on:

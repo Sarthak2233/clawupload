@@ -1,6 +1,6 @@
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, Iterable, List, TypeVar
+from typing import Any, Callable, Iterable, List, TypeVar
 
 from core.logger import get_logger
 
@@ -14,7 +14,7 @@ def run_parallel(
     items: Iterable[T],
     max_workers: int | None = None,
     desc: str = "Task",
-) -> List[R]:
+) -> List[Any]:
     """
     Run a function over a list of items in parallel using ThreadPoolExecutor.
     
@@ -40,7 +40,7 @@ def run_parallel(
 
     logger.info("Running %d %s(s) in parallel with %d thread workers", len(items_list), desc, max_workers)
     
-    results = [None] * len(items_list)
+    results: List[Any] = [None] * len(items_list)
     indexed_items = list(enumerate(items_list))
     
     with ThreadPoolExecutor(max_workers=max_workers) as executor:

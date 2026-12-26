@@ -2,7 +2,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 from rich import print as rprint
-from typing import Optional
+from typing import Optional, Any
 from pathlib import Path
 import os
 
@@ -72,6 +72,7 @@ def config_get(key: Optional[str] = typer.Argument(None, help="State key (dot no
 @config_app.command("set")
 def config_set(key: str, value: str):
     """Set a value in the dynamic state."""
+    parsed_val: Any = value
     if value.lower() in ("true", "yes", "1"):
         parsed_val = True
     elif value.lower() in ("false", "no", "0"):
@@ -97,7 +98,7 @@ def config_reset():
 
 @app.command()
 def run(
-    pipeline: str = typer.Option("shorts", "--pipeline", "-p", help="Pipeline to run (shorts/long)"),
+    pipeline: str = typer.Option("shorts", "--pipeline", "-p", help="Pipeline to run (shorts/long/movie)"),
     channel: Optional[str] = typer.Option(None, "--channel", "-c", help="Target channel for upload credentials"),
     niche: Optional[str] = typer.Option(None, "--niche", "-n", help="Long-form niche filter"),
     topic: Optional[str] = typer.Option(None, "--topic", "-t", help="Topic override (single video)"),
@@ -132,12 +133,27 @@ def run(
         "--num-videos",
         help="Number of silent model video clip scenes",
     ),
+    universe: Optional[str] = typer.Option(None, "--universe", help="Movie: universe id"),
+    series: Optional[str] = typer.Option(None, "--series", help="Movie: optional series arc id"),
+    characters: Optional[str] = typer.Option(None, "--characters", help="Movie: comma-separated character ids"),
+    outfits: Optional[str] = typer.Option(None, "--outfits", help="Movie: comma-separated char:preset pairs"),
+    movie_profile: Optional[str] = typer.Option(None, "--profile", help="Movie: movie_16x9 or movie_9x16"),
+    duration: Optional[int] = typer.Option(None, "--duration", help="Movie: target duration seconds"),
+    premise: Optional[str] = typer.Option(None, "--premise", help="Movie: episode premise"),
+    review_only: bool = typer.Option(False, "--review-only", help="Movie: stop after beat/shot JSON"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Movie: planning only"),
+    no_catalog: bool = typer.Option(False, "--no-catalog", help="Disable studio catalog for this run"),
+    force_regen: bool = typer.Option(False, "--force-regen", help="Skip publish catalog reuse for this run"),
 ):
     """Trigger a pipeline run."""
     import sys
     from pipelines.long_video_pipeline import LongVideoPipeline
     from pipelines.shorts_pipeline import ShortsPipeline
-    from core.config import get_long_pipeline_config, get_shorts_idea_pipeline_config
+    from core.config import (
+        get_long_pipeline_config,
+        get_movie_pipeline_config,
+        get_shorts_idea_pipeline_config,
+    )
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
     from utils.long_scene_options import LongSceneCountError, resolve_long_scene_counts
     from services.youtube.auth import get_available_env_channels
@@ -204,6 +220,58 @@ def run(
     except MusicPathError as exc:
         rprint(f"[bold red]Music path error:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
+
+    p: Any = None
+    if pipeline == "movie":
+        missing = []
+        if not universe:
+            missing.append("--universe")
+        if not characters:
+            missing.append("--characters")
+        if not movie_profile:
+            missing.append("--profile (movie_16x9|movie_9x16)")
+        if duration is None:
+            missing.append("--duration")
+        if not premise:
+            missing.append("--premise")
+        if not target_channel:
+            missing.append("--channel")
+        if missing:
+            rprint(f"[bold red]Movie run requires: {', '.join(missing)}[/bold red]")
+            raise typer.Exit(code=1)
+        char_list = [c.strip() for c in characters.split(",") if c.strip()]
+        outfit_map: dict[str, str] = {}
+        for item in (outfits or "").split(","):
+            item = item.strip()
+            if ":" in item:
+                cid, preset = item.split(":", 1)
+                outfit_map[cid.strip()] = preset.strip()
+        if len(outfit_map) < len(char_list):
+            rprint("[bold red]Provide --outfits char:preset for each character[/bold red]")
+            raise typer.Exit(code=1)
+        cfg = get_movie_pipeline_config(movie_profile or "movie_16x9")
+        cfg["duration_budget_sec"] = float(duration)
+        cfg["profile_id"] = movie_profile or "movie_16x9"
+        if no_catalog:
+            os.environ["CLAWUPLOAD_NO_CATALOG"] = "1"
+        if force_regen:
+            os.environ["CLAWUPLOAD_FORCE_REGEN"] = "1"
+        from pipelines.movie_pipeline import MoviePipeline
+
+        rprint("[bold magenta]Starting Movie pipeline...[/bold magenta]")
+        MoviePipeline(
+            cfg,
+            universe_id=universe,
+            premise=premise,
+            channel=target_channel,
+            characters=char_list,
+            outfits=outfit_map,
+            series_id=series,
+            review_only=review_only,
+            dry_run=dry_run,
+            profile=movie_profile or "movie_16x9",
+        ).run()
+        return
 
     if pipeline == "long":
         cfg = get_long_pipeline_config()
@@ -279,6 +347,127 @@ def run(
             from_file=from_file or not topic,
         )
         p.run()
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STUDIO CATALOG
+# ─────────────────────────────────────────────────────────────────────────────
+
+universe_app = typer.Typer(help="Universe and series management")
+app.add_typer(universe_app, name="universe")
+
+
+@universe_app.command("list")
+def universe_list():
+    from services.universe.registry import UniverseRegistry
+
+    ids = UniverseRegistry().list_universes()
+    for uid in ids:
+        rprint(f"  {uid}")
+
+
+@universe_app.command("show")
+def universe_show(universe_id: str = typer.Argument(...)):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    bible = reg.load_bible(universe_id)
+    rprint(f"[cyan]{bible.id}[/cyan] — {bible.display_name} ({bible.default_aspect_ratio})")
+
+
+@universe_app.command("init")
+def universe_init(
+    universe_id: str = typer.Argument(...),
+    display_name: Optional[str] = typer.Option(None, "--display-name"),
+    aspect: str = typer.Option("16:9", "--aspect", help="default_aspect_ratio"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    try:
+        path = reg.init_universe(universe_id, display_name=display_name, default_aspect_ratio=aspect)
+    except FileExistsError:
+        rprint(f"[red]Universe already exists:[/red] {universe_id}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Created universe at[/green] {path}")
+
+
+character_app = typer.Typer(help="Character sheets")
+universe_app.add_typer(character_app, name="character")
+
+
+@character_app.command("add")
+def universe_character_add(
+    universe_id: str = typer.Argument(...),
+    char_id: str = typer.Argument(...),
+    display_name: Optional[str] = typer.Option(None, "--display-name"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    try:
+        reg.load_bible(universe_id)
+    except FileNotFoundError:
+        rprint(f"[red]Universe not found:[/red] {universe_id}")
+        raise typer.Exit(code=1)
+    try:
+        path = reg.add_character(universe_id, char_id, display_name=display_name)
+    except FileExistsError:
+        rprint(f"[red]Character exists:[/red] {char_id}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Wrote[/green] {path}")
+
+
+series_app = typer.Typer(help="Series arcs")
+universe_app.add_typer(series_app, name="series")
+
+
+@series_app.command("add")
+def universe_series_add(
+    universe_id: str = typer.Argument(...),
+    series_id: str = typer.Argument(...),
+    display_name: Optional[str] = typer.Option(None, "--display-name"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    try:
+        reg.load_bible(universe_id)
+    except FileNotFoundError:
+        rprint(f"[red]Universe not found:[/red] {universe_id}")
+        raise typer.Exit(code=1)
+    try:
+        path = reg.add_series(universe_id, series_id, display_name=display_name)
+    except FileExistsError:
+        rprint(f"[red]Series exists:[/red] {series_id}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Wrote[/green] {path}")
+
+
+catalog_app = typer.Typer(help="Studio catalog (publish reuse DB)")
+app.add_typer(catalog_app, name="catalog")
+
+
+@catalog_app.command("publish-stats")
+def catalog_publish_stats():
+    """Show publish vertical catalog counts."""
+    from services.studio_catalog.api import get_studio_catalog
+
+    counts = get_studio_catalog().table_counts()
+    rprint(f"[cyan]Publish runs:[/cyan] {counts.publish_runs}")
+    rprint(f"[cyan]Generations:[/cyan] {counts.publish_generations}")
+    rprint(f"[cyan]Media blobs:[/cyan] {counts.media_blobs}")
+
+
+@catalog_app.command("cinema-stats")
+def catalog_cinema_stats():
+    """Show cinema vertical catalog counts."""
+    from services.studio_catalog.api import get_studio_catalog
+
+    counts = get_studio_catalog().table_counts()
+    rprint(f"[cyan]Cinema universes:[/cyan] {counts.cinema_universes}")
+    rprint(f"[cyan]Cinema runs:[/cyan] {counts.cinema_runs}")
+    rprint(f"[cyan]Cinema generations:[/cyan] {counts.cinema_generations}")
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SCHEDULER COMMANDS

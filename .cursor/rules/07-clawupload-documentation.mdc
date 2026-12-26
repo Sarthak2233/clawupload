@@ -2,8 +2,21 @@
 description: Governance for ClawUpload doucmentating styles.
 ---
 
-# ONLY
-Use the only /docs and the 4 files present to add any documentation related with the core features of the application and about the system only use these 4 files strictly.
+# Documentation placement
+
+Core system docs live under `/docs` and `harness/state/`:
+
+| File | Role |
+|------|------|
+| `docs/OPERATIONS_MANUAL.md` | Operator procedures, command matrix |
+| `docs/movie_engine.md` | Cinema track shipped vs remaining |
+| `docs/studio_catalog_schema.md` | Catalog DDL and ingest rules |
+| `docs/architecture_viewer.html` | Interactive SVG studio (entry via html_utils tokens) |
+| `docs/multi_channel_operations_guide.md` | Multi-channel Shorts |
+| `harness/state/phases.json` | Phase backlog truth |
+| `harness/state/PLAN_INDEX.md` | Cursor plan index |
+
+Do not treat `.cursor/plans/*.plan.md` YAML todos as phase status. Prefer enhancing the files above over adding stray markdown.
 
 
 ## What You Can Do!

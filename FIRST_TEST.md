@@ -16,12 +16,14 @@ Minimal first pass (topic file → Shorts):
 ./run.sh run --pipeline shorts --channel TOPICSDIGEST --from-file
 ```
 
-Single-topic Shorts (skips the topics file queue):
+Single-topic Shorts with custom AI script instructions (skips the topics file queue):
 
 ```bash
 ./run.sh run --pipeline shorts \
   --channel TOPICSDIGEST \
-  --topic "Three Vim Shortcuts That Save 10 Minutes a Day"
+  --topic "What if the smartest species on Earth isn't human and never went extinct?" \
+  --prompt-override "$(cat ./script.txt)" \
+  --num-images 4 --num-videos 2
 ```
 
 Long video with explicit scene/image counts (mins: scenes ≥ 8, images ≥ 4, images ≤ scenes):

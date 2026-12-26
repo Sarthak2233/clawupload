@@ -23,6 +23,7 @@ from services.content.youtube_title import (
     finalize_long_title,
     generate_long_youtube_title,
 )
+from services.studio_catalog.api import publish_catalog_session
 from utils.checkpoint import (
     PipelineCheckpoint,
     load_checkpoint,
@@ -138,6 +139,7 @@ class LongVideoPipeline(BasePipeline):
             playlist_profile.get("category_id", "27"),
         )
 
+        topic: str | None = None
         if cp.has_stage("topic_selected") and cp.topic:
             logger.info("RESUMING: Using checkpointed topic '%s'", cp.topic)
             topic = cp.topic
@@ -149,7 +151,30 @@ class LongVideoPipeline(BasePipeline):
             cp.topic = topic
             cp.mark_stage("topic_selected")
             save_checkpoint(cp)
-        
+
+        with publish_catalog_session(
+            pipeline="long",
+            profile="long_idea",
+            topic=topic,
+            aspect_ratio="16:9",
+            niche=niche,
+        ):
+            self._run_after_topic(
+                cp,
+                topic,
+                niche,
+                playlist_profile,
+                style_name,
+            )
+
+    def _run_after_topic(
+        self,
+        cp: PipelineCheckpoint,
+        topic: str,
+        niche: str,
+        playlist_profile: dict,
+        style_name: str,
+    ) -> None:
         num_scenes = self.config.get("num_scenes", 22)
         video_clip_ratio = float(self.config.get("video_clip_ratio", 0.3))
         num_images = self.config.get("num_images")
@@ -161,6 +186,7 @@ class LongVideoPipeline(BasePipeline):
             num_images if num_images is not None else "ratio-based",
         )
         
+        script: str | None = None
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
             script = cp.script

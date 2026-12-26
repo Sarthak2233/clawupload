@@ -11,6 +11,7 @@ import requests
 from core.constants import OPENROUTER_VIDEOS_URL, TEMP_CLIPS_DIR
 from core.logger import get_logger
 from utils.openrouter import OpenRouterError, openrouter_headers, raise_for_openrouter_response
+from utils.parallel import run_parallel
 from utils.retry import retry
 
 logger = get_logger(__name__)
@@ -150,10 +151,6 @@ def generate_silent_video_clip(
     return download_video_content(content_url, output_path)
 
 
-from utils.parallel import run_parallel
-
-...
-
 def generate_clips_for_scenes(
     scenes: list,
     clips_dir: str | None = None,
@@ -178,10 +175,58 @@ def generate_clips_for_scenes(
     poll_timeout = float(cfg.get("poll_timeout_seconds", 600))
     clip_duration = cfg.get("video_clip_duration", 6)
 
+    def _catalog_clip_hooks(scene, out_path: str, *, after: bool) -> None:
+        try:
+            from services.studio_catalog.api import (
+                PublishReuseService,
+                get_publish_catalog_context,
+                get_studio_catalog,
+            )
+            from services.studio_catalog.domain.models import GenerationKind
+
+            if not get_publish_catalog_context():
+                return
+            svc = PublishReuseService(get_studio_catalog())
+            if after and os.path.isfile(out_path):
+                svc.ingest_generated_file(
+                    source_path=out_path,
+                    visual_prompt=scene.visual_prompt,
+                    scene_index=scene.index,
+                    kind=GenerationKind.VIDEO_CLIP,
+                    model_id=model,
+                )
+        except Exception as exc:
+            logger.warning("Studio catalog clip hook skipped: %s", exc)
+
+    def _try_reuse_clip(scene, out_path: str) -> bool:
+        try:
+            from services.studio_catalog.api import (
+                PublishReuseService,
+                get_publish_catalog_context,
+                get_studio_catalog,
+            )
+            from services.studio_catalog.domain.models import GenerationKind
+
+            if not get_publish_catalog_context():
+                return False
+            return PublishReuseService(get_studio_catalog()).try_reuse_scene_file(
+                visual_prompt=scene.visual_prompt,
+                scene_index=scene.index,
+                kind=GenerationKind.VIDEO_CLIP,
+                dest_path=out_path,
+                model_id=model,
+            )
+        except Exception as exc:
+            logger.warning("Studio catalog clip reuse skipped: %s", exc)
+            return False
+
     def _gen_one(scene) -> tuple[int, str | None]:
         out_path = os.path.join(clips_dir, f"scene_{scene.index:03d}.mp4")
         if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
             logger.info("Video clip for scene %d already exists; skipping generation.", scene.index)
+            return scene.index, out_path
+
+        if _try_reuse_clip(scene, out_path):
             return scene.index, out_path
 
         try:
@@ -195,6 +240,7 @@ def generate_clips_for_scenes(
                 poll_interval=poll_interval,
                 poll_timeout=poll_timeout,
             )
+            _catalog_clip_hooks(scene, out_path, after=True)
             return scene.index, out_path
         except OpenRouterError as exc:
             logger.error(

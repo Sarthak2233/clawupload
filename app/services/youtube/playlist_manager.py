@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+from typing import Any
 
 from googleapiclient.discovery import build
 
@@ -169,7 +169,7 @@ def add_video_to_playlist(
     try:
         youtube = _get_youtube_service()
         
-        body = {
+        body: dict[str, Any] = {
             "snippet": {
                 "playlistId": playlist_id,
                 "resourceId": {

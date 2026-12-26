@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+import os
+
+from core.logger import get_logger
+from services.cinema.openrouter_visual_backend import write_placeholder_still
+from services.studio_catalog.api import (
+    CinemaCanonReuseService,
+    cinema_catalog_enabled,
+    cinema_shot_canonical_hash,
+    get_studio_catalog,
+)
+from services.studio_catalog.domain.models import CinemaReuseQuery
+from services.content.scene_builder import Scene
+from services.video.composer import create_video
+from services.video.frame_geometry import resolve_frame_size
+
+logger = get_logger(__name__)
+
+
+def _narrator_script(beat_sheet: dict) -> str:
+    parts = [s.get("narration", "") for s in beat_sheet.get("scenes") or []]
+    return " ".join(p for p in parts if p).strip() or beat_sheet.get("premise", "Movie.")
+
+
+def _scenes_from_beat_sheet(beat_sheet: dict, aspect_ratio: str) -> list[Scene]:
+    scenes: list[Scene] = []
+    for item in beat_sheet.get("scenes") or []:
+        idx = int(item.get("index", len(scenes)))
+        scenes.append(
+            Scene(
+                index=idx,
+                text=item.get("narration", ""),
+                visual_prompt=item.get("visual_prompt", item.get("narration", "")),
+                duration=8.0,
+                media_type="image",
+                aspect_ratio=aspect_ratio,
+            )
+        )
+    return scenes
+
+
+def _shot_for_index(shot_list: dict | None, index: int) -> dict | None:
+    if not shot_list:
+        return None
+    for shot in shot_list.get("scenes") or []:
+        if shot.get("index") == index:
+            return shot
+    return None
+
+
+def compose_movie_mp4(
+    *,
+    beat_sheet: dict,
+    video_config: dict,
+    output_dir: str,
+    temp_root: str,
+    include_music: bool = False,
+    universe_id: str | None = None,
+    series_id: str | None = None,
+    movie_run_id: str | None = None,
+    shot_list: dict | None = None,
+    outfits: dict[str, str] | None = None,
+    style_prefix: str | None = None,
+) -> str:
+    """Render final.mp4 via shared composer (image scenes + narrator audio)."""
+    os.makedirs(output_dir, exist_ok=True)
+    aspect = video_config.get("aspect_ratio", "16:9")
+    frame = resolve_frame_size(video_config)
+    image_dir = os.path.join(temp_root, "images")
+    os.makedirs(image_dir, exist_ok=True)
+
+    scenes = _scenes_from_beat_sheet(beat_sheet, aspect)
+    reuse_svc: CinemaCanonReuseService | None = None
+    if cinema_catalog_enabled() and universe_id and movie_run_id:
+        reuse_svc = CinemaCanonReuseService(get_studio_catalog())
+
+    profile = video_config.get("profile_id", "movie_16x9")
+    outfits = outfits or {}
+
+    for scene in scenes:
+        out_path = os.path.join(image_dir, f"scene_{scene.index:03d}.png")
+        if os.path.isfile(out_path):
+            continue
+
+        shot = _shot_for_index(shot_list, scene.index)
+        focus = (shot or {}).get("focus_character")
+        outfit = outfits.get(focus) if focus else None
+        reused = False
+
+        if reuse_svc and universe_id and movie_run_id:
+            fb = (shot or {}).get("flashback") if shot else None
+            if isinstance(fb, dict) and fb.get("generation_id"):
+                query = CinemaReuseQuery(
+                    universe_id=universe_id,
+                    aspect_ratio=aspect,
+                    profile=profile,
+                    series_id=series_id,
+                    character_id=focus,
+                    outfit_preset=outfit,
+                    source_generation_id=str(fb["generation_id"]),
+                    usage_role="flashback",
+                    shot_index=scene.index,
+                )
+                reused = reuse_svc.try_reuse_shot_file(
+                    query=query,
+                    consumer_run_id=movie_run_id,
+                    dest_path=out_path,
+                    scene_index=scene.index,
+                    shot_index=scene.index,
+                )
+            if not reused:
+                canon = cinema_shot_canonical_hash(
+                    visual_prompt=scene.visual_prompt,
+                    universe_id=universe_id,
+                    aspect_ratio=aspect,
+                    profile=profile,
+                    character_id=focus,
+                    outfit_preset=outfit,
+                    style_prefix=style_prefix,
+                )
+                query = CinemaReuseQuery(
+                    universe_id=universe_id,
+                    aspect_ratio=aspect,
+                    profile=profile,
+                    series_id=series_id,
+                    character_id=focus,
+                    outfit_preset=outfit,
+                    canonical_hash=canon,
+                    kind="image",
+                    usage_role="establishing",
+                    shot_index=scene.index,
+                )
+                reused = reuse_svc.try_reuse_shot_file(
+                    query=query,
+                    consumer_run_id=movie_run_id,
+                    dest_path=out_path,
+                    scene_index=scene.index,
+                    shot_index=scene.index,
+                )
+
+        if not reused:
+            write_placeholder_still(
+                out_path,
+                width=frame[0],
+                height=frame[1],
+                label=scene.text[:60],
+            )
+            if reuse_svc and universe_id and movie_run_id:
+                canon = cinema_shot_canonical_hash(
+                    visual_prompt=scene.visual_prompt,
+                    universe_id=universe_id,
+                    aspect_ratio=aspect,
+                    profile=profile,
+                    character_id=focus,
+                    outfit_preset=outfit,
+                    style_prefix=style_prefix,
+                )
+                reuse_svc.ingest_new_shot(
+                    source_path=out_path,
+                    run_id=movie_run_id,
+                    universe_id=universe_id,
+                    canonical_hash=canon,
+                    character_id=focus,
+                    outfit_preset=outfit,
+                    scene_index=scene.index,
+                    shot_index=scene.index,
+                )
+
+    script = _narrator_script(beat_sheet)
+    final_path = create_video(
+        script,
+        topic=beat_sheet.get("premise", "movie"),
+        scenes=scenes,
+        video_config=video_config,
+        image_dir=image_dir,
+        clips_dir=os.path.join(temp_root, "clips"),
+        output_dir=output_dir,
+        output_filename="final.mp4",
+        include_music=include_music,
+    )
+    logger.info("Movie assembled at %s", final_path)
+    return final_path

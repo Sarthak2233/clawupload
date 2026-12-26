@@ -55,7 +55,7 @@ def test_shorts_pipeline_from_file_run(
             config={
                 "default_num_scenes": 2,
                 "default_num_images": 1,
-                "max_duration_seconds": 60,
+                "max_duration_seconds": 180,
                 "resolution": [1080, 1920],
                 "burn_subtitles": True,
             },
@@ -111,7 +111,7 @@ def test_shorts_pipeline_topic_override_skips_file(
          patch("pipelines.shorts_pipeline.mark_topic_processed"), \
          patch("pipelines.shorts_pipeline.organize_video", return_value=True):
         p = ShortsPipeline(
-            config={"default_num_scenes": 2, "default_num_images": 1, "max_duration_seconds": 60},
+            config={"default_num_scenes": 2, "default_num_images": 1, "max_duration_seconds": 180},
             target_channel="TECH",
             topic_override="Explicit Topic",
             from_file=False,
