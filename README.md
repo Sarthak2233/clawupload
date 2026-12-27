@@ -2,7 +2,7 @@
 
 ClawUpload is a containerized, AI-driven pipeline that creates and uploads YouTube videos. It features a **Dynamic Control Plane** (CLI) for real-time orchestration of **Shorts**, **Long-form**, and an experimental **Movie / Universe** cinema track, with XTTS voice cloning, **studio catalog** asset reuse, and automatic playlist organization.
 
-**Roadmap:** [`harness/state/phases.json`](harness/state/phases.json) (phone remote P1+ vs cinema M0–M7). Product vision: [`docs/PRODUCT_LENS.md`](docs/PRODUCT_LENS.md). Cinema MVP: [`docs/movie_engine.md`](docs/movie_engine.md).
+**Roadmap:** [`harness/state/phases.json`](harness/state/phases.json) (phone remote P1+ vs cinema M0–M7). Product vision: [`docs/PRODUCT_LENS.md`](docs/PRODUCT_LENS.md). **Vertical map:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Cinema MVP: [`docs/movie_engine.md`](docs/movie_engine.md).
 
 ## Architecture
 

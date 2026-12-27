@@ -579,8 +579,8 @@ Canon YAML lives under `universes/<id>/`. Product vision: [PRODUCT_LENS.md](PROD
 | Mode | Env | Behavior |
 |------|-----|----------|
 | **Stub (default)** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=placeholder` | Placeholder stills + composer MP4 |
-| **OpenRouter** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=openrouter` + `OPENROUTER_API_KEY` | Real stills; clips when video API succeeds |
-| **Runway / Veo** | `runway` + `RUNWAY_API_SECRET` or `veo` + `GOOGLE_API_KEY` | Adapter stubs until fully wired; falls back to placeholder without keys |
+| **OpenRouter** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=openrouter` + `OPENROUTER_API_KEY` | Real stills; clips when video API succeeds (via `services/studio_media`) |
+| **ComfyUI** | `comfyui` + `COMFYUI_BASE_URL` + workflow JSON | Local stills for `full` continuity only |
 
 Beat sheet: LLM via `cinema_beat_sheet` prompts when `OPENROUTER_API_KEY` is set; set `CLAWUPLOAD_CINEMA_BEAT_STUB=1` to force deterministic stub. Repair max attempts per shot: `CLAWUPLOAD_CINEMA_REPAIR_MAX` (default 2).
 

@@ -3,15 +3,15 @@ from __future__ import annotations
 import os
 
 from core.logger import get_logger
-from services.cinema.openrouter_visual_backend import write_placeholder_still
 from services.media import image_generator
+from services.studio_media.placeholder import write_placeholder_still
 from services.video.frame_geometry import resolve_frame_size
 
 logger = get_logger(__name__)
 
 
-class OpenRouterCinemaBackend:
-    """Cinema stills via existing OpenRouter image generator."""
+class OpenRouterVisualBackend:
+    """Cinema stills/clips via shared publish OpenRouter generators."""
 
     def generate_still(
         self,
@@ -29,7 +29,6 @@ class OpenRouterCinemaBackend:
             return write_placeholder_still(output_path, width=w, height=h, label=prompt[:60])
         cfg = dict(video_config or {})
         cfg.setdefault("aspect_ratio", aspect_ratio)
-        style = cfg.get("style", "cinematic")
         full_prompt = prompt
         if refs:
             full_prompt += f" Reference assets: {', '.join(refs[:3])}."
@@ -49,8 +48,8 @@ class OpenRouterCinemaBackend:
         output_path: str,
         still_path: str | None = None,
         video_config: dict | None = None,
+        **_: object,
     ) -> str:
-        # Clip generation reuses long-form video job utilities when configured.
         try:
             from services.video.openrouter_video_generator import generate_silent_video_clip
 

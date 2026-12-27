@@ -49,7 +49,7 @@ Episode targets live in `phases.json` → `product_invariants.episode_standards`
 | Mode | When | Output |
 |------|------|--------|
 | **Stub** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=placeholder` (default) or missing API keys | Planning JSON + placeholder stills + composer MP4 |
-| **Production** | `openrouter` (or future `runway` / `veo`) with keys set | Real stills/clips via `VisualBackend` + catalog ingest |
+| **Production** | `openrouter` or optional local `comfyui` (`full`) with env set | Real stills/clips via `studio_media` + catalog ingest |
 
 Operator recipes: [OPERATIONS_MANUAL.md §15](OPERATIONS_MANUAL.md).
 

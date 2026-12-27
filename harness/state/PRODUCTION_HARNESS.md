@@ -17,7 +17,7 @@ CLI: `movie approve --universe U --run-id ID --stage Story`. Resume render: `mov
 3. **Screenplay** — LLM beat sheet (`llm_orchestrator.build_beat_sheet`).
 4. **Storyboard** — `shot_planner.build_shot_list` (+ cinematography enrichment).
 5. **Continuity gate** — `audit_continuity` (rule-based).
-6. **Produce** — `ModelRouter` → `VisualBackend` (still/clip per shot).
+6. **Produce** — `resolve_visual_backend` (`services/studio_media`) → still/clip per shot.
 7. **Shot QC** — computational sensors + lightweight `shot_reviewer` hints.
 8. **Repair** — bounded retries (`repair.py`, max attempts per shot).
 9. **Assemble** — `movie_assembler.compose_movie_mp4`.
@@ -37,16 +37,17 @@ CLI: `movie approve --universe U --run-id ID --stage Story`. Resume render: `mov
 | Sound | future dialogue/TTS | VO script in manifest |
 | Editor | shared `composer` | `final.mp4` |
 
-## Model router
+## Visual backends (`services/studio_media`)
 
-Env: `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` = `placeholder` | `openrouter` | `runway` | `veo`.
+Env: `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` = `placeholder` | `openrouter` | `comfyui`.
 
 | Backend | Keys | Notes |
 |---------|------|--------|
 | `placeholder` | none | PIL placeholder stills (MVP default) |
-| `openrouter` | `OPENROUTER_API_KEY` | Still + clip via existing generators |
-| `runway` | `RUNWAY_API_SECRET` | Adapter stub until configured |
-| `veo` | `GOOGLE_API_KEY` / Vertex | Adapter stub until configured |
+| `openrouter` | `OPENROUTER_API_KEY` | Still + clip via `image_generator` / `openrouter_video_generator` |
+| `comfyui` | `COMFYUI_BASE_URL`, `COMFYUI_WORKFLOW_STILL_JSON` | Local Tailscale ComfyUI for `full` continuity |
+
+`ModelRouter` in `production_harness` is a thin shim over `resolve_visual_backend`.
 
 ## Checkpoints (human labels)
 

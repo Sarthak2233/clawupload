@@ -590,7 +590,7 @@
       ],
       "acceptance_met": [
         "brief_compiler and ProductionSpec",
-        "ModelRouter with placeholder and openrouter backends",
+        "studio_media resolve_visual_backend (openrouter, placeholder, comfyui)",
         "runtime qc_report.json and bounded repair module",
         "production_manifest.json with Story/Board/Picture/Sound/Cut labels",
         "parse_revision_prompt for NL shot revisions",
@@ -646,7 +646,7 @@
         "pairing_fitness sensor",
         "character reference_images passed to generate_still refs",
         "screenplay.md export and CanonRefs skip rules in approvals",
-        "ComfyUIVisualBackend HTTP queue via comfyui_client"
+        "ComfyUIVisualBackend HTTP queue via services/studio_media/comfyui_client"
       ],
       "acceptance_remaining": [
         "ComfyUI clip workflow COMFYUI_WORKFLOW_CLIP_JSON",

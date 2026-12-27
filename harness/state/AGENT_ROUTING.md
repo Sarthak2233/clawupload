@@ -6,6 +6,7 @@ ClawUpload is a **custom** content platform: quality comes from the production h
 
 | Question | Source of truth |
 |----------|-----------------|
+| Vertical map (pipelines, reuse, media) | [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) |
 | What to build next | [`phases.json`](phases.json) |
 | Cursor plans vs phases | [`PLAN_INDEX.md`](PLAN_INDEX.md) |
 | Director stages, approvals, QC | [`PRODUCTION_HARNESS.md`](PRODUCTION_HARNESS.md) |

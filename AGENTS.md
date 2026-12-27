@@ -9,6 +9,7 @@ Welcome, Agent. This manual governs all operations, contributions, and validatio
 | 1 | `harness/state/phases.json` | What to build next; `partial` phases use `acceptance_met` / `acceptance_remaining` |
 | 2 | `harness/state/PLAN_INDEX.md` | How to read `.cursor/plans/*` without contradictory YAML todos |
 | 2b | `harness/state/AGENT_ROUTING.md` | Custom studio doc map; no vendor skill packs in `app/` |
+| 2c | `docs/ARCHITECTURE.md` | Vertical map: pipelines, reuse indexes, `studio_media` spine |
 | 3 | `docs/OPERATIONS_MANUAL.md` | Operator commands and recipes |
 | 4 | `docs/movie_engine.md`, `docs/studio_catalog_schema.md` | Cinema/catalog boundaries |
 
@@ -23,7 +24,7 @@ Welcome, Agent. This manual governs all operations, contributions, and validatio
 
 ### 1.1 Cinema / Movie carve-out (explicit allow-list)
 When implementing the **movie / universe** initiative per `harness/state/phases.json` phases **M0–M7**, agents may additionally:
-* Add **new** modules: `app/pipelines/movie_pipeline.py`, `app/services/universe/**`, `app/services/cinema/**`, `app/services/production_harness/**` (VCE director, pairing, QC), `app/services/studio_catalog/**` (import via `services.studio_catalog.api` only from other packages), `app/control_api/**`, `client/` (control-plane PWA).
+* Add **new** modules: `app/pipelines/movie_pipeline.py`, `app/services/universe/**`, `app/services/cinema/**`, `app/services/production_harness/**` (VCE director, pairing, QC), `app/services/studio_media/**` (shared visual backends), `app/services/studio_catalog/**` (import via `services.studio_catalog.api` only from other packages), `app/control_api/**`, `client/` (control-plane PWA).
 * Apply **limited** backward-compatible extensions to `composer.create_video`, voice/cache, `checkpoint`, and thin hooks in `image_generator` / `openrouter_video_generator` for studio catalog reuse.
 * Extend CLI with `universe`, `movie`, `produce`, `run --pipeline movie`, and `catalog` subcommands (invoked via `./run.sh …` → `studio …`); extend `pipelines.yaml` / `playlists.yaml` with movie + catalog keys.
 * Mount `universes/` in Docker; persist `output/clawupload_studio.db` and `output/archive/blobs/`.

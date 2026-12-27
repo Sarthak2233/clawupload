@@ -16,7 +16,7 @@ from services.production_harness.approvals import configure_approvals_for_contin
 from services.production_harness.capability_resolver import CapabilityResolver
 from services.production_harness.continuity_profile import ContinuityProfile
 from services.production_harness.manifest import build_production_manifest
-from services.production_harness.model_router import ModelRouter
+from services.studio_media.router import resolve_visual_backend
 from services.production_harness.qc.runtime_qc import run_planning_qc
 from services.production_harness.qc.shot_reviewer import review_shot_plan
 from services.production_harness.screenplay import beat_sheet_to_screenplay_md
@@ -287,8 +287,7 @@ class ProductionDirector:
         temp_root = os.path.join("temp", "movies", p.run_id)
         video_cfg = dict(p.config)
         video_cfg.setdefault("aspect_ratio", aspect)
-        router = ModelRouter(plan.effective_backend)
-        visual_backend = router.resolve()
+        visual_backend = resolve_visual_backend(plan.effective_backend)
         char_refs: dict[str, list[str]] = {sheet.id: list(sheet.reference_images or []) for sheet in sheets}
         final_path = compose_movie_mp4(
             beat_sheet=beat_sheet,

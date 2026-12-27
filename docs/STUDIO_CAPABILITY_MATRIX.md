@@ -9,7 +9,7 @@ Filmmaking stage × **observed** repo state (see [`movie_engine.md`](movie_engin
 | **Storyboarding** | Scene builder | `build_shot_list` (per-beat shots) | Shot types from beat sheet when present |
 | **Cinematography** | `scene_visual_prompt` template | `cinema_cinematography` prompts on shots | Camera/movement fields → visual prompts |
 | **Character continuity** | N/A | `audit_continuity`, outfits, cinema reuse | QC + continuity reviewer hooks |
-| **Scene production** | Image/video generators | Placeholder or `VisualBackend` via router | `ModelRouter`, OpenRouter/Runway/Veo adapters |
+| **Scene production** | Image/video generators | Placeholder or `studio_media` backends | `resolve_visual_backend`, OpenRouter + optional ComfyUI |
 | **Sound design** | XTTS/gTTS, optional music | Narrator concat; dialogue TTS **planned** (M3) | Sound stage in production manifest |
 | **Editing / grading** | `composer.create_video` | Shared composer; cinema_shots **planned** | Cut checkpoint in manifest |
 | **QC / evaluation** | Checkpoint stages | Continuity pass/fail | `qc_report.json`, duration/pacing sensors |
