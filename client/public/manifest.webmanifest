@@ -1,0 +1,10 @@
+{
+  "name": "ClawUpload Studio",
+  "short_name": "ClawUpload",
+  "description": "Tailscale control plane for ClawUpload",
+  "start_url": "/app/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "icons": []
+}
