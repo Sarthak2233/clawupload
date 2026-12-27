@@ -1,6 +1,8 @@
 # Movie / Universe Engine
 
-Canon and phase status live in **[`harness/state/phases.json`](../harness/state/phases.json)** (M0–M5). Cursor plan YAML may disagree—use **[`harness/state/PLAN_INDEX.md`](../harness/state/PLAN_INDEX.md)**.
+Canon and phase status live in **[`harness/state/phases.json`](../harness/state/phases.json)** (M0–M7). Product lens: **[`PRODUCT_LENS.md`](PRODUCT_LENS.md)**. Capability matrix: **[`STUDIO_CAPABILITY_MATRIX.md`](STUDIO_CAPABILITY_MATRIX.md)**. Inner harness design: **[`harness/state/PRODUCTION_HARNESS.md`](../harness/state/PRODUCTION_HARNESS.md)**.
+
+Cursor plan YAML may disagree—use **[`harness/state/PLAN_INDEX.md`](../harness/state/PLAN_INDEX.md)**.
 
 Schema: [studio_catalog_schema.md](studio_catalog_schema.md). Operator commands: [OPERATIONS_MANUAL.md §15](OPERATIONS_MANUAL.md).
 
@@ -14,9 +16,11 @@ Schema: [studio_catalog_schema.md](studio_catalog_schema.md). Operator commands:
 | **Universes** | YAML under `universes/<id>/`; CLI `./run.sh universe list|show|init`, `character add`, `series add`. |
 | **Movie run** | `./run.sh run --pipeline movie` with required flags; `--review-only` for planning artifacts only. |
 | **Render path** | Deterministic beat-sheet stub, shot list, continuity report; **placeholder stills** + shared `composer.create_video` → `final.mp4` when not review-only. |
-| **Control API (dev)** | Optional `CONTROL_API_BEARER_TOKEN`; `POST /v1/movie/runs`, catalog stats routes. **Not** in Compose by default. |
+| **Control API (dev)** | Optional `CONTROL_API_BEARER_TOKEN`; movie/Shorts runs, catalog stats, capabilities, universe list, stage approve. **Not** in Compose by default. |
+| **Production harness (M6 partial)** | `ProductionDirector`, `approvals.json` stages, brief compiler, QC/repair/router — wired from `movie_pipeline` only (not Shorts/Long). |
+| **VCE pairing (M7 partial)** | `CapabilityResolver`, `GET /v1/studio/capabilities`, `warn_and_block_render` on incompatible visual backend pairings. |
 
-## Not shipped (see `acceptance_remaining` on M3–M5 in phases.json)
+## Not shipped (see `acceptance_remaining` on M3–M7 in phases.json)
 
 - Movie **YouTube upload** and full episode ledger
 - **LLM** beat sheet / OpenRouter cinema visuals (beyond stubs)
@@ -30,4 +34,4 @@ Schema: [studio_catalog_schema.md](studio_catalog_schema.md). Operator commands:
 ## Product tracks
 
 - **Phone remote (P1+):** primary north star in `phases.json` `intent.summary` — Tailscale, Topic Audit, full Control API.
-- **Cinema studio (M3 partial+):** parallel experimental track; **P1 does not wait on M5.**
+- **Cinema studio (M3–M7 partial):** parallel experimental track; **P1 does not wait on cinema completion.**

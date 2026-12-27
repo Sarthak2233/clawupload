@@ -8,22 +8,24 @@ Welcome, Agent. This manual governs all operations, contributions, and validatio
 |----------|------|-----|
 | 1 | `harness/state/phases.json` | What to build next; `partial` phases use `acceptance_met` / `acceptance_remaining` |
 | 2 | `harness/state/PLAN_INDEX.md` | How to read `.cursor/plans/*` without contradictory YAML todos |
+| 2b | `harness/state/AGENT_ROUTING.md` | Custom studio doc map; no vendor skill packs in `app/` |
 | 3 | `docs/OPERATIONS_MANUAL.md` | Operator commands and recipes |
 | 4 | `docs/movie_engine.md`, `docs/studio_catalog_schema.md` | Cinema/catalog boundaries |
 
-**Tracks:** `phone_remote` (P1+ north star) and `cinema_studio` (M0–M5, parallel). P1 does **not** depend on M5.
+**Tracks:** `phone_remote` (P1+ north star) and `cinema_studio` (M0–M7, parallel). P1 does **not** depend on cinema phase completion.
 
 ---
 
 ## 1. Zero-Touch Policy
 * **Core Rule**: You are prohibited from editing any existing content generator, video assembler, renderer, CLI wrapper, or orchestration file inside `app/` or `scripts/`, unless explicitly requested.
 * **Harness Isolation**: All verification scripts, compliance sensors, execution states, and audit trails must reside exclusively inside the `harness/` and `.cursor/` directories.
+* **Custom studio**: Do not install third-party marketplace skill packs into `app/`. See `harness/state/AGENT_ROUTING.md` for doc precedence and `.cursor/skills/` for repo-local agent workflows only.
 
 ### 1.1 Cinema / Movie carve-out (explicit allow-list)
-When implementing the **movie / universe** initiative per `harness/state/phases.json` phases **M0–M5**, agents may additionally:
-* Add **new** modules: `app/pipelines/movie_pipeline.py`, `app/services/universe/**`, `app/services/cinema/**`, `app/services/studio_catalog/**` (import via `services.studio_catalog.api` only from other packages), `app/control_api/**`.
+When implementing the **movie / universe** initiative per `harness/state/phases.json` phases **M0–M7**, agents may additionally:
+* Add **new** modules: `app/pipelines/movie_pipeline.py`, `app/services/universe/**`, `app/services/cinema/**`, `app/services/production_harness/**` (VCE director, pairing, QC), `app/services/studio_catalog/**` (import via `services.studio_catalog.api` only from other packages), `app/control_api/**`, `client/` (control-plane PWA).
 * Apply **limited** backward-compatible extensions to `composer.create_video`, voice/cache, `checkpoint`, and thin hooks in `image_generator` / `openrouter_video_generator` for studio catalog reuse.
-* Extend CLI with `studio universe`, `run --pipeline movie`, and `catalog` subcommands; extend `pipelines.yaml` / `playlists.yaml` with movie + catalog keys.
+* Extend CLI with `universe`, `movie`, `produce`, `run --pipeline movie`, and `catalog` subcommands (invoked via `./run.sh …` → `studio …`); extend `pipelines.yaml` / `playlists.yaml` with movie + catalog keys.
 * Mount `universes/` in Docker; persist `output/clawupload_studio.db` and `output/archive/blobs/`.
 * **Catalog reuse:** vertical-local — movie uses `CinemaCanonReuseService` / `cinema_generations` only (`cinema_reuse.mode: cinema_only` in `phases.json`); shorts/long use `PublishReuseService` only. Shared `media_blobs` is archive dedup, not cross-index lookup.
 **Still forbidden:** rewriting shorts/long pipeline control flow, changing `scene_builder` contracts for existing pipelines, or altering `topic_store` behavior.
@@ -42,6 +44,9 @@ ClawUpload is controlled via the `run.sh` entry point, which wraps docker execut
 | `./run.sh run --pipeline [shorts/long/movie]` | Executes a pipeline generation pass. Movie requires universe/character/profile/duration flags (see OPERATIONS_MANUAL §15). |
 | `./run.sh universe <cmd>` | Universe registry: `list`, `show`, `init`, `character add`, `series add`. |
 | `./run.sh catalog <cmd>` | Studio catalog stats: `publish-stats`, `cinema-stats`. |
+| `./run.sh movie approve` / `resume` | Cinema harness stage approvals and post-approval render (`OPERATIONS_MANUAL` §15). |
+| `./run.sh produce --brief …` | One-instruction movie intake (wraps `run --pipeline movie`). |
+| `PYTHONPATH=app python -m control_api.main` | Dev Control API + built `client/dist` PWA (Tailscale; see `CONTROL_API_*` env). |
 | `./run.sh bash` | Spawns an interactive shell inside the ClawUpload container. |
 | `bash harness/verify.sh` | Runs the Three-Layer verification gates. |
 

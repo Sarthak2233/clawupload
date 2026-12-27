@@ -52,5 +52,9 @@ Thumbs.db
 # Misc
 =6.0
 
+# Frontend build
+client/node_modules/
+client/dist/
+
 output/shorts/
 output/voice_cache/

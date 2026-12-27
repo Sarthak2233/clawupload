@@ -69,9 +69,9 @@ Supporting scripts (not daily control planes):
 | Cinema MVP scope | [`movie_engine.md`](movie_engine.md) |
 | Catalog tables | [`studio_catalog_schema.md`](studio_catalog_schema.md) |
 
-**Phone remote (primary track):** Tailscale + VPS Control API, Topic Audit + CRUD (P1 CLI, then P3 HTTP), laptop XTTS with gTTS fallback, StudioState micro-config, BYOK Omni secrets, phone MVP (P5). **Next pending phone phase:** P1.
+**Phone + desktop control plane:** One **Vite + React + TypeScript PWA** in [`client/`](../client/) over **Tailscale** + Control API (bearer + MagicDNS base URL). Topic Audit + CRUD (P1 CLI, P3 HTTP partial), async Shorts runs (P4 partial), cinema approvals + continuity capabilities (M6/M7). **Next pending phone phase:** P1 (CLI topic CRUD).
 
-**Cinema parallel (M0–M5):** studio catalog, universes, experimental `./run.sh run --pipeline movie` (§15). M3–M5 are **partial** in phases.json; movie runs today are MVP (placeholder visuals, no movie upload).
+**Cinema parallel (M0–M7):** studio catalog, universes, production harness (M6), VCE pairing (M7), experimental `./run.sh run --pipeline movie` (§15). M3–M7 are **partial** in phases.json; movie runs today are MVP (placeholder visuals by default, no movie upload).
 
 Implement **one** `pending` or `partial` phase at a time per `how_agents_use_this_file` in phases.json; this manual is operator procedures, not the backlog.
 
@@ -561,11 +561,41 @@ Reference clip: place under `voices/`; system targets `/app/voices/my_voice.wav`
 
 ---
 
-## 15. Movie / Universe pipeline (MVP)
+## 15. Movie / Universe pipeline (MVP + production harness)
 
-Canon YAML lives under `universes/<id>/`. The studio catalog indexes universes and runs in `output/clawupload_studio.db` (see [studio_catalog_schema.md](studio_catalog_schema.md)).
+Canon YAML lives under `universes/<id>/`. Product vision: [PRODUCT_LENS.md](PRODUCT_LENS.md). Inner harness: [harness/state/PRODUCTION_HARNESS.md](../harness/state/PRODUCTION_HARNESS.md).
 
-**Scope:** Planning + placeholder render to `final.mp4` via shared composer—not production OpenRouter cinema visuals or YouTube movie upload. See [movie_engine.md](movie_engine.md) and `acceptance_remaining` on phases M3–M5.
+**Episode defaults** (`phases.json` → `episode_standards`):
+
+| Profile | Default duration | Typical use |
+|---------|------------------|-------------|
+| `movie_16x9` | **660s** (10–12 min band 600–720) | Serialized YouTube episodes |
+| `movie_9x16` | **210s** (chapter band 180–240; max 300) | Vertical universe teasers |
+
+### Stub vs production visuals
+
+| Mode | Env | Behavior |
+|------|-----|----------|
+| **Stub (default)** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=placeholder` | Placeholder stills + composer MP4 |
+| **OpenRouter** | `CLAWUPLOAD_CINEMA_VISUAL_BACKEND=openrouter` + `OPENROUTER_API_KEY` | Real stills; clips when video API succeeds |
+| **Runway / Veo** | `runway` + `RUNWAY_API_SECRET` or `veo` + `GOOGLE_API_KEY` | Adapter stubs until fully wired; falls back to placeholder without keys |
+
+Beat sheet: LLM via `cinema_beat_sheet` prompts when `OPENROUTER_API_KEY` is set; set `CLAWUPLOAD_CINEMA_BEAT_STUB=1` to force deterministic stub. Repair max attempts per shot: `CLAWUPLOAD_CINEMA_REPAIR_MAX` (default 2).
+
+### Visual continuity env
+
+| Variable | Values | Notes |
+|----------|--------|--------|
+| `CLAWUPLOAD_CONTINUITY_MODE` | `off` \| `lite` \| `full` | Default `lite` |
+| `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` | `placeholder` \| `openrouter` \| `comfyui` | Router override |
+| `COMFYUI_BASE_URL` | Tailscale URL | Required for `full` when ComfyUI host is up |
+| `COMFYUI_WORKFLOW_STILL_JSON` | path to exported API workflow | ComfyUI still generation |
+| `CLAWUPLOAD_CONTINUITY_ALLOW_DOWNGRADE` | `0`/`1` | Default `0` — block render when `full` and ComfyUI offline |
+| `CLAWUPLOAD_REQUIRE_SCRIPT_APPROVAL` | `0`/`1` | Default `1` — block render until Story approved |
+| `CLAWUPLOAD_REQUIRE_KEYFRAME_APPROVAL` | `0`/`1` | Default on when `full` |
+| `OPENROUTER_IMAGE_MODEL` / `OPENROUTER_VIDEO_MODEL` | model ids | Paired via `app/configs/model_capabilities.yaml` |
+
+Approvals: `./run.sh movie approve --universe U --run-id ID --stage Story`. Resume render: `./run.sh movie resume --universe U --run-id ID --characters … --outfits …`. Pairing: `./run.sh status` cinema rows or `GET /v1/studio/capabilities`.
 
 | Task | Command |
 |------|---------|
@@ -573,14 +603,31 @@ Canon YAML lives under `universes/<id>/`. The studio catalog indexes universes a
 | Scaffold universe | `./run.sh universe init MY_U --display-name "My Universe"` |
 | Add character | `./run.sh universe character add MY_U hero --display-name Hero` |
 | Add series arc | `./run.sh universe series add MY_U prelude` |
-| Plan + render movie | `./run.sh run --pipeline movie --universe MY_U --characters hero --outfits hero:default --profile movie_16x9 --duration 180 --premise "…" --channel GENERAL` |
+| **One-instruction produce** | `./run.sh produce --brief "Five minute cinematic documentary…" --universe MY_U --characters hero --outfits hero:default --channel GENERAL` |
+| Explicit flags (16:9 episode) | `./run.sh run --pipeline movie --universe MY_U --characters hero --outfits hero:default --profile movie_16x9 --duration 660 --premise "…" --channel GENERAL` |
+| Brief from file | Add `--brief-file path/to/brief.txt` (infers duration/profile when omitted) |
 | Planning only | Add `--review-only` |
 | Catalog publish stats | `./run.sh catalog publish-stats` |
 | Catalog cinema stats | `./run.sh catalog cinema-stats` |
 
-Control API (optional): set `CONTROL_API_BEARER_TOKEN` then call `POST /v1/movie/runs` with the same required JSON fields as the CLI. Stats: `/v1/publish/catalog/stats`, `/v1/cinema/catalog/stats`.
+### Control API + unified client (Tailscale)
 
-Outputs: `output/movies/<universe>/<run_id>/` (`beat_sheet.json`, `shot_list.json`, `continuity_report.json`, `final.mp4`, `manifest.json`).
+| Step | Command / URL |
+|------|----------------|
+| API token | Set `CONTROL_API_BEARER_TOKEN` in `.env` (never commit) |
+| Start API (dev) | `PYTHONPATH=app python -m control_api.main` (default port `8080`, override `CONTROL_API_PORT`) |
+| Build client | `cd client && npm install && npm run build` |
+| Serve UI (prod) | Open `http://<vps-magicdns>:8080/app/` — FastAPI mounts `client/dist` when present |
+| Client dev | `cd client && npm run dev` — Vite proxies `/v1` to `127.0.0.1:8080` |
+| Settings screen | Paste Tailscale VPS base URL + bearer; stored in browser `localStorage` only |
+
+HTTP surface (bearer unless noted): `GET /v1/health` (no auth), `GET /v1/status`, `GET /v1/studio/capabilities`, `GET /v1/topics?channel=`, `GET /v1/runs/{run_id}`, `POST /v1/runs` (async Shorts), `POST /v1/movie/runs`, `POST /v1/movie/runs/{universe}/{run_id}/approve`, `GET /v1/cinema/universes`. Cinema CLI: `./run.sh movie approve --universe MY_U --run-id <id> --stage Story`.
+
+Legacy HTML stub [`control_api_universe_ui.html`](control_api_universe_ui.html) is deprecated — use `client/` Cinema and Settings routes.
+
+Stats: `/v1/publish/catalog/stats`, `/v1/cinema/catalog/stats`.
+
+Outputs: `output/movies/<universe>/<run_id>/` — `beat_sheet.json`, `shot_list.json`, `continuity_report.json`, `qc_report.json`, `production_manifest.json`, `manifest.json`, and `final.mp4` when rendered.
 
 ---
 

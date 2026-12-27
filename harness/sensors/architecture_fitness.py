@@ -12,6 +12,7 @@ LA_CORE_UTILS = "core_utils"
 # Map directories to layers
 LAYER_MAP = {
     "cli": LA_CLI,
+    "control_api": LA_CLI,
     "scheduler": LA_CLI,
     "pipelines": LA_PIPELINES,
     "services": LA_SERVICES,

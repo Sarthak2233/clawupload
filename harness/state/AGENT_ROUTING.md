@@ -1,0 +1,17 @@
+# Agent routing (custom studio)
+
+ClawUpload is a **custom** content platform: quality comes from the production harness, phases, and minimal owned integrations (OpenRouter lite, optional ComfyUI, voice plane, Control API + `client/`). We do **not** adopt third-party marketplace “skills” or parallel product stacks (Sora-style autopilot, viral Shorts packs, etc.) in runtime code.
+
+**Do not** install vendor skill packs into `app/`. Runtime LLM behavior lives in `app/configs/prompts.yaml`. Repo-local agent notes live in `.cursor/skills/` and `.agents/skills/` for **this codebase only** (TDD, verify, cinema harness)—not as bindings to external services.
+
+| Question | Source of truth |
+|----------|-----------------|
+| What to build next | [`phases.json`](phases.json) |
+| Cursor plans vs phases | [`PLAN_INDEX.md`](PLAN_INDEX.md) |
+| Director stages, approvals, QC | [`PRODUCTION_HARNESS.md`](PRODUCTION_HARNESS.md) |
+| VCE / visual continuity pairing | [`CAPABILITY_PAIRING.md`](CAPABILITY_PAIRING.md) + `product_invariants.visual_continuity` in [`phases.json`](phases.json) |
+| Shipped vs partial filmmaking stages | [`docs/STUDIO_CAPABILITY_MATRIX.md`](../../docs/STUDIO_CAPABILITY_MATRIX.md) |
+| Operator commands | [`docs/OPERATIONS_MANUAL.md`](../../docs/OPERATIONS_MANUAL.md) |
+| Product intent | [`docs/PRODUCT_LENS.md`](../../docs/PRODUCT_LENS.md) |
+
+Cinema agent skills (when useful): `cinema-episode-craft`, `cinema-showrunner`, `cinema-continuity`, `studio-catalog-tdd`, `verify-pipeline` under `.cursor/skills/`.

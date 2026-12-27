@@ -9,7 +9,7 @@ All imports inside `app/` must follow a strict downwards import hierarchy:
 
 ```
 ┌──────────────────┐
-│  cli / scheduler │
+│ cli / control_api / scheduler │
 └────────┬─────────┘
          │
          ▼
