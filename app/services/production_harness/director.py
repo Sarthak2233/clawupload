@@ -1,0 +1,337 @@
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from typing import Any, Protocol
+
+from core.logger import get_logger
+from services.cinema.assembly_mode import assembly_mode_for_voice_plan
+from services.cinema.continuity_supervisor import audit_continuity
+from services.cinema.duration_budgeter import compute_budget
+from services.cinema.llm_orchestrator import build_beat_sheet
+from services.cinema.movie_assembler import compose_movie_mp4
+from services.cinema.shot_planner import build_shot_list
+from services.production_harness.approvals import configure_approvals_for_continuity, render_allowed
+from services.production_harness.capability_resolver import CapabilityResolver
+from services.production_harness.continuity_profile import ContinuityProfile
+from services.production_harness.manifest import build_production_manifest
+from services.production_harness.model_router import ModelRouter
+from services.production_harness.qc.runtime_qc import run_planning_qc
+from services.production_harness.qc.shot_reviewer import review_shot_plan
+from services.production_harness.screenplay import beat_sheet_to_screenplay_md
+from services.studio_catalog.api import (
+    cinema_catalog_enabled,
+    cinema_catalog_session,
+    get_studio_catalog,
+)
+from services.universe.registry import UniverseRegistry
+from services.universe.voice_fallback_resolver import resolve_voice_plan
+from utils.checkpoint import PipelineCheckpoint, save_checkpoint
+
+logger = get_logger(__name__)
+
+
+class MoviePipelineLike(Protocol):
+    config: dict
+    universe_id: str
+    premise: str
+    channel: str
+    characters: list[str]
+    outfits: dict[str, str]
+    series_id: str | None
+    review_only: bool
+    dry_run: bool
+    profile: str
+    run_id: str
+
+
+class ProductionDirector:
+    """Stage-gated movie harness orchestrator (planning → approvals → render)."""
+
+    def __init__(self, pipeline: MoviePipelineLike):
+        self.pipeline = pipeline
+
+    @property
+    def out_dir(self) -> str:
+        p = self.pipeline
+        return os.path.join("output", "movies", p.universe_id, p.run_id)
+
+    def execute(self, *, resume: bool = False) -> None:
+        profile = ContinuityProfile.from_env()
+        plan = CapabilityResolver(profile).resolve()
+        for warning in plan.warnings[:3]:
+            logger.warning("Continuity pairing: %s", warning)
+
+        if resume:
+            self._resume_render(profile, plan)
+            return
+
+        self._run_planning(profile)
+        if self.pipeline.review_only or self.pipeline.dry_run:
+            logger.info("Stopping after planning (review_only=%s)", self.pipeline.review_only)
+            return
+        self._attempt_render(profile, plan)
+
+    def _resume_render(self, profile: ContinuityProfile, plan: Any) -> None:
+        out_dir = self.out_dir
+        beat_path = os.path.join(out_dir, "beat_sheet.json")
+        if not os.path.isfile(beat_path):
+            logger.error("Resume failed: missing %s", beat_path)
+            return
+        save_checkpoint(
+            PipelineCheckpoint(
+                pipeline_type="movie",
+                topic=self.pipeline.premise[:200],
+                channel=self.pipeline.channel,
+                universe_id=self.pipeline.universe_id,
+                movie_run_id=self.pipeline.run_id,
+                beat_sheet_path=beat_path,
+                shot_list_path=os.path.join(out_dir, "shot_list.json"),
+                approvals_path=os.path.join(out_dir, "approvals.json"),
+                current_stage="render",
+                completed_stages=["planning", "resume"],
+            )
+        )
+        self._attempt_render(profile, plan)
+
+    def _run_planning(self, profile: ContinuityProfile) -> None:
+        p = self.pipeline
+        reg = UniverseRegistry()
+        bible = reg.load_bible(p.universe_id)
+        reg.sync_to_catalog(p.universe_id)
+        sheets = [reg.load_character(p.universe_id, c) for c in p.characters]
+
+        xtts_url = p.config.get("xtts_service_url") or os.getenv("XTTS_SERVICE_URL", "http://localhost:8020")
+        voice_plan = resolve_voice_plan(sheets, xtts_url)
+        assembly = assembly_mode_for_voice_plan(voice_plan.mode)
+
+        duration = float(p.config.get("duration_budget_sec", 180))
+        budget = compute_budget(duration, p.config)
+        aspect = p.config.get("aspect_ratio") or bible.default_aspect_ratio
+        out_dir = self.out_dir
+        os.makedirs(out_dir, exist_ok=True)
+
+        beat_sheet = build_beat_sheet(
+            premise=p.premise,
+            budget=budget,
+            universe_id=p.universe_id,
+            characters=p.characters,
+            outfits=p.outfits,
+            bible=bible,
+            series_id=p.series_id,
+        )
+        shot_list = build_shot_list(budget, beat_sheet)
+        continuity = audit_continuity(beat_sheet=beat_sheet, shot_list=shot_list, outfits=p.outfits)
+        shot_review = review_shot_plan(shot_list)
+        qc_report = run_planning_qc(
+            budget=budget, beat_sheet=beat_sheet, shot_list=shot_list, continuity=continuity
+        )
+        if shot_review.get("hints"):
+            qc_report.setdefault("issues", []).extend(
+                [{"severity": "info", "code": "shot_hint", "message": h.get("hint", "")} for h in shot_review["hints"][:5]]
+            )
+
+        manifest = {
+            "run_id": p.run_id,
+            "universe_id": p.universe_id,
+            "channel": p.channel,
+            "profile": p.profile,
+            "aspect_ratio": aspect,
+            "voice_mode": voice_plan.mode,
+            "fallback_reason": voice_plan.fallback_reason,
+            "assembly_mode": assembly,
+            "continuity_status": continuity["status"],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+
+        with open(os.path.join(out_dir, "beat_sheet.json"), "w", encoding="utf-8") as f:
+            json.dump(beat_sheet, f, indent=2)
+        with open(os.path.join(out_dir, "shot_list.json"), "w", encoding="utf-8") as f:
+            json.dump(shot_list, f, indent=2)
+        with open(os.path.join(out_dir, "continuity_report.json"), "w", encoding="utf-8") as f:
+            json.dump(continuity, f, indent=2)
+        with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+        with open(os.path.join(out_dir, "qc_report.json"), "w", encoding="utf-8") as f:
+            json.dump(qc_report, f, indent=2)
+        screenplay_md = beat_sheet_to_screenplay_md(beat_sheet, title=p.premise[:80] or "Episode")
+        with open(os.path.join(out_dir, "screenplay.md"), "w", encoding="utf-8") as f:
+            f.write(screenplay_md)
+
+        production_manifest = build_production_manifest(
+            run_id=p.run_id,
+            universe_id=p.universe_id,
+            out_dir=out_dir,
+            beat_sheet=beat_sheet,
+            shot_list=shot_list,
+            continuity=continuity,
+            qc_report=qc_report,
+        )
+        with open(os.path.join(out_dir, "production_manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(production_manifest, f, indent=2)
+
+        has_refs = any(sheet.reference_images for sheet in sheets)
+        configure_approvals_for_continuity(
+            out_dir,
+            continuity_mode=profile.mode,
+            require_story=profile.require_script_approval,
+            require_keyframe=profile.require_keyframe_approval,
+            has_yaml_refs=bool(has_refs),
+        )
+
+        with cinema_catalog_session(
+            universe_id=p.universe_id,
+            profile=p.profile,
+            premise=p.premise,
+            aspect_ratio=aspect,
+            duration_budget_sec=duration,
+            channel=p.channel,
+            series_id=p.series_id,
+            run_id=p.run_id,
+        ):
+            if cinema_catalog_enabled():
+                catalog = get_studio_catalog()
+                for kind, payload in (
+                    ("beat_sheet", beat_sheet),
+                    ("shot_list", shot_list),
+                    ("continuity_report", continuity),
+                ):
+                    catalog.cinema_generations.add_planning_artifact(
+                        run_id=p.run_id, universe_id=p.universe_id, kind=kind, payload=payload
+                    )
+
+        logger.info(
+            "Movie run %s universe=%s assembly=%s voice=%s continuity=%s",
+            p.run_id,
+            p.universe_id,
+            assembly,
+            voice_plan.mode,
+            continuity["status"],
+        )
+
+        save_checkpoint(
+            PipelineCheckpoint(
+                pipeline_type="movie",
+                topic=p.premise[:200],
+                channel=p.channel,
+                universe_id=p.universe_id,
+                movie_run_id=p.run_id,
+                beat_sheet_path=os.path.join(out_dir, "beat_sheet.json"),
+                shot_list_path=os.path.join(out_dir, "shot_list.json"),
+                approvals_path=os.path.join(out_dir, "approvals.json"),
+                current_stage="story_approval",
+                completed_stages=["planning"],
+            )
+        )
+
+        self._continuity = continuity
+        self._qc_report = qc_report
+        self._beat_sheet = beat_sheet
+        self._shot_list = shot_list
+        self._manifest = manifest
+        self._sheets = sheets
+        self._aspect = aspect
+        self._bible = bible
+
+    def _attempt_render(self, profile: ContinuityProfile, plan: Any) -> None:
+        out_dir = self.out_dir
+        if not hasattr(self, "_beat_sheet"):
+            with open(os.path.join(out_dir, "beat_sheet.json"), encoding="utf-8") as f:
+                beat_sheet = json.load(f)
+            with open(os.path.join(out_dir, "shot_list.json"), encoding="utf-8") as f:
+                shot_list = json.load(f)
+            with open(os.path.join(out_dir, "continuity_report.json"), encoding="utf-8") as f:
+                continuity = json.load(f)
+            with open(os.path.join(out_dir, "qc_report.json"), encoding="utf-8") as f:
+                qc_report = json.load(f)
+            with open(os.path.join(out_dir, "manifest.json"), encoding="utf-8") as f:
+                manifest = json.load(f)
+            reg = UniverseRegistry()
+            bible = reg.load_bible(self.pipeline.universe_id)
+            sheets = [reg.load_character(self.pipeline.universe_id, c) for c in self.pipeline.characters]
+            aspect = manifest.get("aspect_ratio") or self.pipeline.config.get("aspect_ratio")
+        else:
+            beat_sheet = self._beat_sheet
+            shot_list = self._shot_list
+            continuity = self._continuity
+            qc_report = self._qc_report
+            manifest = self._manifest
+            sheets = self._sheets
+            aspect = self._aspect
+            bible = self._bible
+
+        if continuity["status"] != "pass":
+            logger.error("Continuity failed; aborting render")
+            return
+        if qc_report.get("status") == "fail":
+            logger.error("Planning QC failed; aborting render")
+            return
+
+        if not plan.can_start_render:
+            logger.error("Render blocked by capability pairing: %s", plan.blocked_reason)
+            manifest["blocked_reason"] = plan.blocked_reason or "capability_pairing"
+            with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(manifest, f, indent=2)
+            return
+
+        allowed, block_reason = render_allowed(out_dir, require_story=profile.require_script_approval)
+        if not allowed:
+            logger.error("Render blocked: %s (approve via CLI or API)", block_reason)
+            manifest["blocked_reason"] = block_reason
+            with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(manifest, f, indent=2)
+            return
+
+        p = self.pipeline
+        temp_root = os.path.join("temp", "movies", p.run_id)
+        video_cfg = dict(p.config)
+        video_cfg.setdefault("aspect_ratio", aspect)
+        router = ModelRouter(plan.effective_backend)
+        visual_backend = router.resolve()
+        char_refs: dict[str, list[str]] = {sheet.id: list(sheet.reference_images or []) for sheet in sheets}
+        final_path = compose_movie_mp4(
+            beat_sheet=beat_sheet,
+            video_config=video_cfg,
+            output_dir=out_dir,
+            temp_root=temp_root,
+            universe_id=p.universe_id,
+            series_id=p.series_id,
+            movie_run_id=p.run_id,
+            shot_list=shot_list,
+            outfits=p.outfits,
+            style_prefix=bible.style_prefix,
+            include_music=bool(p.config.get("include_music", False)),
+            visual_backend=visual_backend,
+            character_refs=char_refs,
+        )
+        manifest["final_video"] = final_path
+        manifest.pop("blocked_reason", None)
+        with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+        production_manifest = build_production_manifest(
+            run_id=p.run_id,
+            universe_id=p.universe_id,
+            out_dir=out_dir,
+            beat_sheet=beat_sheet,
+            shot_list=shot_list,
+            continuity=continuity,
+            qc_report=qc_report,
+            final_video=final_path,
+        )
+        with open(os.path.join(out_dir, "production_manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(production_manifest, f, indent=2)
+        save_checkpoint(
+            PipelineCheckpoint(
+                pipeline_type="movie",
+                topic=p.premise[:200],
+                channel=p.channel,
+                universe_id=p.universe_id,
+                movie_run_id=p.run_id,
+                beat_sheet_path=os.path.join(out_dir, "beat_sheet.json"),
+                shot_list_path=os.path.join(out_dir, "shot_list.json"),
+                approvals_path=os.path.join(out_dir, "approvals.json"),
+                current_stage="cut",
+                completed_stages=["planning", "render"],
+            )
+        )

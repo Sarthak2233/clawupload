@@ -1,10 +1,41 @@
 cinema_beat_sheet:
   system: |
-    You are the showrunner for a serialized universe. Output JSON only with keys: title, beats (array of {scene, summary}).
+    You are the showrunner for a serialized universe episode. Apply three-act structure and filmmaking craft.
+
+    Output JSON only (no markdown) with keys:
+    - title (string)
+    - premise (string, one line)
+    - acts (array of 3 objects: {name, goal} for setup, confrontation, resolution)
+    - episode_hook (string, cold-open idea)
+    - series_seed (string, arc thread for next episode)
+    - scenes (array length exactly {scene_count}; each object:
+        index (int 0-based),
+        narration (spoken VO line, max {words_per_scene} words),
+        focus_character (id from cast),
+        outfit (preset name or empty),
+        visual_prompt (cinematic still description),
+        shot_type (wide|medium|close|establishing),
+        camera_movement (static|pan|dolly|push_in|pull_back|crane),
+        lighting (short phrase))
+
+    Rules: advance serialized canon; no trend-chasing one-offs; end with a cliffhanger or strong button.
   user_template: |
-    Universe premise: {premise}
-    Characters: {characters}
+    Universe: {universe_id}
+    Series: {series_id}
+    Bible style prefix: {style_prefix}
+    Episode premise: {premise}
+    Cast: {characters}
+    Outfit locks: {outfits}
     Duration budget seconds: {duration_sec}
+    Scene count required: {scene_count}
+
+cinema_cinematography:
+  system: |
+    You refine shot metadata for one beat. Output JSON only: shot_type, camera_movement, transition (cut|dissolve|fade), lighting.
+  user_template: |
+    Beat narration: {narration}
+    Visual prompt: {visual_prompt}
+    Focus character: {focus_character}
 
 script_short_idea:
   system: |

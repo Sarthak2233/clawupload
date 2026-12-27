@@ -1,10 +1,25 @@
 from __future__ import annotations
 
+import json
+import os
+import re
+
+import requests
+
+from core.config import get_prompts_config
+from core.constants import API_URL
+from core.logger import get_logger
+from services.cinema.beat_sheet_schema import normalize_beat_sheet, validate_beat_sheet_payload
 from services.cinema.duration_budgeter import DurationBudget
 from services.universe.schema import UniverseBible
 
+logger = get_logger(__name__)
 
-def build_beat_sheet(
+_OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+_JSON_BLOCK_RE = re.compile(r"\{[\s\S]*\}", re.MULTILINE)
+
+
+def _deterministic_beat_sheet(
     *,
     premise: str,
     budget: DurationBudget,
@@ -14,7 +29,6 @@ def build_beat_sheet(
     bible: UniverseBible,
     series_id: str | None = None,
 ) -> dict:
-    """M3 MVP beat sheet (deterministic from premise; LLM hook later)."""
     per_scene = max(1, int(budget.words_per_scene_ceiling))
     scenes = []
     for i in range(budget.scene_count):
@@ -35,10 +49,18 @@ def build_beat_sheet(
                 "focus_character": lead,
                 "outfit": outfit,
                 "visual_prompt": f"{bible.style_prefix} {line}".strip(),
+                "shot_type": "medium",
+                "camera_movement": "static",
             }
         )
     return {
+        "title": premise[:80],
         "premise": premise,
+        "acts": [
+            {"name": "setup", "goal": "Establish stakes"},
+            {"name": "confrontation", "goal": "Escalate conflict"},
+            {"name": "resolution", "goal": "Episode turn"},
+        ],
         "scene_count": budget.scene_count,
         "universe_id": universe_id,
         "series_id": series_id,
@@ -46,4 +68,139 @@ def build_beat_sheet(
         "outfits": outfits,
         "default_aspect_ratio": bible.default_aspect_ratio,
         "scenes": scenes,
+        "source": "deterministic_stub",
     }
+
+
+def _load_beat_sheet_prompts() -> tuple[str, str]:
+    cfg = get_prompts_config().get("cinema_beat_sheet", {})
+    system = (cfg.get("system") or "").strip()
+    user_tmpl = (cfg.get("user_template") or "").strip()
+    if not system or not user_tmpl:
+        raise ValueError("cinema_beat_sheet prompts missing in prompts.yaml")
+    return system, user_tmpl
+
+
+def _parse_llm_json(content: str) -> dict | None:
+    text = content.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        match = _JSON_BLOCK_RE.search(text)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
+def _request_llm_beat_sheet(
+    *,
+    premise: str,
+    budget: DurationBudget,
+    universe_id: str,
+    characters: list[str],
+    outfits: dict[str, str],
+    bible: UniverseBible,
+    series_id: str | None,
+) -> dict | None:
+    if not _OPENROUTER_API_KEY:
+        return None
+    system, user_tmpl = _load_beat_sheet_prompts()
+    user_content = user_tmpl.format(
+        premise=premise,
+        universe_id=universe_id,
+        series_id=series_id or "none",
+        style_prefix=bible.style_prefix or "",
+        characters=", ".join(characters),
+        outfits=json.dumps(outfits),
+        duration_sec=int(budget.max_duration_seconds),
+        scene_count=budget.scene_count,
+        words_per_scene=budget.words_per_scene_ceiling,
+    )
+    payload = {
+        "model": os.getenv(
+            "OPENROUTER_SCRIPT_MODEL",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        ),
+        "max_tokens": 8000,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user_content},
+        ],
+    }
+    try:
+        response = requests.post(
+            API_URL,
+            headers={
+                "Authorization": f"Bearer {_OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=120,
+        )
+        data = response.json()
+        if "choices" not in data:
+            logger.error("Beat sheet LLM unexpected response: %s", data)
+            return None
+        raw = data["choices"][0]["message"]["content"]
+        parsed = _parse_llm_json(raw)
+        if not parsed:
+            logger.warning("Beat sheet LLM returned non-JSON; using stub")
+            return None
+        errors = validate_beat_sheet_payload(parsed, expected_scene_count=budget.scene_count)
+        if errors:
+            logger.warning("Beat sheet validation failed: %s", errors)
+            return None
+        parsed["source"] = "llm"
+        return normalize_beat_sheet(
+            parsed,
+            premise=premise,
+            universe_id=universe_id,
+            series_id=series_id,
+            characters=characters,
+            outfits=outfits,
+            default_aspect_ratio=bible.default_aspect_ratio,
+        )
+    except Exception as exc:
+        logger.error("Beat sheet LLM request failed: %s", exc)
+        return None
+
+
+def build_beat_sheet(
+    *,
+    premise: str,
+    budget: DurationBudget,
+    universe_id: str,
+    characters: list[str],
+    outfits: dict[str, str],
+    bible: UniverseBible,
+    series_id: str | None = None,
+    force_stub: bool = False,
+) -> dict:
+    """Beat sheet via LLM when configured; deterministic stub fallback."""
+    if not force_stub and os.getenv("CLAWUPLOAD_CINEMA_BEAT_STUB", "").lower() not in ("1", "true", "yes"):
+        llm_sheet = _request_llm_beat_sheet(
+            premise=premise,
+            budget=budget,
+            universe_id=universe_id,
+            characters=characters,
+            outfits=outfits,
+            bible=bible,
+            series_id=series_id,
+        )
+        if llm_sheet:
+            return llm_sheet
+    return _deterministic_beat_sheet(
+        premise=premise,
+        budget=budget,
+        universe_id=universe_id,
+        characters=characters,
+        outfits=outfits,
+        bible=bible,
+        series_id=series_id,
+    )

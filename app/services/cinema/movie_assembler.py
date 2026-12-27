@@ -62,6 +62,8 @@ def compose_movie_mp4(
     shot_list: dict | None = None,
     outfits: dict[str, str] | None = None,
     style_prefix: str | None = None,
+    visual_backend: object | None = None,
+    character_refs: dict[str, list[str]] | None = None,
 ) -> str:
     """Render final.mp4 via shared composer (image scenes + narrator audio)."""
     os.makedirs(output_dir, exist_ok=True)
@@ -140,12 +142,32 @@ def compose_movie_mp4(
                 )
 
         if not reused:
-            write_placeholder_still(
-                out_path,
-                width=frame[0],
-                height=frame[1],
-                label=scene.text[:60],
-            )
+            prompt = scene.visual_prompt or scene.text
+            if shot:
+                move = shot.get("camera_movement")
+                light = shot.get("lighting")
+                if move:
+                    prompt = f"{prompt}. Camera: {move}."
+                if light:
+                    prompt = f"{prompt} Lighting: {light}."
+            refs: list[str] = []
+            if character_refs and focus:
+                refs = list(character_refs.get(focus) or [])
+            if visual_backend is not None and hasattr(visual_backend, "generate_still"):
+                visual_backend.generate_still(
+                    prompt,
+                    aspect_ratio=aspect,
+                    refs=refs,
+                    output_path=out_path,
+                    video_config=video_config,
+                )
+            else:
+                write_placeholder_still(
+                    out_path,
+                    width=frame[0],
+                    height=frame[1],
+                    label=scene.text[:60],
+                )
             if reuse_svc and universe_id and movie_run_id:
                 canon = cinema_shot_canonical_hash(
                     visual_prompt=scene.visual_prompt,

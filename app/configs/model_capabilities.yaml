@@ -1,0 +1,14 @@
+# OpenRouter model capability hints for lite continuity pairing (not exhaustive).
+defaults:
+  image_model: "google/gemini-2.5-flash-image"
+  video_model: "bytedance/seedance-1-5-pro"
+
+models:
+  google/gemini-2.5-flash-image:
+    image_ref: true
+    i2v: false
+    max_clip_seconds: 0
+  bytedance/seedance-1-5-pro:
+    image_ref: false
+    i2v: true
+    max_clip_seconds: 10

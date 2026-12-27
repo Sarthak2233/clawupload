@@ -8,6 +8,8 @@ from services.universe.voice_fallback_resolver import VoicePlan
 def test_movie_pipeline_render_invokes_assembler(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAWUPLOAD_NO_CATALOG", "1")
+    monkeypatch.setenv("CLAWUPLOAD_REQUIRE_SCRIPT_APPROVAL", "0")
+    monkeypatch.setenv("CLAWUPLOAD_CONTINUITY_MODE", "off")
     root = tmp_path / "universes" / "test_u"
     (root / "characters").mkdir(parents=True)
     (root / "universe.yaml").write_text(
@@ -43,9 +45,18 @@ def test_movie_pipeline_render_invokes_assembler(tmp_path, monkeypatch):
         return str(path)
 
     with (
-        patch("pipelines.movie_pipeline.resolve_voice_plan", return_value=VoicePlan(mode="narrator_gtts")),
-        patch("pipelines.movie_pipeline.UniverseRegistry", lambda: UniverseRegistry(root=tmp_path / "universes")),
-        patch("pipelines.movie_pipeline.compose_movie_mp4", side_effect=fake_compose),
+        patch(
+            "services.production_harness.director.resolve_voice_plan",
+            return_value=VoicePlan(mode="narrator_gtts"),
+        ),
+        patch(
+            "services.production_harness.director.UniverseRegistry",
+            lambda: UniverseRegistry(root=tmp_path / "universes"),
+        ),
+        patch(
+            "services.production_harness.director.compose_movie_mp4",
+            side_effect=fake_compose,
+        ),
     ):
         p.run()
 

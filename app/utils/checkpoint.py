@@ -27,6 +27,8 @@ class PipelineCheckpoint:
     video_path: str = ""
     video_id: str = ""
     completed_stages: list[str] = field(default_factory=list)
+    current_stage: str = ""
+    approvals_path: str = ""
     max_duration_seconds: float = 180.0
 
     def mark_stage(self, stage: str):

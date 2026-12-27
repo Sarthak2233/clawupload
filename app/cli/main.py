@@ -140,8 +140,12 @@ def run(
     movie_profile: Optional[str] = typer.Option(None, "--profile", help="Movie: movie_16x9 or movie_9x16"),
     duration: Optional[int] = typer.Option(None, "--duration", help="Movie: target duration seconds"),
     premise: Optional[str] = typer.Option(None, "--premise", help="Movie: episode premise"),
+    brief: Optional[str] = typer.Option(None, "--brief", help="Movie: natural-language creative brief (alternative to --premise)"),
+    brief_file: Optional[str] = typer.Option(None, "--brief-file", help="Movie: path to brief text file"),
     review_only: bool = typer.Option(False, "--review-only", help="Movie: stop after beat/shot JSON"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Movie: planning only"),
+    resume: bool = typer.Option(False, "--resume", help="Movie: continue render for existing --run-id"),
+    movie_run_id: Optional[str] = typer.Option(None, "--run-id", help="Movie: existing run id (resume)"),
     no_catalog: bool = typer.Option(False, "--no-catalog", help="Disable studio catalog for this run"),
     force_regen: bool = typer.Option(False, "--force-regen", help="Skip publish catalog reuse for this run"),
 ):
@@ -223,17 +227,79 @@ def run(
 
     p: Any = None
     if pipeline == "movie":
+        if resume:
+            if not universe or not movie_run_id:
+                rprint("[bold red]--resume requires --universe and --run-id[/bold red]")
+                raise typer.Exit(code=1)
+            cfg = get_movie_pipeline_config(movie_profile or "movie_16x9")
+            if duration:
+                cfg["duration_budget_sec"] = float(duration)
+            from pathlib import Path
+            import json as _json
+
+            manifest_path = Path("output") / "movies" / universe / movie_run_id / "manifest.json"
+            premise_val = premise or ""
+            if manifest_path.is_file():
+                manifest = _json.loads(manifest_path.read_text(encoding="utf-8"))
+                movie_profile = movie_profile or manifest.get("profile") or "movie_16x9"
+                premise_val = premise_val or manifest.get("premise", "") or "resume"
+            if not characters or not outfits:
+                rprint("[bold red]--resume still requires --characters and --outfits[/bold red]")
+                raise typer.Exit(code=1)
+            char_list = [c.strip() for c in characters.split(",") if c.strip()]
+            outfit_map: dict[str, str] = {}
+            for item in (outfits or "").split(","):
+                item = item.strip()
+                if ":" in item:
+                    cid, preset = item.split(":", 1)
+                    outfit_map[cid.strip()] = preset.strip()
+            from pipelines.movie_pipeline import MoviePipeline
+
+            rprint(f"[bold magenta]Resuming movie run {movie_run_id}…[/bold magenta]")
+            MoviePipeline(
+                cfg,
+                universe_id=universe,
+                premise=premise_val or "resume",
+                channel=target_channel or "GENERAL",
+                characters=char_list,
+                outfits=outfit_map,
+                series_id=series,
+                profile=movie_profile or "movie_16x9",
+                run_id=movie_run_id,
+            ).run(resume=True)
+            return
+
+        from services.production_harness.brief_compiler import CreativeBrief, compile_creative_brief
+
+        brief_text = brief
+        if brief_file:
+            try:
+                with open(brief_file, encoding="utf-8") as bf:
+                    brief_text = (brief_text or "") + bf.read()
+            except OSError as exc:
+                rprint(f"[bold red]Cannot read brief file:[/bold red] {exc}")
+                raise typer.Exit(code=1) from exc
+        if brief_text and brief_text.strip():
+            spec = compile_creative_brief(
+                CreativeBrief(text=brief_text.strip(), universe_id=universe, profile=movie_profile)
+            )
+            premise = premise or spec.premise
+            if duration is None:
+                duration = int(spec.duration_seconds)
+            if not movie_profile:
+                movie_profile = spec.profile
+            rprint(f"[dim]Brief compiled: profile={movie_profile} duration={duration}s[/dim]")
         missing = []
         if not universe:
             missing.append("--universe")
         if not characters:
             missing.append("--characters")
         if not movie_profile:
-            missing.append("--profile (movie_16x9|movie_9x16)")
+            missing.append("--profile (movie_16x9|movie_9x16) or infer via --brief")
         if duration is None:
-            missing.append("--duration")
+            missing.append("--duration or infer via --brief")
         if not premise:
-            missing.append("--premise")
+            missing.append("--premise or --brief / --brief-file")
         if not target_channel:
             missing.append("--channel")
         if missing:
@@ -347,6 +413,110 @@ def run(
             from_file=from_file or not topic,
         )
         p.run()
+
+movie_app = typer.Typer(help="Cinema run approvals and resume")
+app.add_typer(movie_app, name="movie")
+
+
+@movie_app.command("resume")
+def movie_resume(
+    universe_id: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+    channel: str = typer.Option("GENERAL", "--channel", "-c"),
+    characters: str = typer.Option(..., "--characters"),
+    outfits: str = typer.Option(..., "--outfits"),
+    profile: str = typer.Option("movie_16x9", "--profile"),
+):
+    """Continue render after approvals (loads planning artifacts from disk)."""
+    from core.config import get_movie_pipeline_config
+    from pipelines.movie_pipeline import MoviePipeline
+
+    char_list = [c.strip() for c in characters.split(",") if c.strip()]
+    outfit_map: dict[str, str] = {}
+    for item in outfits.split(","):
+        item = item.strip()
+        if ":" in item:
+            cid, preset = item.split(":", 1)
+            outfit_map[cid.strip()] = preset.strip()
+    cfg = get_movie_pipeline_config(profile)
+    MoviePipeline(
+        cfg,
+        universe_id=universe_id,
+        premise="resume",
+        channel=channel,
+        characters=char_list,
+        outfits=outfit_map,
+        profile=profile,
+        run_id=run_id,
+    ).run(resume=True)
+
+
+@movie_app.command("approve")
+def movie_approve(
+    universe_id: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+    stage: str = typer.Option("Story", "--stage"),
+    note: str = typer.Option("", "--note"),
+    rejected: bool = typer.Option(False, "--reject"),
+):
+    """Approve or reject a production harness stage for a movie run."""
+    from pathlib import Path
+    from services.production_harness.approvals import approve_stage
+
+    run_dir = Path("output") / "movies" / universe_id / run_id
+    if not run_dir.is_dir():
+        rprint(f"[red]Run not found:[/red] {run_dir}")
+        raise typer.Exit(code=1)
+    data = approve_stage(str(run_dir), stage, note=note, rejected=rejected)
+    rprint(f"[green]Updated approvals for stage {stage}[/green]")
+    rprint(data.get(stage))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PRODUCE (one-instruction cinema)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@app.command("produce")
+def produce(
+    brief: str = typer.Option(..., "--brief", help="Natural-language creative brief"),
+    universe: str = typer.Option(..., "--universe"),
+    characters: str = typer.Option(..., "--characters", help="Comma-separated character ids"),
+    outfits: str = typer.Option(..., "--outfits", help="Comma-separated char:preset pairs"),
+    channel: Optional[str] = typer.Option(None, "--channel", "-c"),
+    series: Optional[str] = typer.Option(None, "--series"),
+    profile: Optional[str] = typer.Option(None, "--profile"),
+    duration: Optional[int] = typer.Option(None, "--duration"),
+    review_only: bool = typer.Option(False, "--review-only"),
+):
+    """Run movie pipeline from a single natural-language brief."""
+    run(
+        pipeline="movie",
+        channel=channel,
+        universe=universe,
+        series=series,
+        characters=characters,
+        outfits=outfits,
+        movie_profile=profile,
+        duration=duration,
+        premise=None,
+        brief=brief,
+        brief_file=None,
+        review_only=review_only,
+        dry_run=False,
+        no_catalog=False,
+        force_regen=False,
+        niche=None,
+        topic=None,
+        from_file=False,
+        prompt_override=None,
+        music=None,
+        music_file=None,
+        num_scenes=None,
+        num_images=None,
+        num_videos=None,
+    )
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STUDIO CATALOG
@@ -607,6 +777,18 @@ def status():
     long_count = len(os.listdir("output/long")) if os.path.exists("output/long") else 0
     table.add_row("Activity", "Generated Shorts", str(shorts_count))
     table.add_row("Activity", "Generated Long-form", str(long_count))
+
+    try:
+        from services.production_harness.capability_resolver import CapabilityResolver
+
+        vplan = CapabilityResolver().resolve()
+        table.add_row("Cinema", "Continuity mode", vplan.requested_mode)
+        table.add_row("Cinema", "Effective backend", vplan.effective_backend)
+        table.add_row("Cinema", "ComfyUI online", str(vplan.comfyui_online))
+        if vplan.warnings:
+            table.add_row("Cinema", "Pairing warnings", "; ".join(vplan.warnings[:2]))
+    except Exception as exc:
+        table.add_row("Cinema", "Capabilities", f"[yellow]{exc}[/yellow]")
 
     console.print(table)
 

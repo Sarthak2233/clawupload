@@ -33,13 +33,21 @@ def test_movie_pipeline_review_only_writes_manifest(tmp_path, monkeypatch):
     )
 
     with (
-        patch("pipelines.movie_pipeline.resolve_voice_plan", return_value=VoicePlan(mode="narrator_gtts")),
-        patch("pipelines.movie_pipeline.UniverseRegistry", lambda: UniverseRegistry(root=tmp_path / "universes")),
+        patch(
+            "services.production_harness.director.resolve_voice_plan",
+            return_value=VoicePlan(mode="narrator_gtts"),
+        ),
+        patch(
+            "services.production_harness.director.UniverseRegistry",
+            lambda: UniverseRegistry(root=tmp_path / "universes"),
+        ),
     ):
         p.run()
 
     run_dir = tmp_path / "output" / "movies" / "test_u" / p.run_id
     assert (run_dir / "manifest.json").is_file()
+    assert (run_dir / "qc_report.json").is_file()
+    assert (run_dir / "production_manifest.json").is_file()
     assert (run_dir / "continuity_report.json").is_file()
     report = __import__("json").loads(
         (run_dir / "continuity_report.json").read_text(encoding="utf-8")

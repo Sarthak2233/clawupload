@@ -12,8 +12,10 @@ def build_shot_list(budget: DurationBudget, beat_sheet: dict) -> dict:
             scenes.append(
                 {
                     "index": item.get("index", len(scenes)),
-                    "shot_type": "medium",
-                    "transition": "cut",
+                    "shot_type": item.get("shot_type") or "medium",
+                    "camera_movement": item.get("camera_movement") or "static",
+                    "lighting": item.get("lighting") or "",
+                    "transition": item.get("transition") or "cut",
                     "focus_character": item.get("focus_character"),
                     "characters": beat_sheet.get("characters", []),
                     "reuse": None,
