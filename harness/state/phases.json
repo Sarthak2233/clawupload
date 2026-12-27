@@ -13,7 +13,7 @@
     "phone_remote": {
       "summary": "Tailscale + Control API + unified Vite React PWA (client/) for desktop and phone (phases P1–P9).",
       "north_star": "intent.summary",
-      "active_next": "P1"
+      "active_next": "P2"
     },
     "cinema_studio": {
       "summary": "Studio catalog, universe YAML, movie pipeline and VCE harness (phases M0–M7).",
@@ -662,7 +662,7 @@
     {
       "id": "P1",
       "name": "Topic audit + CRUD core",
-      "status": "pending",
+      "status": "done",
       "goal": "Make per-channel Shorts topic queues auditable and editable from the Studio CLI: list pending/processed, add/edit/delete topic lines, and optional unmark of processed rows \u2014 without HTTP.",
       "depends_on": [
         "P0"
@@ -684,13 +684,16 @@
         "topics/",
         "tests/"
       ],
-      "acceptance": [
-        "topics list/audit shows pending vs processed for a channel from file + CSV",
-        "topics add/edit/delete updates the channel topics file and is reflected on next list",
-        "topics unmark removes or clears a processed CSV row so the topic can run again",
-        "exhausted flag true when all file topics are processed",
-        "Unit tests cover CRUD/audit without live network",
+      "acceptance_met": [
+        "studio topics list/audit pending vs processed from file + CSV",
+        "topics add/edit/delete mutates topics/shorts_CHANNEL.txt",
+        "topics unmark clears processed CSV row for re-run",
+        "exhausted when all file topics processed",
+        "tests/test_services/test_topic_store_audit.py",
         "bash harness/verify.sh passes"
+      ],
+      "acceptance": [
+        "See acceptance_met"
       ],
       "out_of_scope": [
         "HTTP Control API",

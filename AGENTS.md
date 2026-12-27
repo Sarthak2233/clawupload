@@ -28,7 +28,7 @@ When implementing the **movie / universe** initiative per `harness/state/phases.
 * Extend CLI with `universe`, `movie`, `produce`, `run --pipeline movie`, and `catalog` subcommands (invoked via `./run.sh …` → `studio …`); extend `pipelines.yaml` / `playlists.yaml` with movie + catalog keys.
 * Mount `universes/` in Docker; persist `output/clawupload_studio.db` and `output/archive/blobs/`.
 * **Catalog reuse:** vertical-local — movie uses `CinemaCanonReuseService` / `cinema_generations` only (`cinema_reuse.mode: cinema_only` in `phases.json`); shorts/long use `PublishReuseService` only. Shared `media_blobs` is archive dedup, not cross-index lookup.
-**Still forbidden:** rewriting shorts/long pipeline control flow, changing `scene_builder` contracts for existing pipelines, or altering `topic_store` behavior.
+**Still forbidden:** rewriting shorts/long pipeline control flow or changing `scene_builder` contracts for existing pipelines. **Allowed (P1+):** extend `topic_store` with audit/CRUD helpers and CLI `topics` commands without changing `next_unprocessed_topic` / `mark_topic_processed` semantics used by Shorts runs.
 
 ---
 
@@ -44,6 +44,7 @@ ClawUpload is controlled via the `run.sh` entry point, which wraps docker execut
 | `./run.sh run --pipeline [shorts/long/movie]` | Executes a pipeline generation pass. Movie requires universe/character/profile/duration flags (see OPERATIONS_MANUAL §15). |
 | `./run.sh universe <cmd>` | Universe registry: `list`, `show`, `init`, `character add`, `series add`. |
 | `./run.sh catalog <cmd>` | Studio catalog stats: `publish-stats`, `cinema-stats`. |
+| `./run.sh topics <cmd>` | Shorts topic audit/CRUD: `list`, `audit`, `add`, `edit`, `delete`, `unmark` (requires `--channel`). |
 | `./run.sh movie approve` / `resume` | Cinema harness stage approvals and post-approval render (`OPERATIONS_MANUAL` §15). |
 | `./run.sh produce --brief …` | One-instruction movie intake (wraps `run --pipeline movie`). |
 | `PYTHONPATH=app python -m control_api.main` | Dev Control API + built `client/dist` PWA (Tailscale; see `CONTROL_API_*` env). |

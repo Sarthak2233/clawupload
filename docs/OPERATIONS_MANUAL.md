@@ -69,7 +69,9 @@ Supporting scripts (not daily control planes):
 | Cinema MVP scope | [`movie_engine.md`](movie_engine.md) |
 | Catalog tables | [`studio_catalog_schema.md`](studio_catalog_schema.md) |
 
-**Phone + desktop control plane:** One **Vite + React + TypeScript PWA** in [`client/`](../client/) over **Tailscale** + Control API (bearer + MagicDNS base URL). Topic Audit + CRUD (P1 CLI, P3 HTTP partial), async Shorts runs (P4 partial), cinema approvals + continuity capabilities (M6/M7). **Next pending phone phase:** P1 (CLI topic CRUD).
+**Phone + desktop control plane:** One **Vite + React + TypeScript PWA** in [`client/`](../client/) over **Tailscale** + Control API (bearer + MagicDNS base URL). Topic audit + CRUD on CLI (`studio topics …`, phase P1 done); HTTP topic CRUD (P3 partial); async Shorts runs (P4 partial). **Next phone phase:** P2 (Control API productionize). Cinema: approvals + VCE (M6/M7).
+
+**Topic queue (CLI, P1):** `./run.sh topics list --channel GENERAL`, `topics audit --channel GENERAL [--snapshot]`, `topics add --channel GENERAL --text "…"`, `topics edit|delete --channel GENERAL --hash <sha256>`, `topics unmark --channel GENERAL --hash <sha256>` (files: `topics/shorts_<CHANNEL>.txt`, `output/topics_processed_<channel>.csv`).
 
 **Cinema parallel (M0–M7):** studio catalog, universes, production harness (M6), VCE pairing (M7), experimental `./run.sh run --pipeline movie` (§15). M3–M7 are **partial** in phases.json; movie runs today are MVP (placeholder visuals by default, no movie upload).
 

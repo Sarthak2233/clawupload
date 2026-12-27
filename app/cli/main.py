@@ -613,6 +613,101 @@ def universe_series_add(
     rprint(f"[green]Wrote[/green] {path}")
 
 
+topics_app = typer.Typer(help="Shorts topic queue audit and CRUD")
+app.add_typer(topics_app, name="topics")
+
+
+@topics_app.command("list")
+def topics_list(channel: str = typer.Option(..., "--channel", "-c")):
+    """List pending and processed topics for a channel."""
+    from rich.table import Table
+    from services.content.topic_store import list_topics_audit
+
+    audit = list_topics_audit(channel)
+    table = Table(title=f"Topics ({audit['channel']})")
+    table.add_column("State")
+    table.add_column("Topic")
+    table.add_column("Hash", overflow="fold")
+    for row in audit["pending"]:
+        table.add_row("pending", row["topic_text"], row["topic_hash"][:16] + "…")
+    for row in audit["processed"]:
+        table.add_row("processed", str(row.get("topic_text", "")), str(row.get("topic_hash", ""))[:16] + "…")
+    rprint(table)
+    rprint(f"Pending: {audit['pending_count']} | Processed: {audit['processed_count']} | Exhausted: {audit['exhausted']}")
+
+
+@topics_app.command("audit")
+def topics_audit(
+    channel: str = typer.Option(..., "--channel", "-c"),
+    snapshot: bool = typer.Option(False, "--snapshot", help="Write output/topics_audit.json"),
+):
+    """Audit summary for channel topic queue."""
+    from services.content.topic_store import list_topics_audit, write_audit_snapshot
+
+    audit = list_topics_audit(channel)
+    if snapshot:
+        path = write_audit_snapshot(channel)
+        rprint(f"[dim]Wrote {path}[/dim]")
+    rprint(audit)
+
+
+@topics_app.command("add")
+def topics_add(
+    channel: str = typer.Option(..., "--channel", "-c"),
+    text: str = typer.Option(..., "--text", "-t"),
+):
+    from services.content.topic_store import add_topic
+
+    path = add_topic(channel, text)
+    rprint(f"[green]Appended topic to[/green] {path}")
+
+
+@topics_app.command("edit")
+def topics_edit(
+    channel: str = typer.Option(..., "--channel", "-c"),
+    topic_hash_value: str = typer.Option(..., "--hash"),
+    text: str = typer.Option(..., "--text", "-t"),
+):
+    from services.content.topic_store import update_topic
+
+    try:
+        update_topic(channel, topic_hash_value, text)
+    except KeyError as exc:
+        rprint(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    rprint("[green]Topic updated[/green]")
+
+
+@topics_app.command("delete")
+def topics_delete(
+    channel: str = typer.Option(..., "--channel", "-c"),
+    topic_hash_value: str = typer.Option(..., "--hash"),
+):
+    from services.content.topic_store import delete_topic
+
+    try:
+        delete_topic(channel, topic_hash_value)
+    except KeyError as exc:
+        rprint(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    rprint("[green]Topic removed from file[/green]")
+
+
+@topics_app.command("unmark")
+def topics_unmark(
+    channel: str = typer.Option(..., "--channel", "-c"),
+    topic_hash_value: str = typer.Option(..., "--hash"),
+):
+    from services.content.topic_store import unmark_processed
+
+    try:
+        unmark_processed(channel, topic_hash_value)
+    except KeyError as exc:
+        rprint(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    rprint("[green]Cleared processed row; topic can run again[/green]")
+
+
 catalog_app = typer.Typer(help="Studio catalog (publish reuse DB)")
 app.add_typer(catalog_app, name="catalog")
 
