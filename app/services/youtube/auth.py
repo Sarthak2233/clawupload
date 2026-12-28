@@ -160,19 +160,30 @@ def _credentials_from_info(info: dict) -> Credentials:
     return Credentials.from_authorized_user_info(info, scopes)
 
 
-def _refresh_if_needed(creds: Credentials) -> Credentials:
+def _persist_channel_token(channel: str | None, creds: Credentials) -> None:
+    if not channel:
+        return
+    try:
+        from services.storage.channel_credentials import put_youtube_token
+
+        put_youtube_token(channel, json.loads(creds.to_json()))
+    except Exception as exc:
+        logger.debug("Could not persist refreshed YouTube token for %s: %s", channel, exc)
+
+
+def _refresh_if_needed(creds: Credentials) -> tuple[Credentials, bool]:
     if creds.valid:
-        return creds
+        return creds, False
     if creds.expired and creds.refresh_token:
         logger.info("Refreshing expired YouTube OAuth token …")
         creds.refresh(Request())
-        return creds
+        return creds, True
     if creds.expired:
         raise YouTubeAuthError(
             "YouTube access token expired and no refresh_token is available. "
             "Re-run OAuth setup and save full token JSON to YOUTUBE_ACCESS_TOKEN_JSON."
         )
-    return creds
+    return creds, False
 
 
 def validate_youtube_auth_config(channel: str | None = None) -> None:
@@ -202,11 +213,31 @@ def get_credentials(channel: str | None = None) -> Credentials:
     2. YOUTUBE_TOKEN_FILE or youtube_token.json at project root
     3. client_secrets.json + interactive OAuth flow (local setup only)
     """
-    info = _load_token_from_env(channel) or _load_token_from_file_env(channel)
+    target_channel = channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if target_channel:
+        target_channel = target_channel.strip().upper()
+    try:
+        from services.control_plane.channel_discovery import apply_runtime_credentials
+
+        apply_runtime_credentials(target_channel)
+    except Exception:
+        pass
+    info = None
+    if target_channel:
+        try:
+            from services.storage.channel_credentials import resolve_youtube_token
+
+            info = resolve_youtube_token(target_channel)
+        except Exception:
+            info = None
+    info = info or _load_token_from_env(channel) or _load_token_from_file_env(channel)
     if info:
         try:
             creds = _credentials_from_info(info)
-            return _refresh_if_needed(creds)
+            creds, refreshed = _refresh_if_needed(creds)
+            if refreshed and creds.refresh_token:
+                _persist_channel_token(target_channel, creds)
+            return creds
         except Exception as exc:
             logger.error("Failed to load YouTube credentials: %s", exc)
             raise YouTubeAuthError(str(exc)) from exc
@@ -229,5 +260,5 @@ def get_credentials(channel: str | None = None) -> Credentials:
         token_out = _DEFAULT_TOKEN_FILE
         env_key = "YOUTUBE_ACCESS_TOKEN_JSON"
     token_out.write_text(creds.to_json(), encoding="utf-8")
-    logger.info("Saved OAuth token to %s — copy contents to %s for Docker or BYOK Omni Settings.", token_out, env_key)
+    logger.info("Saved OAuth token to %s — copy contents to %s or place in output/channels/<CH>/youtube_token.json.", token_out, env_key)
     return creds

@@ -10,7 +10,10 @@ from utils.retry import retry
 
 logger = get_logger(__name__)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+def _get_openrouter_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
+
+
 MAX_TOKENS_INPUT = 150_000
 
 _FALLBACK_SHORT_IDEA_SYSTEM = (
@@ -85,7 +88,7 @@ def write_short_script(
         response = requests.post(
             url=API_URL,
             headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Authorization": f"Bearer {_get_openrouter_api_key()}",
                 "Content-Type": "application/json",
             },
             json=payload,
@@ -164,7 +167,7 @@ def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | No
     response = requests.post(
         url=API_URL,
         headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+            "Authorization": f"Bearer {_get_openrouter_api_key()}",
             "Content-Type": "application/json",
         },
         json=payload,
@@ -238,7 +241,7 @@ def _call_topic_generator_api(
     response = requests.post(
         url=API_URL,
         headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+            "Authorization": f"Bearer {_get_openrouter_api_key()}",
             "Content-Type": "application/json",
         },
         json=payload,

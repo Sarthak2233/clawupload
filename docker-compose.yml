@@ -88,6 +88,40 @@ services:
       - clawupload_net
     restart: unless-stopped
 
+  # Control API + PWA (Tailscale-private; do not publish on a public interface)
+  control_api:
+    build: .
+    container_name: clawupload_control_api
+    command: python -m control_api.main
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./output:/app/output:z
+      - ./topics:/app/topics:z
+      - ./universes:/app/universes:z
+      - ./assets/music:/app/assets/music:z
+      - ./temp:/app/temp:z
+      - ./logs:/app/logs:z
+      - ./voices:/app/voices:ro,z
+      - ./client/dist:/app/client/dist:ro,z
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - REDIS_URL=redis://redis:6379/0
+      - XTTS_SERVICE_URL=${XTTS_SERVICE_URL:-http://xtts-service:8020}
+      - CONTROL_API_HOST=${CONTROL_API_HOST:-0.0.0.0}
+      - CONTROL_API_PORT=${CONTROL_API_PORT:-8080}
+      - CONTROL_API_BEARER_TOKEN=${CONTROL_API_BEARER_TOKEN:-}
+      - CONTROL_API_ALLOW_INSECURE=${CONTROL_API_ALLOW_INSECURE:-0}
+    ports:
+      - "${CONTROL_API_PORT:-8080}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - clawupload_net
+    restart: unless-stopped
+
   # XTTS service (optional)
   xtts-service:
     image: ghcr.io/coqui-ai/xtts-streaming-server:latest

@@ -40,4 +40,34 @@ def migrate(conn: sqlite3.Connection) -> int:
         )
         conn.commit()
         applied = version
+        if version == 3:
+            recompute_publish_canonical_hashes(conn)
     return applied
+
+
+def recompute_publish_canonical_hashes(conn: sqlite3.Connection) -> None:
+    from services.studio_catalog.application.publish.canonical import scene_visual_hash
+
+    rows = conn.execute(
+        """
+        SELECT g.id, g.prompt_normalized, g.model_id, r.aspect_ratio, r.pipeline, r.profile
+        FROM publish_generations g
+        JOIN publish_runs r ON r.id = g.run_id
+        """
+    ).fetchall()
+    for row in rows:
+        prompt = row["prompt_normalized"] or ""
+        if not prompt:
+            continue
+        digest = scene_visual_hash(
+            visual_prompt=prompt,
+            aspect_ratio=row["aspect_ratio"] or "",
+            pipeline=row["pipeline"] or "",
+            profile=row["profile"] or "",
+            model_id=row["model_id"],
+        )
+        conn.execute(
+            "UPDATE publish_generations SET canonical_hash = ? WHERE id = ?",
+            (digest, row["id"]),
+        )
+    conn.commit()

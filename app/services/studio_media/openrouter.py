@@ -33,7 +33,12 @@ class OpenRouterVisualBackend:
         if refs:
             full_prompt += f" Reference assets: {', '.join(refs[:3])}."
         try:
-            return image_generator.generate_single_image(full_prompt, output_path)
+            return image_generator.generate_single_image(
+                full_prompt,
+                output_path,
+                aspect_ratio=aspect_ratio,
+                reference_paths=refs,
+            )
         except Exception as exc:
             w, h = resolve_frame_size(cfg)
             logger.warning("OpenRouter still failed (%s); placeholder for %s", exc, output_path)

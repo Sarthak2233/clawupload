@@ -10,13 +10,13 @@ One-page map of how CLI, pipelines, reuse indexes, and shared media generation c
 | Long-form | `long_video_pipeline` | Niche topics → scene builder → composers |
 | Cinema | `movie_pipeline` | Universe/series → `ProductionDirector` (harness) |
 
-Control plane: `./run.sh` CLI and optional FastAPI `control_api` + `client/` PWA on Tailscale.
+Control plane: `./run.sh` CLI and FastAPI `control_api` + `client/` studio-remote PWA on Tailscale. UI contract: [`harness/state/CONTROL_PLANE_UI.md`](../harness/state/CONTROL_PLANE_UI.md). Compose service `control_api` serves `/v1` and built `client/dist`. Setup and Health live under More; Cinema can create universes and character portraits through the same API.
 
 ## Two reuse indexes (never cross-lookup)
 
 | Vertical | Service | Index |
 |----------|---------|--------|
-| Publish (Shorts/Long) | `PublishReuseService` | `publish_generations` |
+| Publish (Shorts/Long) | `PublishReuseService` | `publish_generations` (cross-channel exact, then similar prompt) |
 | Cinema | `CinemaCanonReuseService` | `cinema_generations` |
 
 Shared `media_blobs` is archive deduplication only, not a cross-vertical lookup.

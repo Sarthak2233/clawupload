@@ -10,6 +10,23 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn;
+}
+
+export function formatApiError(e: unknown): string {
+  if (e instanceof ApiError) {
+    const detail =
+      e.body && typeof e.body === "object" && "detail" in (e.body as object)
+        ? String((e.body as { detail: unknown }).detail)
+        : e.message;
+    return `${e.status}: ${detail}`;
+  }
+  return String(e);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const base = getApiBase();
   const headers: Record<string, string> = {
@@ -31,26 +48,256 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
   if (!res.ok) {
+    if (res.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
     throw new ApiError(`API ${res.status}`, res.status, data);
   }
   return data as T;
 }
 
+const chQuery = (channel?: string) =>
+  channel ? `?channel=${encodeURIComponent(channel)}` : "";
+
+export type TopicRow = { topic_text: string; topic_hash: string; images?: number };
+export type TopicAudit = {
+  channel: string;
+  pending: TopicRow[];
+  processed: TopicRow[];
+  pending_count: number;
+  processed_count: number;
+  exhausted: boolean;
+};
+
+export type RunRecord = {
+  run_id: string;
+  pipeline: string;
+  status: string;
+  stage: string;
+  created_at: string;
+  result?: Record<string, unknown>;
+  error?: string | null;
+  channel?: string | null;
+  movie_run_id?: string;
+};
+
+export type StudioStatus = {
+  runtime: {
+    pause_all_uploads?: boolean;
+    max_uploads_per_run?: number;
+    scheduler_enabled?: boolean;
+  };
+  infra: {
+    redis_online?: boolean;
+    xtts_service_url?: string;
+    xtts_online?: boolean;
+    effective_voice_provider?: string;
+  };
+  activity: { generated_shorts?: number; generated_long?: number };
+  readiness?: {
+    openrouter_configured?: boolean;
+    active_channel?: string | null;
+    channel_oauth_ready?: boolean;
+    uploads_paused?: boolean;
+  };
+};
+
+export type ActiveWindow = {
+  enabled: boolean;
+  start: string;
+  end: string;
+  days: string[];
+  timezone: string;
+};
+
+export type KeepAlive = {
+  mode: "manual" | "duration" | "until";
+  expires_at?: string | null;
+  duration_hours?: number | null;
+};
+
+export type ChannelScheduleProfile = {
+  enabled: boolean;
+  mode: "interval" | "cron";
+  interval_minutes: number;
+  cron?: string | null;
+  active_window: ActiveWindow;
+  keep_alive: KeepAlive;
+  max_runs_per_day: number;
+  skip_if_paused: boolean;
+  runs_today?: number;
+  runs_today_date?: string | null;
+  last_run_at?: string | null;
+  last_error?: string | null;
+};
+
+export type ChannelScheduleSummary = {
+  channel: string;
+  enabled: boolean;
+  status_label: string;
+  mode: string;
+  interval_minutes: number;
+  active_window: ActiveWindow;
+  keep_alive: KeepAlive;
+  max_runs_per_day: number;
+  runs_today: number;
+  next_runs: string[];
+  last_run_at?: string | null;
+  last_error?: string | null;
+};
+
+export type SchedulerPayload = {
+  enabled: boolean;
+  running: boolean;
+  heartbeat_live: boolean;
+  heartbeat_updated_at?: string | null;
+  channel?: string | null;
+  profile: ChannelScheduleProfile | null;
+  status_label: string;
+  next_runs: string[];
+  runs_today: number;
+  jobs: unknown[];
+  all_channels: ChannelScheduleSummary[];
+};
+
+export type PlaylistProfile = {
+  channel?: string;
+  niche?: string;
+  youtube_playlist?: string;
+  category?: string;
+  default_tags?: string[];
+  hashtags?: string[];
+  music_mood?: string;
+  [k: string]: unknown;
+};
+
+export type ConfigField = {
+  key: string;
+  label: string;
+  group?: string;
+  scope?: "channel" | "global";
+  kind: "bool" | "number" | "text" | "path" | "url" | "select";
+  min?: number;
+  max?: number;
+  step?: number;
+  help?: string;
+  options?: string[];
+  options_source?: "niches" | "music";
+};
+
+export type ChannelCredentials = {
+  channel: string;
+  oauth_client_present: boolean;
+  youtube_token_present: boolean;
+  youtube_refreshable: boolean;
+  openrouter_present: boolean;
+  env_keys?: string[];
+  updated_at?: string | null;
+};
+
 export const api = {
   health: () => request<{ status: string }>("/v1/health"),
-  status: () => request<Record<string, unknown>>("/v1/status"),
+  status: (channel?: string) => request<StudioStatus>(`/v1/status${chQuery(channel)}`),
+  voice: () =>
+    request<{
+      xtts_service_url?: string;
+      xtts_online?: boolean;
+      effective_voice_provider?: string;
+    }>("/v1/voice"),
   capabilities: () => request<Record<string, unknown>>("/v1/studio/capabilities"),
-  topics: (channel: string) =>
-    request<{ channel: string; pending: string[]; exhausted: boolean }>(
-      `/v1/topics?channel=${encodeURIComponent(channel)}`,
-    ),
-  startShortsRun: (channel: string, topic?: string) =>
-    request<Record<string, unknown>>("/v1/runs", {
+  channels: () => request<{ channels: string[]; active_channel?: string | null }>("/v1/channels"),
+  createChannel: (channel: string) =>
+    request<ChannelCredentials>("/v1/channels", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel, topic, from_file: !topic }),
+      body: JSON.stringify({ channel }),
     }),
-  getRun: (runId: string) => request<Record<string, unknown>>(`/v1/runs/${runId}`),
+  activateChannel: (channel: string) =>
+    request<{ active_channel: string }>("/v1/channels/active", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel }),
+    }),
+  catalogChannels: () => request<{ channels: string[] }>("/v1/catalog/channels"),
+  catalogNiches: () => request<{ niches: string[] }>("/v1/catalog/niches"),
+  catalogPlaylists: () =>
+    request<{ shorts: PlaylistProfile[]; long: PlaylistProfile[] }>("/v1/catalog/playlists"),
+  updatePlaylist: (kind: "shorts" | "long", key: string, updates: Record<string, unknown>) =>
+    request<{ playlist: PlaylistProfile }>(
+      `/v1/catalog/playlists/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates }),
+      },
+    ),
+  catalogMusic: () => request<{ tracks: string[] }>("/v1/catalog/music"),
+  topics: (channel: string) =>
+    request<TopicAudit>(`/v1/topics?channel=${encodeURIComponent(channel)}`),
+  addTopic: (channel: string, topic_text: string) =>
+    request<TopicAudit>("/v1/topics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel, topic_text }),
+    }),
+  editTopic: (topic_hash: string, channel: string, topic_text: string) =>
+    request<TopicAudit>(`/v1/topics/${encodeURIComponent(topic_hash)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel, topic_text }),
+    }),
+  deleteTopic: (topic_hash: string, channel: string) =>
+    request<TopicAudit>(
+      `/v1/topics/${encodeURIComponent(topic_hash)}?channel=${encodeURIComponent(channel)}`,
+      { method: "DELETE" },
+    ),
+  unmarkTopic: (topic_hash: string, channel: string) =>
+    request<TopicAudit>(
+      `/v1/topics/${encodeURIComponent(topic_hash)}/unmark?channel=${encodeURIComponent(channel)}`,
+      { method: "POST" },
+    ),
+  startRun: (body: Record<string, unknown>) =>
+    request<RunRecord>("/v1/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  listRuns: () => request<{ runs: RunRecord[] }>("/v1/runs"),
+  getRun: (runId: string) => request<RunRecord>(`/v1/runs/${runId}`),
+  getConfig: (channel?: string) =>
+    request<Record<string, unknown>>(`/v1/config${chQuery(channel)}`),
+  patchConfig: (values: Record<string, unknown>, channel?: string) =>
+    request<Record<string, unknown>>("/v1/config", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel, values }),
+    }),
+  resetConfig: () =>
+    request<Record<string, unknown>>("/v1/config/reset", { method: "POST" }),
+  scheduler: (channel?: string) =>
+    request<SchedulerPayload>(`/v1/scheduler${chQuery(channel)}`),
+  setScheduler: (enabled: boolean) =>
+    request<SchedulerPayload>("/v1/scheduler/global", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    }),
+  updateScheduler: (body: {
+    channel: string;
+    enabled: boolean;
+    mode: "interval" | "cron";
+    interval_minutes: number;
+    cron?: string | null;
+    active_window: ActiveWindow;
+    keep_alive: KeepAlive;
+    max_runs_per_day: number;
+    skip_if_paused: boolean;
+  }) =>
+    request<SchedulerPayload>("/v1/scheduler", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   publishCatalogStats: () =>
     request<{ publish_runs: number; generations: number; blobs: number }>(
       "/v1/publish/catalog/stats",
@@ -59,14 +306,144 @@ export const api = {
     request<{ cinema_universes: number; cinema_runs: number; cinema_generations: number }>(
       "/v1/cinema/catalog/stats",
     ),
+  channelCredentials: (channel: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/credentials`),
+  uploadOauthClient: (channel: string, client: Record<string, unknown>) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/oauth-client`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ client }),
+    }),
+  saveChannelOpenRouter: (channel: string, OPENROUTER_API_KEY: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/openrouter`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ OPENROUTER_API_KEY }),
+    }),
+  putChannelEnv: (channel: string, values: Record<string, string>) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/env`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values }),
+    }),
+  deleteChannelEnv: (channel: string, key: string) =>
+    request<ChannelCredentials>(
+      `/v1/channels/${encodeURIComponent(channel)}/env/${encodeURIComponent(key)}`,
+      { method: "DELETE" },
+    ),
+  connectYoutube: (channel: string) =>
+    request<{ auth_url: string; state: string; redirect_uri: string }>(
+      `/v1/channels/${encodeURIComponent(channel)}/youtube/connect`,
+      { method: "POST" },
+    ),
+  completeYoutube: (channel: string, code: string, state?: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/youtube/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, state }),
+    }),
+  setup: (channel?: string) =>
+    request<{
+      items: { id: string; label: string; ok: boolean; hint: string }[];
+      ready_to_produce: boolean;
+      active_channel?: string | null;
+      voice_provider?: string;
+    }>(`/v1/setup${chQuery(channel)}`),
+  configFields: () => request<{ fields: ConfigField[] }>("/v1/config/fields"),
+  cleanupTemps: () => request<{ removed: number }>("/v1/maintenance/cleanup", { method: "POST" }),
+  listDiagrams: () =>
+    request<{ diagrams: { name: string; size_kb: number; path: string }[] }>("/v1/diagrams"),
+  syncDiagrams: () =>
+    request<{ ok: boolean; output: string }>("/v1/diagrams/sync", { method: "POST" }),
   listCinemaUniverses: () => request<{ universes: string[] }>("/v1/cinema/universes"),
-  approveMovie: (universeId: string, runId: string, stage: string, note = "") =>
+  getCinemaUniverse: (id: string) =>
+    request<{
+      id: string;
+      display_name: string;
+      default_aspect_ratio: string;
+      style_prefix: string;
+      characters: {
+        id: string;
+        display_name: string;
+        immutable_traits: string;
+        reference_images: string[];
+        outfits: Record<string, string>;
+      }[];
+    }>(`/v1/cinema/universes/${encodeURIComponent(id)}`),
+  createCinemaUniverse: (body: {
+    id: string;
+    display_name?: string;
+    default_aspect_ratio?: string;
+    style_prefix?: string;
+  }) =>
+    request("/v1/cinema/universes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  createCinemaSeries: (
+    universeId: string,
+    body: { id: string; display_name?: string; description?: string },
+  ) =>
+    request<{ universe_id: string; series_id: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/series`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    ),
+  createCinemaCharacter: (
+    universeId: string,
+    body: {
+      id: string;
+      display_name?: string;
+      traits?: string;
+      outfit_id?: string;
+      outfit_description?: string;
+    },
+  ) =>
+    request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/characters`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  generateCharacterPortrait: (universeId: string, charId: string) =>
+    request<{ reference_image: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/portrait`,
+      { method: "POST" },
+    ),
+  listMovieRuns: () => request<{ runs: Record<string, unknown>[] }>("/v1/movie/runs"),
+  getMovieRun: (universeId: string, runId: string) =>
+    request<Record<string, unknown>>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}`,
+    ),
+  startMovie: (body: Record<string, unknown>) =>
+    request<RunRecord>("/v1/movie/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  approveMovie: (universeId: string, runId: string, stage: string, note = "", rejected = false) =>
     request<{ approvals: Record<string, unknown> }>(
       `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/approve`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage, note, rejected: false }),
+        body: JSON.stringify({ stage, note, rejected }),
+      },
+    ),
+  resumeMovie: (
+    universeId: string,
+    runId: string,
+    body: { channel: string; characters: string[]; outfits: Record<string, string>; profile: string },
+  ) =>
+    request<RunRecord>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/resume`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       },
     ),
 };

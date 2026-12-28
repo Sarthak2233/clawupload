@@ -1,5 +1,6 @@
 import base64
 import os
+from pathlib import Path
 from typing import Any
 
 import requests
@@ -14,7 +15,23 @@ from utils.retry import retry
 
 logger = get_logger(__name__)
 
-IMAGE_MODEL = os.getenv("OPENROUTER_IMAGE_MODEL", "sourceful/riverflow-v2-fast")
+def _default_image_model() -> str:
+    env_val = os.getenv("OPENROUTER_IMAGE_MODEL", "").strip()
+    if env_val:
+        return env_val
+    try:
+        from core.config import load_config
+
+        caps = load_config("model_capabilities") or {}
+        model = str((caps.get("defaults") or {}).get("image_model") or "").strip()
+        if model:
+            return model
+    except Exception:
+        pass
+    return "google/gemini-2.5-flash-image"
+
+
+IMAGE_MODEL = _default_image_model()
 
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
 _IMAGE_EXTS = (".jpg", ".jpeg", ".png")
@@ -129,15 +146,35 @@ def _catalog_ingest_image(prompt: str, index: int, output_path: str) -> None:
 
 
 @retry(max_attempts=3, delay=5.0, exceptions=(OpenRouterError, requests.RequestException))
-def _request_image(prompt: str, index: int, image_dir: str) -> bool:
+def _request_image(
+    prompt: str,
+    index: int,
+    image_dir: str,
+    *,
+    reference_paths: list[str] | None = None,
+) -> bool:
     """Request a single image from OpenRouter. Returns True on success."""
     output_path = os.path.join(image_dir, f"scene_{index}.png")
     if _catalog_try_reuse_image(prompt, index, output_path):
         return True
 
+    content: Any = prompt
+    refs = [p for p in (reference_paths or []) if p and os.path.isfile(p)]
+    if refs:
+        parts: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        for ref in refs[:3]:
+            try:
+                raw = Path(ref).read_bytes()
+                b64 = base64.b64encode(raw).decode("ascii")
+                mime = "image/png" if ref.lower().endswith(".png") else "image/jpeg"
+                parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+            except OSError:
+                continue
+        content = parts
+
     payload = {
         "model": IMAGE_MODEL,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": content}],
         "modalities": ["image"],
     }
     logger.info("Image scene %d: requesting model=%s", index, IMAGE_MODEL)
@@ -175,11 +212,25 @@ def _request_image(prompt: str, index: int, image_dir: str) -> bool:
     return False
 
 
-def generate_single_image(prompt: str, output_path: str) -> str:
+def generate_single_image(
+    prompt: str,
+    output_path: str,
+    *,
+    aspect_ratio: str | None = None,
+    reference_paths: list[str] | None = None,
+) -> str:
     """Generate one image to a specific path. Raises on failure."""
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     index = int("".join(filter(str.isdigit, os.path.basename(output_path))) or "0")
-    if _request_image(prompt, index, os.path.dirname(output_path)):
+    full_prompt = prompt
+    if aspect_ratio:
+        full_prompt = f"{full_prompt}\nAspect ratio: {aspect_ratio}."
+    if _request_image(
+        full_prompt,
+        index,
+        os.path.dirname(output_path),
+        reference_paths=reference_paths,
+    ):
         expected = os.path.join(os.path.dirname(output_path), f"scene_{index}.png")
         if os.path.isfile(expected) and expected != output_path:
             os.replace(expected, output_path)

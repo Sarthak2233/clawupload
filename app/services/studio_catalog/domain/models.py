@@ -88,13 +88,21 @@ class PublishReuseQuery:
     niche: str | None = None
     kind: GenerationKind = GenerationKind.IMAGE
     allow_reframe: bool = False
+    allow_cross_channel: bool = False
+    prompt_normalized: str | None = None
+    similarity_min_score: float = 0.45
 
 
 @dataclass
 class CatalogPublishConfig:
     reuse_ratio: float = 0.0
     max_reuses_per_asset_per_channel: int = 100
+    max_reuses_per_asset_global: int = 80
     enabled: bool = True
+    cross_channel_reuse: bool = True
+    similarity_enabled: bool = True
+    similarity_min_score: float = 0.45
+    similarity_max_candidates: int = 80
 
 
 @dataclass

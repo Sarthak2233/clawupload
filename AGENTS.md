@@ -10,6 +10,7 @@ Welcome, Agent. This manual governs all operations, contributions, and validatio
 | 2 | `harness/state/PLAN_INDEX.md` | How to read `.cursor/plans/*` without contradictory YAML todos |
 | 2b | `harness/state/AGENT_ROUTING.md` | Custom studio doc map; no vendor skill packs in `app/` |
 | 2c | `docs/ARCHITECTURE.md` | Vertical map: pipelines, reuse indexes, `studio_media` spine |
+| 2d | `harness/state/CONTROL_PLANE_UI.md` | Studio remote IA and PWA screen contracts |
 | 3 | `docs/OPERATIONS_MANUAL.md` | Operator commands and recipes |
 | 4 | `docs/movie_engine.md`, `docs/studio_catalog_schema.md` | Cinema/catalog boundaries |
 
@@ -46,6 +47,7 @@ ClawUpload is controlled via the `run.sh` entry point, which wraps docker execut
 | `./run.sh universe <cmd>` | Universe registry: `list`, `show`, `init`, `character add`, `series add`. |
 | `./run.sh catalog <cmd>` | Studio catalog stats: `publish-stats`, `cinema-stats`. |
 | `./run.sh topics <cmd>` | Shorts topic audit/CRUD: `list`, `audit`, `add`, `edit`, `delete`, `unmark` (requires `--channel`). |
+| `./run.sh channels <cmd>` | Channel discovery: `list`, `activate` (Omni profiles merged with `.env` suffix keys). |
 | `./run.sh movie approve` / `resume` | Cinema harness stage approvals and post-approval render (`OPERATIONS_MANUAL` §15). |
 | `./run.sh produce --brief …` | One-instruction movie intake (wraps `run --pipeline movie`). |
 | `PYTHONPATH=app python -m control_api.main` | Dev Control API + built `client/dist` PWA (Tailscale; see `CONTROL_API_*` env). |

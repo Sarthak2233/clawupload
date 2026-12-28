@@ -1,3 +1,4 @@
+import importlib.util
 import sys
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
@@ -11,7 +12,7 @@ class MockPackage(MagicMock):
 
 mock_modules = ["gtts", "redis", "apscheduler", "celery"]
 for name in mock_modules:
-    if name not in sys.modules:
+    if name not in sys.modules and importlib.util.find_spec(name) is None:
         sys.modules[name] = MockPackage()
 
 from pipelines.long_video_pipeline import LongVideoPipeline

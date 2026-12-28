@@ -114,12 +114,12 @@ CLAWUPLOAD_ACTIVE_CHANNEL=TECH
 
 When Celery workers or scheduler jobs invoke Shorts, ClawUpload:
 
-1. Binds strictly to `YOUTUBE_ACCESS_TOKEN_JSON_TECH`
-2. Uses StudioState `active_configurations.shorts.default_channel` if env/CLI omit channel
-3. Pulls the next topic from the channel topics file (`topics/shorts_TECH.txt` / `default_topics_file`)
-4. Runs the unified `shorts_idea` pipeline (shared composer, 9:16, burn_subtitles, ≤60s)
+1. Binds strictly to `output/channels/<CHANNEL>/` (fallback `YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>` in `.env`)
+2. Runs inside an isolated subprocess (`run_worker.py`) with `CLAWUPLOAD_CHANNEL_SCOPE=<CHANNEL>`
+3. Pulls the next topic from `topics/shorts_<CHANNEL>.txt` (or `default_topics_file`)
+4. Runs the unified `shorts_idea` pipeline (shared composer, 9:16, burn_subtitles, ≤180s)
 
-Scheduler jobs are keyed by channel (e.g. `shorts_TECH`) from `playlists.yaml` schedule entries.
+Scheduler jobs are configured strictly per channel under `scheduler.channels.<CHANNEL>` (via PWA **Health & Farmer** or `./run.sh scheduler configure --channel <CH> …`). Legacy `playlists.yaml` `schedule:` entries never auto-enable a channel.
 
 ---
 
@@ -140,10 +140,33 @@ In [docker-compose.yml](../docker-compose.yml), the `clawupload`, `worker`, and 
 - With `env_file: .env`, **all** variables defined in your `.env` file—including arbitrary channel suffixes (`YOUTUBE_ACCESS_TOKEN_JSON_<ANY_NAME>`), API keys, and `CLAWUPLOAD_ACTIVE_CHANNEL`—are **automatically injected** into every Docker container.
 - **Zero Container Rebuilds Required**: Adding a new channel to your `.env` file immediately makes it available inside Docker containers without modifying `docker-compose.yml` or rebuilding images.
 
-### StudioState defaults (optional)
+### Per-Channel Folder Store (Primary for Control API / PWA)
+
+New and migrated channels are stored under one gitignored folder per channel:
+
+```text
+output/channels/<CHANNEL>/
+  client_secrets.json
+  youtube_token.json
+  openrouter.key
+  env.json             # optional per-channel env overrides
+```
+
+Resolution fallback order (current setups like `TOPICSDIGEST` keep working untouched):
+
+1. `output/channels/<CHANNEL>/`
+2. `.env` (`YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>`, `OPENROUTER_API_KEY`)
+3. Project-root `youtube_token_<CHANNEL>.json`
+4. Project-root `client_secrets.json` (skipped for newly created channel folders that have no `.env`/root token, preventing cross-channel inheritance)
+
+To add a new channel in the PWA: open **More → Secrets** → **Add channel** → enter the channel name → upload that Google account's `client_secrets.json` → **Connect YouTube** → paste back the redirected URL or code (optional: save a channel OpenRouter key or `env.json` overrides; server keys like `CONTROL_API_BEARER_TOKEN` cannot be overridden per channel). This creates `output/channels/<CHANNEL>/` and `topics/shorts_<CHANNEL>.txt` without altering existing channels. Verify readiness anytime in **More → Setup** or `./run.sh setup --channel <CHANNEL>` (both call `build_setup_checklist()`).
+
+Equivalent HTTP endpoints (bearer required): `POST /v1/channels`, `PUT /v1/channels/{channel}/oauth-client`, `PUT /v1/channels/{channel}/openrouter`, `PUT /v1/channels/{channel}/env`, `DELETE /v1/channels/{channel}/env/{key}`, `POST /v1/channels/{channel}/youtube/connect`, `POST /v1/channels/{channel}/youtube/complete`, `PUT /v1/channels/active`.
+
+### StudioState channel defaults (optional)
 
 ```bash
-./run.sh config set active_configurations.shorts.default_channel TECH
+./run.sh channels activate TOPICSDIGEST
 # optional override path; otherwise playlists.yaml topics_file wins
-./run.sh config set active_configurations.shorts.default_topics_file topics/shorts_TECH.txt
+./run.sh config set active_configurations.shorts.default_topics_file topics/shorts_TOPICSDIGEST.txt
 ```

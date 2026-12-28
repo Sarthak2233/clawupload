@@ -104,7 +104,7 @@ def test_generate_long_youtube_title_uses_openrouter(monkeypatch):
         return Resp()
 
     monkeypatch.setattr(yt.requests, "post", fake_post)
-    monkeypatch.setattr(yt, "OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     title = yt.generate_long_youtube_title(
         "A long script about dinosaurs surviving.",
         topic="What If?",
@@ -120,7 +120,7 @@ def test_generate_long_youtube_title_returns_none_on_failure(monkeypatch):
         raise RuntimeError("network")
 
     monkeypatch.setattr(yt.requests, "post", boom)
-    monkeypatch.setattr(yt, "OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     assert yt.generate_long_youtube_title("script", topic="t") is None
 
 

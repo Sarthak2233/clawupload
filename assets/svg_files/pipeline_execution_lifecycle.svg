@@ -4,166 +4,146 @@
       <stop offset="0%" stop-color="#0f172a"/>
       <stop offset="100%" stop-color="#1e293b"/>
     </linearGradient>
-
-    <linearGradient id="stateHeader" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
-    </linearGradient>
-
     <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#1e293b"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
-
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3" result="blur" />
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
       <feComposite in="SourceGraphic" in2="blur" operator="over"/>
     </filter>
-
-    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
     </marker>
-    <marker id="arrow-red" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    
   </defs>
-
-  <!-- Background -->
   <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
   <rect x="20" y="20" width="960" height="560" fill="none" stroke="#047857" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
-
-  <!-- Title Header -->
   <g transform="translate(40, 50)">
-    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Pipeline Execution Lifecycle &amp; State Machine</text>
-    <text x="0" y="22" fill="#94a3b8" font-size="13">Detailed state transitions, event triggers, error handling &amp; artifact publication</text>
+    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Pipeline Execution Lifecycle &amp; State Machine</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="12.5">Publish checkpoint/cleanup, Cinema approval gates (Story/CanonRefs/Board/Picture) &amp; catalog persistence</text>
   </g>
 
-  <!-- STATE MACHINE FLOW BOXES -->
-  <g transform="translate(40, 110)">
-    <!-- State 1: INIT & VALIDATE -->
-    <rect x="0" y="0" width="160" height="120" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8" filter="url(#glow)"/>
-    <rect x="0" y="0" width="160" height="26" fill="url(#stateHeader)" rx="8"/>
-    <rect x="0" y="16" width="160" height="10" fill="url(#stateHeader)"/>
-    <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: INIT_VALIDATE</text>
-    <text x="10" y="45" fill="#cbd5e1" font-size="10">• Read StudioState</text>
-    <text x="10" y="60" fill="#cbd5e1" font-size="10">• Check API keys &amp; OAuth</text>
-    <text x="10" y="75" fill="#cbd5e1" font-size="10">• Validate --channel/niche</text>
-    <rect x="8" y="92" width="144" height="20" fill="#047857" rx="4"/>
-    <text x="80" y="106" fill="#d1fae5" font-size="9" font-weight="600" text-anchor="middle">Pre-flight Verification</text>
+  <!-- TOP: PUBLISH LIFECYCLE -->
+  <g transform="translate(40, 100)">
+    <text x="0" y="0" fill="#34d399" font-size="12" font-weight="700">Publish Lifecycle (Shorts &amp; Long) — Resumable via temp/run_state.json</text>
+    <g transform="translate(0, 12)">
+      <rect width="166" height="92" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.4" rx="8"/>
+      <text x="10" y="22" fill="#34d399" font-size="11" font-weight="700">1. INIT &amp; TOPIC</text>
+      <text x="10" y="42" fill="#cbd5e1" font-size="9.5">• Resolve channel/niche</text>
+      <text x="10" y="57" fill="#cbd5e1" font-size="9.5">• Check OAuth &amp; keys</text>
+      <text x="10" y="72" fill="#94a3b8" font-size="9">• topic_selected stage</text>
 
-    <!-- Arrow 1 -> 2 -->
-    <path d="M 160 60 L 195 60" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M 166 46 L 188 46" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)"/>
 
-    <!-- State 2: GENERATE_CONTENT -->
-    <g transform="translate(195, 0)">
-      <rect x="0" y="0" width="170" height="120" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8" filter="url(#glow)"/>
-      <rect x="0" y="0" width="170" height="26" fill="url(#stateHeader)" rx="8"/>
-      <rect x="0" y="16" width="170" height="10" fill="url(#stateHeader)"/>
-      <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: SCRIPT_GEN</text>
-      <text x="10" y="45" fill="#cbd5e1" font-size="10">• Topic store / Topic AI</text>
-      <text x="10" y="60" fill="#cbd5e1" font-size="10">• Prompt Override check</text>
-      <text x="10" y="75" fill="#cbd5e1" font-size="10">• OpenRouter script write</text>
-      <rect x="8" y="92" width="154" height="20" fill="#047857" rx="4"/>
-      <text x="85" y="106" fill="#d1fae5" font-size="9" font-weight="600" text-anchor="middle">Script JSON Constructed</text>
-    </g>
+      <rect x="188" width="166" height="92" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.4" rx="8"/>
+      <text x="198" y="22" fill="#34d399" font-size="11" font-weight="700">2. SCRIPT &amp; SCENES</text>
+      <text x="198" y="42" fill="#cbd5e1" font-size="9.5">• OpenRouter LLM write</text>
+      <text x="198" y="57" fill="#cbd5e1" font-size="9.5">• build_scenes()</text>
+      <text x="198" y="72" fill="#94a3b8" font-size="9">• script_generated stage</text>
 
-    <!-- Arrow 2 -> 3 -->
-    <path d="M 365 60 L 400 60" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M 354 46 L 376 46" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)"/>
 
-    <!-- State 3: SYNTHESIZE_MEDIA -->
-    <g transform="translate(400, 0)">
-      <rect x="0" y="0" width="170" height="120" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8" filter="url(#glow)"/>
-      <rect x="0" y="0" width="170" height="26" fill="url(#stateHeader)" rx="8"/>
-      <rect x="0" y="16" width="170" height="10" fill="url(#stateHeader)"/>
-      <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: MEDIA_SYNTH</text>
-      <text x="10" y="45" fill="#cbd5e1" font-size="10">• Parallel image rendering</text>
-      <text x="10" y="60" fill="#cbd5e1" font-size="10">• XTTS v2 / gTTS voice</text>
-      <text x="10" y="75" fill="#cbd5e1" font-size="10">• Audio hash cache check</text>
-      <rect x="8" y="92" width="154" height="20" fill="#047857" rx="4"/>
-      <text x="85" y="106" fill="#d1fae5" font-size="9" font-weight="600" text-anchor="middle">Assets Ready in Temp</text>
-    </g>
+      <rect x="376" width="172" height="92" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.4" rx="8"/>
+      <text x="386" y="22" fill="#34d399" font-size="11" font-weight="700">3. REUSE / SYNTH</text>
+      <text x="386" y="42" fill="#cbd5e1" font-size="9.5">• PublishReuseService</text>
+      <text x="386" y="57" fill="#cbd5e1" font-size="9.5">• Stills/clips + TTS</text>
+      <text x="386" y="72" fill="#94a3b8" font-size="9">• output/voice_cache/</text>
 
-    <!-- Arrow 3 -> 4 -->
-    <path d="M 570 60 L 605 60" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M 548 46 L 570 46" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)"/>
 
-    <!-- State 4: ASSEMBLE_VIDEO -->
-    <g transform="translate(605, 0)">
-      <rect x="0" y="0" width="160" height="120" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8" filter="url(#glow)"/>
-      <rect x="0" y="0" width="160" height="26" fill="url(#stateHeader)" rx="8"/>
-      <rect x="0" y="16" width="160" height="10" fill="url(#stateHeader)"/>
-      <text x="10" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: RENDER_VIDEO</text>
-      <text x="10" y="45" fill="#cbd5e1" font-size="10">• FFmpeg / MoviePy</text>
-      <text x="10" y="60" fill="#cbd5e1" font-size="10">• Burn-in subtitles</text>
-      <text x="10" y="75" fill="#cbd5e1" font-size="10">• Background music mix</text>
-      <rect x="8" y="92" width="144" height="20" fill="#047857" rx="4"/>
-      <text x="80" y="106" fill="#d1fae5" font-size="9" font-weight="600" text-anchor="middle">Master MP4 Generated</text>
-    </g>
+      <rect x="570" width="166" height="92" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.4" rx="8"/>
+      <text x="580" y="22" fill="#34d399" font-size="11" font-weight="700">4. COMPOSE</text>
+      <text x="580" y="42" fill="#cbd5e1" font-size="9.5">• composer.create_video</text>
+      <text x="580" y="57" fill="#cbd5e1" font-size="9.5">• Subs: Shorts ON only</text>
+      <text x="580" y="72" fill="#94a3b8" font-size="9">• video_created stage</text>
 
-    <!-- Arrow 4 -> 5 -->
-    <path d="M 765 60 L 800 60" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
+      <path d="M 736 46 L 758 46" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow-pink)"/>
 
-    <!-- State 5: PUBLISH & RECORD -->
-    <g transform="translate(800, 0)">
-      <rect x="0" y="0" width="120" height="120" fill="url(#cardGrad)" stroke="#ff0000" stroke-width="1.5" rx="8"/>
-      <rect x="0" y="0" width="120" height="26" fill="#cc0000" rx="8"/>
-      <rect x="0" y="16" width="120" height="10" fill="#cc0000"/>
-      <text x="8" y="18" fill="#ffffff" font-size="11" font-weight="700">STATE: PUBLISH</text>
-      <text x="8" y="45" fill="#cbd5e1" font-size="9">• YouTube OAuth</text>
-      <text x="8" y="58" fill="#cbd5e1" font-size="9">• Add to Playlist</text>
-      <text x="8" y="71" fill="#cbd5e1" font-size="9">• Update State</text>
-      <rect x="6" y="92" width="108" height="20" fill="#991b1b" rx="4"/>
-      <text x="60" y="106" fill="#ffffff" font-size="9" font-weight="600" text-anchor="middle">Completed [✓]</text>
+      <rect x="758" width="162" height="92" fill="url(#cardGrad)" stroke="#ef4444" stroke-width="1.4" rx="8"/>
+      <text x="768" y="22" fill="#f87171" font-size="11" font-weight="700">5. UPLOAD &amp; PURGE</text>
+      <text x="768" y="42" fill="#cbd5e1" font-size="9.5">• Strict _&lt;CH&gt; OAuth</text>
+      <text x="768" y="57" fill="#cbd5e1" font-size="9.5">• mark_topic_processed</text>
+      <text x="768" y="72" fill="#34d399" font-size="9">• Clear ckpt + voice_cache</text>
     </g>
   </g>
 
-  <!-- LOWER PANEL: ERROR RETRY & STATE PERSISTENCE -->
-  <g transform="translate(40, 260)">
-    <rect x="0" y="0" width="920" height="290" fill="#1e293b" stroke="#334155" stroke-width="1" rx="10"/>
-    <text x="20" y="30" fill="#f8fafc" font-size="15" font-weight="700">Lifecycle Exception Handling &amp; StudioState Transaction Guarantees</text>
+  <!-- MIDDLE: CINEMA APPROVAL LIFECYCLE -->
+  <g transform="translate(40, 224)">
+    <text x="0" y="0" fill="#c084fc" font-size="12" font-weight="700">Cinema Lifecycle (MoviePipeline + ProductionDirector) — approvals.json &amp; movie resume</text>
+    <g transform="translate(0, 12)">
+      <rect width="174" height="76" fill="url(#cardGrad)" stroke="#a855f7" rx="8"/>
+      <text x="10" y="22" fill="#c084fc" font-size="10.5" font-weight="700">PLANNING + QC</text>
+      <text x="10" y="40" fill="#cbd5e1" font-size="9.5">beat_sheet / shot_list</text>
+      <text x="10" y="55" fill="#94a3b8" font-size="9">screenplay.md · qc_report</text>
 
-    <g transform="translate(20, 50)">
-      <!-- Sub-panel 1: Retry Logic -->
-      <rect x="0" y="0" width="280" height="215" fill="#0f172a" stroke="#ef4444" stroke-width="1" rx="6"/>
-      <text x="15" y="25" fill="#ef4444" font-size="13" font-weight="600">Error Recovery &amp; Retries</text>
-      <text x="15" y="48" fill="#cbd5e1" font-size="11">1. OpenRouter API Timeout:</text>
-      <text x="25" y="65" fill="#94a3b8" font-size="11">• Exponential backoff (3 attempts)</text>
-      <text x="15" y="88" fill="#cbd5e1" font-size="11">2. XTTS GPU Server Down:</text>
-      <text x="25" y="105" fill="#94a3b8" font-size="11">• Automatic fallback to gTTS (CPU)</text>
-      <text x="15" y="128" fill="#cbd5e1" font-size="11">3. YouTube Quota Exceeded:</text>
-      <text x="25" y="145" fill="#94a3b8" font-size="11">• Video saved to output/pending/</text>
-      <text x="25" y="162" fill="#94a3b8" font-size="11">• State flagged for retry next cron</text>
+      <path d="M 174 38 L 196 38" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
 
-      <rect x="15" y="175" width="250" height="26" fill="#991b1b" rx="4"/>
-      <text x="140" y="192" fill="#fee2e2" font-size="10" font-weight="600" text-anchor="middle">Self-Healing Fault Tolerance</text>
-    </g>
+      <rect x="196" width="332" height="76" fill="url(#cardGrad)" stroke="#f59e0b" rx="8"/>
+      <text x="206" y="22" fill="#fbbf24" font-size="10.5" font-weight="700">BLOCKED AT APPROVAL GATES (approvals.json)</text>
+      <text x="206" y="42" fill="#e2e8f0" font-size="9.8">Story  →  CanonRefs (skip rules)  →  Board (full)  →  Picture (full)</text>
+      <text x="206" y="58" fill="#94a3b8" font-size="9">Approve via CLI movie approve / API / Cinema PWA, then resume</text>
 
-    <g transform="translate(320, 50)">
-      <!-- Sub-panel 2: State Persistence -->
-      <rect x="0" y="0" width="280" height="215" fill="#0f172a" stroke="#38bdf8" stroke-width="1" rx="6"/>
-      <text x="15" y="25" fill="#38bdf8" font-size="13" font-weight="600">Atomic StudioState Updates</text>
-      <text x="15" y="48" fill="#cbd5e1" font-size="11">State transitions written atomically:</text>
-      <text x="15" y="70" fill="#94a3b8" font-size="11">• Writes to output/studio_state.json.tmp</text>
-      <text x="15" y="88" fill="#94a3b8" font-size="11">• Atomic OS rename replaces active state</text>
-      <text x="15" y="106" fill="#94a3b8" font-size="11">• Records execution run duration</text>
-      <text x="15" y="124" fill="#94a3b8" font-size="11">• Tracks total videos generated count</text>
-      <text x="15" y="142" fill="#94a3b8" font-size="11">• Stores last error message if failed</text>
+      <path d="M 528 38 L 550 38" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
 
-      <rect x="15" y="175" width="250" height="26" fill="#0284c7" rx="4"/>
-      <text x="140" y="192" fill="#e0f2fe" font-size="10" font-weight="600" text-anchor="middle">Zero Corruption Data Safety</text>
-    </g>
+      <rect x="550" width="180" height="76" fill="url(#cardGrad)" stroke="#38bdf8" rx="8"/>
+      <text x="560" y="22" fill="#38bdf8" font-size="10.5" font-weight="700">RENDER + REPAIR</text>
+      <text x="560" y="40" fill="#cbd5e1" font-size="9.5">studio_media + cinema_only</text>
+      <text x="560" y="55" fill="#94a3b8" font-size="9">run_master_qc + repair</text>
 
-    <g transform="translate(620, 50)">
-      <!-- Sub-panel 3: Temporary Cleanup -->
-      <rect x="0" y="0" width="280" height="215" fill="#0f172a" stroke="#10b981" stroke-width="1" rx="6"/>
-      <text x="15" y="25" fill="#10b981" font-size="13" font-weight="600">Post-Run Cleanup Engine</text>
-      <text x="15" y="48" fill="#cbd5e1" font-size="11">Automated temp storage manager:</text>
-      <text x="15" y="70" fill="#94a3b8" font-size="11">• Purges intermediate temp audio clips</text>
-      <text x="15" y="88" fill="#94a3b8" font-size="11">• Cleans downloaded scene media temps</text>
-      <text x="15" y="106" fill="#94a3b8" font-size="11">• Retains content-hash audio cache</text>
-      <text x="15" y="124" fill="#94a3b8" font-size="11">• Managed via CLI: studio cleanup</text>
+      <path d="M 730 38 L 752 38" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-green)"/>
 
-      <rect x="15" y="175" width="250" height="26" fill="#047857" rx="4"/>
-      <text x="140" y="192" fill="#d1fae5" font-size="10" font-weight="600" text-anchor="middle">Optimized Disk Space Management</text>
+      <rect x="752" width="168" height="76" fill="url(#cardGrad)" stroke="#10b981" rx="8"/>
+      <text x="762" y="22" fill="#34d399" font-size="10.5" font-weight="700">LOCAL MASTER</text>
+      <text x="762" y="40" fill="#cbd5e1" font-size="9.5">final.mp4 + manifest</text>
+      <text x="762" y="55" fill="#fbbf24" font-size="9">Upload pending (M3)</text>
     </g>
   </g>
+
+  <!-- BOTTOM: RECOVERY, PERSISTENCE & CLEANUP -->
+  <g transform="translate(40, 336)">
+    <rect width="920" height="226" fill="#1e293b" stroke="#334155" rx="10"/>
+    <text x="20" y="28" fill="#f8fafc" font-size="14" font-weight="700">Recovery, Persistence &amp; Post-Success Cleanup (Actual Behavior)</text>
+    <g transform="translate(20, 44)" font-size="10.2">
+      <rect width="280" height="162" fill="#0f172a" stroke="#ef4444" rx="6"/>
+      <text x="14" y="24" fill="#f87171" font-weight="700">Error Recovery &amp; Resume</text>
+      <text x="14" y="46" fill="#cbd5e1">• OpenRouter retry (backoff)</text>
+      <text x="14" y="64" fill="#cbd5e1">• XTTS offline → gTTS CPU fallback</text>
+      <text x="14" y="82" fill="#cbd5e1">• Upload failure keeps checkpoint</text>
+      <text x="14" y="100" fill="#94a3b8">  (temp/run_state.json) + mp4 in</text>
+      <text x="14" y="116" fill="#94a3b8">  output/shorts/ or output/long/</text>
+      <text x="14" y="138" fill="#34d399">• Re-run resumes from last stage</text>
+
+      <rect x="300" width="280" height="162" fill="#0f172a" stroke="#38bdf8" rx="6"/>
+      <text x="314" y="24" fill="#38bdf8" font-weight="700">Catalog &amp; Control Run State</text>
+      <text x="314" y="46" fill="#cbd5e1">• output/clawupload_studio.db</text>
+      <text x="314" y="64" fill="#cbd5e1">  (on_gen ingest + reuse events)</text>
+      <text x="314" y="82" fill="#cbd5e1">• output/control_runs.json</text>
+      <text x="314" y="100" fill="#94a3b8">  (persisted Control API run dock)</text>
+      <text x="314" y="118" fill="#cbd5e1">• output/studio_state.json</text>
+      <text x="314" y="138" fill="#34d399">• Refresh token saved only on refresh</text>
+
+      <rect x="600" width="280" height="162" fill="#0f172a" stroke="#10b981" rx="6"/>
+      <text x="614" y="24" fill="#34d399" font-weight="700">finalize_successful_run()</text>
+      <text x="614" y="46" fill="#cbd5e1">• Clears temp/run_state.json</text>
+      <text x="614" y="64" fill="#cbd5e1">• Clears output/voice_cache/</text>
+      <text x="614" y="82" fill="#cbd5e1">• Clears pipeline temp media</text>
+      <text x="614" y="100" fill="#94a3b8">  (prevents stale scene-index reuse)</text>
+      <text x="614" y="122" fill="#fbbf24">• Archive blobs kept permanently in</text>
+      <text x="614" y="138" fill="#fbbf24">  output/archive/blobs/</text>
+    </g>
+  </g>
+
 </svg>

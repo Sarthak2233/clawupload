@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    
+  </defs>
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Movie / Universe Pipeline &amp; Production Harness (M3–M7)</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="12.5">ProductionDirector, Story/CanonRefs/Board/Picture gates, VCE pairing, studio_media &amp; cinema_only reuse</text>
+  </g>
+
+  <g transform="translate(40, 102)">
+    <rect width="174" height="162" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="1.5" rx="8" filter="url(#glow)"/>
+    <rect width="174" height="26" fill="#7c3aed" rx="8"/><rect y="16" width="174" height="10" fill="#7c3aed"/>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">1. Canon &amp; Brief</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="10">• universes/&lt;id&gt;/ YAML</text>
+    <text x="10" y="63" fill="#cbd5e1" font-size="10">• Characters &amp; portrait refs</text>
+    <text x="10" y="81" fill="#cbd5e1" font-size="10">• produce --brief | flags</text>
+    <text x="10" y="99" fill="#94a3b8" font-size="9.5">• movie_16x9 (660s, max 900s)</text>
+    <text x="10" y="114" fill="#94a3b8" font-size="9.5">• movie_9x16 (210s, max 300s)</text>
+    <rect x="10" y="130" width="154" height="22" fill="#4c1d95" rx="4"/>
+    <text x="87" y="145" fill="#ede9fe" font-size="9.5" font-weight="600" text-anchor="middle">ProductionSpec</text>
+  </g>
+  <path d="M 214 183 L 232 183" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+  <g transform="translate(232, 102)">
+    <rect width="178" height="162" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="1.5" rx="8"/>
+    <rect width="178" height="26" fill="#7c3aed" rx="8"/><rect y="16" width="178" height="10" fill="#7c3aed"/>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">2. Planning &amp; QC</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="10">• LLM beat sheet (+ stub)</text>
+    <text x="10" y="63" fill="#cbd5e1" font-size="10">• shot_list.json + camera</text>
+    <text x="10" y="81" fill="#cbd5e1" font-size="10">• audit_continuity()</text>
+    <text x="10" y="99" fill="#cbd5e1" font-size="10">• run_planning_qc()</text>
+    <text x="10" y="114" fill="#94a3b8" font-size="9.5">• screenplay.md exported</text>
+    <rect x="10" y="130" width="158" height="22" fill="#0f172a" stroke="#334155" rx="4"/>
+    <text x="89" y="145" fill="#c084fc" font-size="9.5" font-weight="600" text-anchor="middle">--review-only stops here</text>
+  </g>
+  <path d="M 410 183 L 428 183" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+  <g transform="translate(428, 102)">
+    <rect width="176" height="162" fill="url(#cardGrad)" stroke="#f59e0b" stroke-width="1.5" rx="8"/>
+    <rect width="176" height="26" fill="#b45309" rx="8"/><rect y="16" width="176" height="10" fill="#b45309"/>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">3. Approval Gates</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="10">• Story (default required)</text>
+    <text x="10" y="63" fill="#cbd5e1" font-size="10">• CanonRefs (skip rules)</text>
+    <text x="10" y="81" fill="#cbd5e1" font-size="10">• Board (armed in full)</text>
+    <text x="10" y="99" fill="#cbd5e1" font-size="10">• Picture (keyframe full)</text>
+    <text x="10" y="114" fill="#94a3b8" font-size="9.5">• approvals.json + resume</text>
+    <rect x="10" y="130" width="156" height="22" fill="#78350f" rx="4"/>
+    <text x="88" y="145" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">CLI / API / Cinema PWA</text>
+  </g>
+  <path d="M 604 183 L 622 183" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <g transform="translate(622, 102)">
+    <rect width="172" height="162" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="8"/>
+    <rect width="172" height="26" fill="#0284c7" rx="8"/><rect y="16" width="172" height="10" fill="#0284c7"/>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">4. Render &amp; Reuse</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="10">• CinemaCanonReuse</text>
+    <text x="10" y="63" fill="#cbd5e1" font-size="10">• studio_media backends</text>
+    <text x="10" y="81" fill="#cbd5e1" font-size="10">• Stills (refs) + clips</text>
+    <text x="10" y="99" fill="#cbd5e1" font-size="10">• Shared composer</text>
+    <text x="10" y="114" fill="#34d399" font-size="9.5">• burn_subtitles: false</text>
+    <rect x="10" y="130" width="152" height="22" fill="#0c4a6e" rx="4"/>
+    <text x="86" y="145" fill="#e0f2fe" font-size="9.5" font-weight="600" text-anchor="middle">Master QC + Repair</text>
+  </g>
+  <path d="M 794 183 L 812 183" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+
+  <g transform="translate(812, 102)">
+    <rect width="148" height="162" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8"/>
+    <rect width="148" height="26" fill="#059669" rx="8"/><rect y="16" width="148" height="10" fill="#059669"/>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">5. Local Output</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="9.8">• output/movies/</text>
+    <text x="14" y="61" fill="#cbd5e1" font-size="9.5">&lt;u&gt;/&lt;run_id&gt;/final.mp4</text>
+    <text x="10" y="79" fill="#cbd5e1" font-size="9.5">• qc_report.json</text>
+    <text x="10" y="95" fill="#cbd5e1" font-size="9.5">• production_manifest</text>
+    <text x="10" y="111" fill="#fbbf24" font-size="9.5">• Upload: planned (M3)</text>
+    <rect x="10" y="130" width="128" height="22" fill="#064e3b" rx="4"/>
+    <text x="74" y="145" fill="#d1fae5" font-size="9.5" font-weight="600" text-anchor="middle">No upload yet</text>
+  </g>
+
+  <g transform="translate(40, 290)">
+    <rect width="920" height="270" fill="#1e293b" stroke="#334155" rx="10"/>
+    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE) &amp; Remaining M3–M7 Scope</text>
+
+    <g transform="translate(20, 48)">
+      <rect width="280" height="198" fill="#0f172a" stroke="#c084fc" rx="6"/>
+      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity Modes</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• off → placeholder stills only</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite (default) → OpenRouter + refs</text>
+      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• full → ComfyUI HTTP queue</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Policy: warn_and_block_render</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• API: GET /v1/studio/capabilities</text>
+      <rect x="14" y="158" width="252" height="24" fill="#581c87" rx="4"/>
+      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">CapabilityResolver pairing check</text>
+    </g>
+
+    <g transform="translate(320, 48)">
+      <rect width="280" height="198" fill="#0f172a" stroke="#fbbf24" rx="6"/>
+      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">Cinema-Only Reuse</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• mode: cinema_only</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Required dim: universe_id</text>
+      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Table: cinema_generations</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Never reads publish_generations</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• Repair cap: CLAWUPLOAD_CINEMA_REPAIR_MAX</text>
+      <rect x="14" y="158" width="252" height="24" fill="#92400e" rx="4"/>
+      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Canon isolation enforced</text>
+    </g>
+
+    <g transform="translate(620, 48)">
+      <rect width="280" height="198" fill="#0f172a" stroke="#94a3b8" rx="6"/>
+      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Not Yet Shipped (M3–M7)</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• Movie YouTube upload + ledger</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Per-character dialogue TTS</text>
+      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• ComfyUI clip workflow JSON</text>
+      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer</text>
+      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• cinema_shots composer mode</text>
+      <rect x="14" y="158" width="252" height="24" fill="#334155" rx="4"/>
+      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">Tracked in phases.json</text>
+    </g>
+  </g>
+
+</svg>

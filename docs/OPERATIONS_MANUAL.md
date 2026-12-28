@@ -15,10 +15,10 @@ Agent contribution rules live in [`AGENTS.md`](../AGENTS.md) — this manual is 
 | One long documentary (steered) | Directed CLI run | `./run.sh run --pipeline long --niche philosophy --prompt-override "…"` |
 | Daily Shorts without babysitting | Docker stack + farmer | `docker compose up -d` then `./run.sh scheduler enable` |
 | Check if keys / Redis / XTTS work | Studio status / setup | `./run.sh setup` then `./run.sh status` |
-| Change default channel without rebuild | StudioState | `./run.sh config set active_configurations.shorts.default_channel TECH` |
+| Change active channel without rebuild | Channels CLI / PWA | `./run.sh channels activate TOPICSDIGEST` |
 | Force a music bed | CLI or `.env` | `--music-file techy/track.mp3` or `CLAWUPLOAD_INCLUDE_MUSIC_PATH=…` |
 | Resume after upload failed | Checkpoint (automatic) | Re-run same `./run.sh run …` |
-| Full redo (new script/video) | Clear checkpoint | Delete `temp/run_state.json` (and usually `temp/images`, `output/shorts/short.mp4`) |
+| Full redo (new script/video) | Clear checkpoint | Delete `temp/channels/<CH>/run_state.json` (or `temp/run_state.json` when unscoped) |
 | Pre-commit / agent gate | Harness | `bash harness/verify.sh` |
 
 ---
@@ -69,11 +69,11 @@ Supporting scripts (not daily control planes):
 | Cinema MVP scope | [`movie_engine.md`](movie_engine.md) |
 | Catalog tables | [`studio_catalog_schema.md`](studio_catalog_schema.md) |
 
-**Phone + desktop control plane:** One **Vite + React + TypeScript PWA** in [`client/`](../client/) over **Tailscale** + Control API (bearer + MagicDNS base URL). Topic audit + CRUD on CLI (`studio topics …`, phase P1 done); HTTP topic CRUD (P3 partial); async Shorts runs (P4 partial). **Next phone phase:** P2 (Control API productionize). Cinema: approvals + VCE (M6/M7).
+**Phone + desktop control plane:** One **Vite + React + TypeScript PWA** in [`client/`](../client/) over **Tailscale** + Control API (bearer + MagicDNS base URL). Studio remote IA: [`harness/state/CONTROL_PLANE_UI.md`](../harness/state/CONTROL_PLANE_UI.md). Topic audit HTTP, isolated per-channel Shorts/Long runs, per-channel Shorts Farmer timers, folder credentials, and cinema approve/resume are on the Control API. Cinema: approvals + VCE (M6/M7).
 
 **Topic queue (CLI, P1):** `./run.sh topics list --channel GENERAL`, `topics audit --channel GENERAL [--snapshot]`, `topics add --channel GENERAL --text "…"`, `topics edit|delete --channel GENERAL --hash <sha256>`, `topics unmark --channel GENERAL --hash <sha256>` (files: `topics/shorts_<CHANNEL>.txt`, `output/topics_processed_<channel>.csv`).
 
-**Cinema parallel (M0–M7):** studio catalog, universes, production harness (M6), VCE pairing (M7), experimental `./run.sh run --pipeline movie` (§15). M3–M7 are **partial** in phases.json; movie runs today are MVP (placeholder visuals by default, no movie upload).
+**Cinema parallel (M0–M7):** studio catalog, universes, production harness (M6), VCE pairing (M7), `./run.sh run --pipeline movie` (§15). M3–M7 remain **partial**; movie upload and dialogue TTS are still open. Placeholder visuals remain the offline default.
 
 Implement **one** `pending` or `partial` phase at a time per `how_agents_use_this_file` in phases.json; this manual is operator procedures, not the backlog.
 
@@ -98,8 +98,8 @@ cp .env.example .env
 #   YOUTUBE_ACCESS_TOKEN_JSON_TECH=...          (multi-channel: TECH channel)
 ```
 
-**Zero-Touch BYOK Security (Deploying without `.env` secrets):**  
-You can deploy ClawUpload on a fresh VPS with an empty `.env` file. By opening your Phone Control Plane / Omni Settings UI, you can add credentials dynamically; ClawUpload stores them in `output/operator_secrets.json` (gitignored) and merges them with `.env` at runtime.
+**Single Per-Channel Folder Store:**  
+- **Per-channel folders (`output/channels/<CHANNEL>/`):** Stores `client_secrets.json`, `youtube_token.json`, `openrouter.key`, and optional `env.json` (gitignored). On read, ClawUpload falls back read-only to `.env` (`YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>`, `OPENROUTER_API_KEY`) → root `youtube_token_<CHANNEL>.json` → root `client_secrets.json`. Creating a new channel via **More → Secrets** (`POST /v1/channels`) isolates its client file, token, and `topics/shorts_<CHANNEL>.txt` without overwriting existing channels. `env.json` blocks server/control keys (`CONTROL_API_BEARER_TOKEN`, `PATH`, `HOME`, `CLAWUPLOAD_CHANNEL_SCOPE`, etc.).
 
 For complete multi-channel OAuth and topic-file Shorts setup, see [`docs/multi_channel_operations_guide.md`](multi_channel_operations_guide.md).
 
@@ -175,7 +175,7 @@ All examples assume repo root. Inside the container the binary is `studio`.
 
 | Command | What it does |
 |---------|----------------|
-| `./run.sh setup` | Checks OpenRouter key, YouTube token, Redis URL, music mood folders |
+| `./run.sh setup [--channel CH]` | Per-channel readiness checklist (shares `build_setup_checklist()` with `GET /v1/setup`), plus discovered channels, Redis URL, music moods, and topic files |
 | `./run.sh status` | Dashboard: pause flag, scheduler enabled, Redis ping, XTTS health, output counts |
 | `./run.sh bash` | Shell in `clawupload` container |
 
@@ -216,7 +216,8 @@ Channel / niche resolution order for runs:
 
 1. CLI `--channel` / `--niche`
 2. Env `CLAWUPLOAD_ACTIVE_CHANNEL` / `CLAWUPLOAD_NICHE`
-3. StudioState `active_configurations.shorts.default_channel` / `…long.default_niche`
+3. StudioState `active_configurations.active_channel_id` / `…long.default_niche`
+4. Discovered channel (`output/channels/` or `.env` suffixes), then legacy `active_configurations.shorts.default_channel` if present
 
 Shorts topic source: `--topic` wins as a one-shot override; otherwise `--from-file` (or interactive default) pulls the next line from the channel topics file / `default_topics_file`.
 
@@ -226,7 +227,7 @@ Shorts topic source: `--topic` wins as a one-shot override; otherwise `--from-fi
 ./run.sh config get
 ./run.sh config get scheduler.enabled
 ./run.sh config set scheduler.enabled false
-./run.sh config set active_configurations.shorts.default_channel TECH
+./run.sh channels activate TOPICSDIGEST
 ./run.sh config set voice.provider xtts
 ./run.sh config set voice.xtts_service_url http://xtts-service:8020
 ./run.sh config set audio.include_music true
@@ -238,9 +239,12 @@ Useful keys (dot notation):
 
 | Key | Meaning |
 |-----|---------|
-| `scheduler.enabled` | Farmer may enqueue jobs when true |
-| `active_configurations.shorts.default_channel` | Default Shorts channel (`TECH` / `KIDS` / `GENERAL`) |
+| `scheduler.enabled` | Global master kill-switch for all channel farmer timers (`false` by default) |
+| `scheduler.channels.<CH>` | Independent per-channel Shorts Farmer profile (`enabled`, `mode`, `interval_minutes` / `cron`, `active_window`, `keep_alive`, `max_runs_per_day`, `skip_if_paused`) |
+| `active_configurations.active_channel_id` | Active channel (single source of truth across CLI, API, and PWA) |
 | `active_configurations.shorts.default_topics_file` | Optional override path for topics file |
+| `active_configurations.shorts.max_duration_seconds` | Shorts upload cap in seconds (default/max `180`) |
+| `channel_profiles.<CH>.*` | Per-channel overrides for voice, audio, shorts, long, and runtime settings |
 | `active_configurations.long.default_niche` | Default long niche |
 | `active_configurations.long.num_scenes` | Long total scenes (min **8**, default 22) |
 | `active_configurations.long.num_images` | Long image scenes (min **4**, ≤ scenes; rest = video clips) |
@@ -253,16 +257,22 @@ Useful keys (dot notation):
 | `runtime_overrides.max_uploads_per_run` | Cap uploads |
 | `infrastructure.redis_url` | Redis for Celery / status |
 
-### 4.5 Scheduler (farmer control plane surface)
+### 4.5 Scheduler (per-channel Shorts Farmer)
 
 ```bash
-./run.sh scheduler status     # enabled flag + next job times
-./run.sh scheduler enable     # sets StudioState scheduler.enabled=true
-./run.sh scheduler disable    # sets false — stops new triggers
-./run.sh worker               # foreground Celery worker (usually use Compose instead)
+./run.sh scheduler status [--channel CH]          # global switch + channel timer + heartbeat
+./run.sh scheduler configure --channel CH \
+  --interval 180 --window 09:00-21:00 \
+  --days mon,tue,wed,thu,fri --tz UTC \
+  --keep-alive manual --max-per-day 2
+./run.sh scheduler enable --channel CH            # enable one channel (no auto-enable)
+./run.sh scheduler enable                         # global master kill-switch
+./run.sh scheduler disable --channel CH           # pause one channel
+./run.sh scheduler disable                        # stop every channel immediately
+./run.sh worker                                   # foreground Celery worker (usually use Compose instead)
 ```
 
-Farmer is **Shorts only**. Jobs are keyed by **channel** (`shorts_TECH`, etc.) from `playlists.yaml` schedule entries. Long-form stays directed.
+Farmer is **Shorts only** and **strictly user-controlled** (`enabled: false`, `keep_alive.mode: "manual"` by default). Legacy `playlists.yaml` `schedule:` entries never auto-enable channels. Long-form stays directed. Each Celery job runs in an isolated per-channel subprocess (`python -m control_api.run_worker`) with `CLAWUPLOAD_CHANNEL_SCOPE=<CH>`.
 
 ### 4.6 Diagrams
 
@@ -280,18 +290,19 @@ Interactive viewer: [`docs/architecture_viewer.html`](architecture_viewer.html).
 | Service | Role | Start with |
 |---------|------|------------|
 | `clawupload` | One-shot CLI / pipeline runs via `./run.sh` | `./run.sh …` |
+| `control_api` | FastAPI `/v1/*` + built PWA `/app/` (`:8080`, Tailscale-private) | `docker compose up -d control_api` |
 | `redis` | Broker/backend for Celery | `docker compose up -d` |
-| `worker` | Celery executes Shorts tasks | `docker compose up -d` |
-| `scheduler` | APScheduler → enqueue Shorts | `docker compose up -d` |
+| `worker` | Celery executes Shorts tasks in isolated subprocesses | `docker compose up -d` |
+| `scheduler` | Persistent 15s APScheduler loop + heartbeat writer | `docker compose up -d` |
 | `xtts-service` | GPU voice (profile `tts`) | `./run.sh --with-tts …` or `docker compose --profile tts up -d` |
 
 **Autonomous Shorts farmer checklist**
 
-1. `docker compose up -d` (redis + worker + scheduler)
+1. `docker compose up -d redis worker scheduler control_api`
 2. `./run.sh status` → Redis Online
-3. `./run.sh scheduler enable`
-4. `./run.sh scheduler status` → inspect channel-keyed jobs
-5. Ensure playlist / channel schedules are configured in YAML when you rely on cron-driven jobs; without schedule entries, enable alone may show no jobs
+3. Configure channel schedule via **Health & Farmer** or `./run.sh scheduler configure --channel <CH> …`
+4. Enable that channel (`./run.sh scheduler enable --channel <CH>`) and then enable the global kill-switch (`./run.sh scheduler enable`)
+5. `./run.sh scheduler status --channel <CH>` → confirm heartbeat live and next runs previewed
 
 **When not to use farmer:** long documentaries, first-ever smoke test, quota-sensitive days, or when you need `--prompt-override` / one-shot `--topic`.
 
@@ -317,7 +328,9 @@ Otherwise the CLI exits with `Music path error` (no silent mood fallback).
 
 Relative paths are joined under the music root, e.g. `--music-file philosophy/Whispers of echo (online-audio-converter.com).mp3`.
 
-### 6.2 Secrets (env only)
+### 6.2 Credentials & environment variables
+
+Per-channel secrets live in `output/channels/<CHANNEL>/` (`client_secrets.json`, `youtube_token.json`, `openrouter.key`, optional `env.json`), with read-only fallback to `.env` and root token/client files. `control_api/main.py` auto-loads missing `.env` entries on startup (`load_dotenv_file`, without overriding explicit shell or Docker Compose env vars).
 
 | Variable | Required | Notes |
 |----------|----------|-------|
@@ -405,7 +418,7 @@ Agent rules: [`AGENTS.md`](../AGENTS.md).
 3. **build_scenes** for vertical **9:16** `[1080, 1920]` hybrid stills + silent clips  
 4. TTS + optional music mix  
 5. Shared **`composer.create_video`** with **burn_subtitles**  
-6. Duration cap (≤60s)  
+6. Duration cap (≤180s / 3 min, `shorts_idea.max_duration_seconds`)  
 7. Upload + create/add playlist  
 8. **mark_topic_processed** → `output/topics_processed_<channel>.csv`
 
@@ -535,7 +548,7 @@ Do **not** commit `output/shorts/*.mp4`, `temp/`, or `logs/` (gitignored). Large
 | `invalid_scope: Bad Request` | Refresh token / scope mismatch | Re-run `youtube_oauth_setup.py`; replace `YOUTUBE_ACCESS_TOKEN_JSON[_CHANNEL]` |
 | `Music path error` / must be under … | Path outside `assets/music` or missing file | Use path under music root; quote spaces/parens in `.env` |
 | `.env: syntax error near unexpected token '('` | Unquoted path with `()` | Quote: `CLAWUPLOAD_INCLUDE_MUSIC_PATH="…"` |
-| Upload OK but not on Shorts shelf | Duration > ~60s (or not vertical) | Clear checkpoint; regenerate shorter script/audio |
+| Upload OK but not on Shorts shelf | Duration > ~180s (or not vertical) | Clear checkpoint; regenerate shorter script/audio |
 | Images regenerate every run | Files missing under `temp/images` | Confirm resume logs; keep dir between failed uploads |
 | Redis Offline in `status` | Compose not up | `docker compose up -d` |
 | XTTS Offline (gTTS fallback) | No TTS profile / no GPU service | `./run.sh --with-tts …` or point `voice.xtts_service_url` |
@@ -610,20 +623,31 @@ Approvals: `./run.sh movie approve --universe U --run-id ID --stage Story`. Resu
 | Brief from file | Add `--brief-file path/to/brief.txt` (infers duration/profile when omitted) |
 | Planning only | Add `--review-only` |
 | Catalog publish stats | `./run.sh catalog publish-stats` |
+| Publish reuse | Shorts/Long may copy an archived still/clip from any channel when the visual prompt matches exactly, or is similar enough (`catalog.publish` in `pipelines.yaml`). Cinema reuse stays universe-local. |
 | Catalog cinema stats | `./run.sh catalog cinema-stats` |
 
 ### Control API + unified client (Tailscale)
 
+Keep the Control API on the Tailnet. Do not publish port 8080 on a public interface.
+
 | Step | Command / URL |
 |------|----------------|
-| API token | Set `CONTROL_API_BEARER_TOKEN` in `.env` (never commit) |
-| Start API (dev) | `PYTHONPATH=app python -m control_api.main` (default port `8080`, override `CONTROL_API_PORT`) |
+| API token | Set `CONTROL_API_BEARER_TOKEN` in `.env` (never commit). Non-health routes require `Authorization: Bearer …` unless `CONTROL_API_ALLOW_INSECURE=1`. |
+| Compose | `docker compose up -d control_api` after `cd client && npm run build` |
+| Start API (dev) | `PYTHONPATH=app python -m control_api.main` (default port `8080`, override `CONTROL_API_PORT`; auto-loads `.env` defaults via `load_dotenv_file` without overriding existing env vars) |
 | Build client | `cd client && npm install && npm run build` |
 | Serve UI (prod) | Open `http://<vps-magicdns>:8080/app/` — FastAPI mounts `client/dist` when present |
 | Client dev | `cd client && npm run dev` — Vite proxies `/v1` to `127.0.0.1:8080` |
-| Settings screen | Paste Tailscale VPS base URL + bearer; stored in browser `localStorage` only |
+| Connection screen | Bearer password (surfaces exact server `401` detail if `CONTROL_API_BEARER_TOKEN` is unset on the server; probes fast `/v1/channels`). Paste a Tailscale MagicDNS URL only when the page is not served by this API. Stored in browser `localStorage` only |
+| Setup vs Secrets | **More → Setup** is a read-only readiness checklist (shares `build_setup_checklist()` with `studio setup`) with links to fix each item. **More → Secrets** is the single place to create channels, upload `client_secrets.json`, connect YouTube OAuth, save OpenRouter key, and edit `env.json` overrides. **More → Health & Farmer** hosts per-channel timer controls, voice, Redis, continuity, and maintenance. |
+| `control_api` mounts | Compose mounts `./output`, `./topics`, `./universes`, `./assets/music`, `./temp`, `./logs`, `./voices:ro`, and `./client/dist:ro` |
+| Phone loop | Unlock → Setup checklist (fix keys/channels in **Secrets**) → Home readiness → Topics CRUD → Produce Shorts/Long → watch run dock |
+| Cinema authoring | Cinema → Create universe → Add character → Generate portrait → brief / approvals |
+| Channels | `./run.sh channels list` / `./run.sh channels activate TECH`; HTTP `GET /v1/channels`, `POST /v1/channels`, `PUT /v1/channels/{ch}/oauth-client`, `PUT /v1/channels/{ch}/openrouter`, `POST /v1/channels/{ch}/youtube/connect`, `POST /v1/channels/{ch}/youtube/complete` |
+| Secrets UI | **More → Secrets** manages the single per-channel folder credential store (`output/channels/<CHANNEL>/`, including `client_secrets.json`, `youtube_token.json`, `openrouter.key`, and optional `env.json`). |
+| Laptop XTTS | Run XTTS on the laptop, Tailscale up, set `voice.xtts_service_url` (StudioState) or `XTTS_SERVICE_URL` to `http://<laptop-magicdns>:8020`. Status reports `xtts_online`; offline runs fall back to gTTS (note: `/v1/status` takes ~3.9s while probing an unreachable XTTS host; initial sign-in probes fast `/v1/channels`). |
 
-HTTP surface (bearer unless noted): `GET /v1/health` (no auth), `GET /v1/status`, `GET /v1/studio/capabilities`, `GET /v1/topics?channel=`, `GET /v1/runs/{run_id}`, `POST /v1/runs` (async Shorts), `POST /v1/movie/runs`, `POST /v1/movie/runs/{universe}/{run_id}/approve`, `GET /v1/cinema/universes`. Cinema CLI: `./run.sh movie approve --universe MY_U --run-id <id> --stage Story`.
+HTTP surface (bearer unless noted): `GET /v1/health` (no auth), `GET /v1/status`, `GET /v1/setup?channel=`, `GET /v1/voice`, `GET /v1/studio/capabilities`, `GET/POST /v1/channels`, `PUT /v1/channels/active`, `GET /v1/channels/{ch}/credentials`, `PUT /v1/channels/{ch}/oauth-client|openrouter|env`, `DELETE /v1/channels/{ch}/env/{key}`, `POST /v1/channels/{ch}/youtube/connect|complete`, topic audit/CRUD, `POST /v1/runs` (isolated per-channel Shorts/Long subprocess; `409` same-channel duplicate only), `GET /v1/runs`, `GET /v1/catalog/channels|niches|playlists|music`, `PUT /v1/catalog/playlists/{kind}/{key}`, `GET/PATCH /v1/config`, `POST /v1/config/reset`, `GET/PUT /v1/scheduler`, `PUT /v1/scheduler/global`, `POST /v1/maintenance/cleanup`, `GET /v1/diagrams`, `POST /v1/diagrams/sync`, `POST /v1/cinema/universes`, `GET /v1/cinema/universes/{id}`, `POST /v1/cinema/universes/{id}/series`, character create, portrait generate, movie list/start/approve/resume. (`/v1/secrets/*` Omni routes were removed.) Cinema CLI: `./run.sh movie approve --universe MY_U --run-id <id> --stage Story`.
 
 Legacy HTML stub [`control_api_universe_ui.html`](control_api_universe_ui.html) is deprecated — use `client/` Cinema and Settings routes.
 

@@ -84,5 +84,6 @@ def test_canon_refs_pending_blocks_render(tmp_path):
     assert not allowed
     assert reason and "canon_refs" in reason
     approve_stage(str(run_dir), "CanonRefs", note="ok")
+    approve_stage(str(run_dir), "Board", note="ok")
     allowed2, _ = render_allowed(str(run_dir), require_story=False)
     assert allowed2

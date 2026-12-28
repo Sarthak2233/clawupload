@@ -15,7 +15,10 @@ from services.universe.schema import UniverseBible
 
 logger = get_logger(__name__)
 
-_OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+def _get_openrouter_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
+
+
 _JSON_BLOCK_RE = re.compile(r"\{[\s\S]*\}", re.MULTILINE)
 
 
@@ -108,7 +111,8 @@ def _request_llm_beat_sheet(
     bible: UniverseBible,
     series_id: str | None,
 ) -> dict | None:
-    if not _OPENROUTER_API_KEY:
+    api_key = _get_openrouter_api_key()
+    if not api_key:
         return None
     system, user_tmpl = _load_beat_sheet_prompts()
     user_content = user_tmpl.format(
@@ -137,7 +141,7 @@ def _request_llm_beat_sheet(
         response = requests.post(
             API_URL,
             headers={
-                "Authorization": f"Bearer {_OPENROUTER_API_KEY}",
+                "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
             json=payload,

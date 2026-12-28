@@ -8,6 +8,13 @@ logger = get_logger(__name__)
 CHECKPOINT_FILE = os.path.join("temp", "run_state.json")
 
 
+def _checkpoint_path() -> str:
+    scope = os.getenv("CLAWUPLOAD_CHANNEL_SCOPE", "").strip().upper()
+    if scope and scope.replace("_", "").isalnum():
+        return os.path.join("temp", "channels", scope, "run_state.json")
+    return CHECKPOINT_FILE
+
+
 @dataclass
 class PipelineCheckpoint:
     """Stores the execution state of an active or interrupted pipeline run."""
@@ -40,10 +47,11 @@ class PipelineCheckpoint:
 
 
 def save_checkpoint(cp: PipelineCheckpoint) -> None:
-    """Save current pipeline checkpoint to temp/run_state.json."""
-    os.makedirs("temp", exist_ok=True)
+    """Save current pipeline checkpoint (scoped per channel when CLAWUPLOAD_CHANNEL_SCOPE is set)."""
+    target = _checkpoint_path()
+    os.makedirs(os.path.dirname(target) or "temp", exist_ok=True)
     try:
-        with open(CHECKPOINT_FILE, "w", encoding="utf-8") as f:
+        with open(target, "w", encoding="utf-8") as f:
             json.dump(asdict(cp), f, indent=2)
         logger.info("Saved pipeline checkpoint (stages: %s)", cp.completed_stages)
     except Exception as exc:
@@ -52,10 +60,11 @@ def save_checkpoint(cp: PipelineCheckpoint) -> None:
 
 def load_checkpoint(pipeline_type: str = "") -> PipelineCheckpoint | None:
     """Load existing pipeline checkpoint if available."""
-    if not os.path.exists(CHECKPOINT_FILE):
+    target = _checkpoint_path()
+    if not os.path.exists(target):
         return None
     try:
-        with open(CHECKPOINT_FILE, "r", encoding="utf-8") as f:
+        with open(target, "r", encoding="utf-8") as f:
             data = json.load(f)
         from dataclasses import fields as dc_fields
         known = {f.name for f in dc_fields(PipelineCheckpoint)}
@@ -73,9 +82,10 @@ def load_checkpoint(pipeline_type: str = "") -> PipelineCheckpoint | None:
 
 def clear_checkpoint() -> None:
     """Remove checkpoint file upon successful pipeline completion."""
-    if os.path.exists(CHECKPOINT_FILE):
+    target = _checkpoint_path()
+    if os.path.exists(target):
         try:
-            os.remove(CHECKPOINT_FILE)
+            os.remove(target)
             logger.info("Cleared pipeline checkpoint")
         except Exception as exc:
             logger.warning("Failed to clear checkpoint: %s", exc)

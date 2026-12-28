@@ -16,7 +16,7 @@ echo -e "\n\x1b[36;1m[LAYER 1] Running Static Checkers and Fitness Sensors...\x1
 # Try running ruff linting
 if command -v ruff &> /dev/null; then
     echo "Running Ruff linter..."
-    ruff check app/ --ignore E501 || echo -e "\x1b[33mWarning: Ruff reported lint issues. Please check.\x1b[0m"
+    ruff check app/ --ignore E501
 else
     echo -e "\x1b[33m[INFO] Ruff linter not found in host environment. Install via: pip install ruff\x1b[0m"
 fi
@@ -24,9 +24,15 @@ fi
 # Try running mypy typing
 if command -v mypy &> /dev/null; then
     echo "Running MyPy type checker..."
-    mypy app/ || echo -e "\x1b[33mWarning: MyPy reported typing issues. Please check.\x1b[0m"
+    mypy app/
 else
     echo -e "\x1b[33m[INFO] MyPy type checker not found in host environment. Install via: pip install mypy\x1b[0m"
+fi
+
+# Type-check client PWA when dependencies are installed
+if [ -x "client/node_modules/.bin/tsc" ]; then
+    echo "Running client TypeScript check..."
+    (cd client && ./node_modules/.bin/tsc --noEmit)
 fi
 
 # Run custom layering and architecture fitness sensors
@@ -50,7 +56,7 @@ fi
 
 if command -v "$PYTEST_BIN" &> /dev/null; then
     echo "Running unit tests with pytest..."
-    PYTHONPATH=app "$PYTEST_BIN" --maxfail=1 || echo -e "\x1b[33mWarning: Unit tests had failures or none were defined.\x1b[0m"
+    PYTHONPATH=app "$PYTEST_BIN" --maxfail=1
 else
     # Try via docker container
     echo "Pytest not found locally, executing test verification inside container..."
@@ -58,7 +64,7 @@ else
     if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null 2>&1; then
         DOCKER_COMPOSE="docker-compose"
     fi
-    $DOCKER_COMPOSE run --rm clawupload python -m pytest --maxfail=1 || echo -e "\x1b[33mWarning: Test execution inside container failed or rose warnings.\x1b[0m"
+    $DOCKER_COMPOSE run --rm clawupload python -m pytest --maxfail=1
 fi
 
 # -----------------------------------------------------------------------------

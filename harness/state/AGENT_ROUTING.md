@@ -14,5 +14,6 @@ ClawUpload is a **custom** content platform: quality comes from the production h
 | Shipped vs partial filmmaking stages | [`docs/STUDIO_CAPABILITY_MATRIX.md`](../../docs/STUDIO_CAPABILITY_MATRIX.md) |
 | Operator commands | [`docs/OPERATIONS_MANUAL.md`](../../docs/OPERATIONS_MANUAL.md) |
 | Product intent | [`docs/PRODUCT_LENS.md`](../../docs/PRODUCT_LENS.md) |
+| Control plane UI contract | [`CONTROL_PLANE_UI.md`](CONTROL_PLANE_UI.md) |
 
 Cinema agent skills (when useful): `cinema-episode-craft`, `cinema-showrunner`, `cinema-continuity`, `studio-catalog-tdd`, `verify-pipeline` under `.cursor/skills/`.

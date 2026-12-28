@@ -341,6 +341,85 @@ def get_playlist_for_universe(universe_id: str) -> dict | None:
     return None
 
 
+_ALLOWED_PLAYLIST_FIELDS = {
+    "name",
+    "youtube_playlist",
+    "category_id",
+    "tags",
+    "style",
+    "topics_file",
+    "title_template",
+    "description_template",
+    "topic_selection_strategy",
+    "default_topic_count",
+    "default_duration_minutes",
+}
+
+
+def update_playlist_profile(playlist_type: str, key: str, updates: dict[str, Any]) -> dict:
+    """Safely update a shorts (by channel) or long (by niche) entry in playlists.yaml."""
+    import tempfile
+
+    kind = (playlist_type or "").strip().lower()
+    if kind not in ("shorts", "long"):
+        raise ValueError("playlist_type must be 'shorts' or 'long'")
+    list_key = "shorts_playlists" if kind == "shorts" else "long_playlists"
+    match_field = "channel" if kind == "shorts" else "niche"
+    target = key.strip().upper() if kind == "shorts" else key.strip().lower()
+    if not target:
+        raise ValueError(f"{match_field} key required")
+
+    filtered: dict[str, Any] = {}
+    for k, v in (updates or {}).items():
+        if k not in _ALLOWED_PLAYLIST_FIELDS:
+            raise ValueError(f"field {k!r} cannot be edited on playlist profile")
+        filtered[k] = v
+
+    path = os.path.join(_configs_dir(), "playlists.yaml")
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+    else:
+        cfg = {}
+    entries = cfg.setdefault(list_key, [])
+    found: dict | None = None
+    for entry in entries:
+        val = str(entry.get(match_field, "")).strip()
+        if (val.upper() if kind == "shorts" else val.lower()) == target:
+            found = entry
+            break
+    if found is None:
+        found = register_new_channel(target) if kind == "shorts" else register_new_niche(target)
+        # Re-load after registration so atomic update writes into latest file
+        with open(path, "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        entries = cfg.setdefault(list_key, [])
+        for entry in entries:
+            val = str(entry.get(match_field, "")).strip()
+            if (val.upper() if kind == "shorts" else val.lower()) == target:
+                found = entry
+                break
+
+    assert found is not None
+    found.update(filtered)
+    fd, tmp_name = tempfile.mkstemp(prefix=".playlists_", suffix=".tmp", dir=_configs_dir())
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("# Auto-generated and updated playlist routing profiles\n")
+            yaml.safe_dump(cfg, f, sort_keys=False, default_flow_style=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    _cached_config.cache_clear()
+    return dict(found)
+
+
 def validate_env(*, require_youtube: bool = True) -> None:
     """Raise EnvironmentError if required environment variables are missing."""
     from services.youtube.auth import YouTubeAuthError, validate_youtube_auth_config

@@ -1,58 +1,629 @@
-import { useState } from "react";
-import { api, ApiError } from "../api/client";
+import { useCallback, useEffect, useState } from "react";
+import { api, formatApiError } from "../api/client";
+import { SegmentedControl } from "../components/SegmentedControl";
+import { Switch } from "../components/Switch";
+import { useToast } from "../components/Toast";
+import { useChannel } from "../state/channel";
 
 const STAGES = ["Story", "CanonRefs", "Board", "Picture"] as const;
 
-export function CinemaScreen() {
-  const [universe, setUniverse] = useState("");
-  const [runId, setRunId] = useState("");
-  const [stage, setStage] = useState<(typeof STAGES)[number]>("Story");
-  const [note, setNote] = useState("");
-  const [result, setResult] = useState<Record<string, unknown> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type MovieRun = {
+  universe_id: string;
+  run_id: string;
+  blocked_reason?: string | null;
+  has_final?: boolean;
+  screenplay?: boolean;
+  approvals?: Record<string, { status?: string }>;
+  qc_report?: { status?: string; master?: { status?: string } };
+  screenplay_md?: string;
+  shot_list?: unknown[];
+};
 
-  const approve = async () => {
+type UniverseDetail = Awaited<ReturnType<typeof api.getCinemaUniverse>>;
+
+export function CinemaScreen() {
+  const { active } = useChannel();
+  const { push } = useToast();
+  const [tab, setTab] = useState<"universes" | "runs">("universes");
+  const [universes, setUniverses] = useState<string[]>([]);
+  const [universe, setUniverse] = useState("");
+  const [detail, setDetail] = useState<UniverseDetail | null>(null);
+  const [premise, setPremise] = useState("");
+  const [selectedChars, setSelectedChars] = useState<string[]>([]);
+  const [outfits, setOutfits] = useState<Record<string, string>>({});
+  const [profile, setProfile] = useState<"movie_16x9" | "movie_9x16">("movie_16x9");
+  const [duration, setDuration] = useState(120);
+  const [reviewOnly, setReviewOnly] = useState(true);
+  const [runs, setRuns] = useState<MovieRun[]>([]);
+  const [selected, setSelected] = useState<MovieRun | null>(null);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [newId, setNewId] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newAspect, setNewAspect] = useState("16:9");
+  const [newStyle, setNewStyle] = useState("");
+  const [seriesId, setSeriesId] = useState("");
+  const [seriesName, setSeriesName] = useState("");
+  const [seriesDesc, setSeriesDesc] = useState("");
+  const [charId, setCharId] = useState("");
+  const [charName, setCharName] = useState("");
+  const [charTraits, setCharTraits] = useState("");
+  const [outfitId, setOutfitId] = useState("default");
+  const [outfitDesc, setOutfitDesc] = useState("casual look");
+
+  const loadDetail = useCallback(async (id: string) => {
+    if (!id) {
+      setDetail(null);
+      return;
+    }
+    const data = await api.getCinemaUniverse(id);
+    setDetail(data);
+    setProfile(data.default_aspect_ratio === "9:16" ? "movie_9x16" : "movie_16x9");
+    if (data.characters.length > 0) {
+      const first = data.characters[0];
+      setSelectedChars([first.id]);
+      const nextOutfits: Record<string, string> = {};
+      for (const c of data.characters) {
+        nextOutfits[c.id] = Object.keys(c.outfits)[0] ?? "default";
+      }
+      setOutfits(nextOutfits);
+    } else {
+      setSelectedChars([]);
+      setOutfits({});
+    }
+  }, []);
+
+  const load = useCallback(async () => {
     setError(null);
     try {
-      const res = await api.approveMovie(universe, runId, stage, note);
-      setResult(res.approvals);
+      const [u, r] = await Promise.all([api.listCinemaUniverses(), api.listMovieRuns()]);
+      setUniverses(u.universes);
+      setUniverse((current) => {
+        const next = current && u.universes.includes(current) ? current : u.universes[0] || "";
+        if (next) void loadDetail(next);
+        else setDetail(null);
+        return next;
+      });
+      setRuns(r.runs as MovieRun[]);
     } catch (e) {
-      setError(e instanceof ApiError ? JSON.stringify(e.body) : String(e));
+      setError(formatApiError(e));
+    }
+  }, [loadDetail]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const toggleChar = (id: string) => {
+    setSelectedChars((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
+    );
+  };
+
+  const openRun = async (row: MovieRun) => {
+    try {
+      const d = (await api.getMovieRun(row.universe_id, row.run_id)) as MovieRun;
+      setSelected(d);
+    } catch (e) {
+      setError(formatApiError(e));
+    }
+  };
+
+  const createUniverse = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.createCinemaUniverse({
+        id: newId.trim(),
+        display_name: newName.trim() || newId.trim(),
+        default_aspect_ratio: newAspect,
+        style_prefix: newStyle.trim(),
+      });
+      setUniverse(newId.trim());
+      setNewId("");
+      setNewName("");
+      setNewStyle("");
+      push("Universe created", "ok");
+      await load();
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addSeries = async () => {
+    if (!universe || !seriesId.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.createCinemaSeries(universe, {
+        id: seriesId.trim(),
+        display_name: seriesName.trim() || seriesId.trim(),
+        description: seriesDesc.trim(),
+      });
+      setSeriesId("");
+      setSeriesName("");
+      setSeriesDesc("");
+      push("Series arc added", "ok");
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addCharacter = async () => {
+    if (!universe) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.createCinemaCharacter(universe, {
+        id: charId.trim(),
+        display_name: charName.trim() || charId.trim(),
+        traits: charTraits.trim(),
+        outfit_id: outfitId.trim() || "default",
+        outfit_description: outfitDesc.trim() || "casual look",
+      });
+      setCharId("");
+      setCharName("");
+      setCharTraits("");
+      push("Character added", "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makePortrait = async (cid: string) => {
+    if (!universe) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.generateCharacterPortrait(universe, cid);
+      push(`Portrait generated for ${cid}`, "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const start = async () => {
+    if (!universe || !premise.trim() || selectedChars.length === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const chosenOutfits: Record<string, string> = {};
+      for (const cid of selectedChars) {
+        chosenOutfits[cid] = outfits[cid] ?? "default";
+      }
+      await api.startMovie({
+        universe,
+        premise: premise.trim(),
+        channel: active || "GENERAL",
+        characters: selectedChars,
+        outfits: chosenOutfits,
+        profile,
+        duration: Math.max(15, Number(duration || 120)),
+        review_only: reviewOnly,
+        async_run: true,
+      });
+      push(reviewOnly ? "Planning run started" : "Movie run started", "ok");
+      setTab("runs");
+      await load();
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const approve = async (stage: (typeof STAGES)[number], rejected = false) => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api.approveMovie(selected.universe_id, selected.run_id, stage, note, rejected);
+      push(`${rejected ? "Rejected" : "Approved"} ${stage}`, rejected ? "info" : "ok");
+      await openRun(selected);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resume = async () => {
+    if (!selected || selectedChars.length === 0) return;
+    setBusy(true);
+    try {
+      const chosenOutfits: Record<string, string> = {};
+      for (const cid of selectedChars) {
+        chosenOutfits[cid] = outfits[cid] ?? "default";
+      }
+      await api.resumeMovie(selected.universe_id, selected.run_id, {
+        channel: active || "GENERAL",
+        characters: selectedChars,
+        outfits: chosenOutfits,
+        profile,
+      });
+      push("Resume triggered", "ok");
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <section className="panel" aria-labelledby="cinema-heading">
-      <h1 id="cinema-heading">Cinema approvals</h1>
-      <p className="muted">Approve Story before render when script approval is required (M6).</p>
-      <label className="field">
-        Universe id
-        <input value={universe} onChange={(e) => setUniverse(e.target.value)} />
-      </label>
-      <label className="field">
-        Run id
-        <input value={runId} onChange={(e) => setRunId(e.target.value)} />
-      </label>
-      <label className="field">
-        Stage
-        <select value={stage} onChange={(e) => setStage(e.target.value as (typeof STAGES)[number])}>
-          {STAGES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        Note
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-      </label>
-      <button type="button" className="btn btn--primary" onClick={() => void approve()}>
-        Approve stage
-      </button>
-      {error && <p className="badge badge--warn">{error}</p>}
-      {result && (
-        <pre style={{ fontSize: "0.8rem" }}>{JSON.stringify(result, null, 2)}</pre>
+    <section className="stack" aria-labelledby="cinema-heading">
+      <div className="panel">
+        <div className="panel__head">
+          <div>
+            <h1 id="cinema-heading">Cinema</h1>
+            <p className="muted">Universes, characters, canon portraits, and approval gates.</p>
+          </div>
+          <SegmentedControl
+            ariaLabel="Cinema section"
+            options={[
+              { value: "universes", label: `Universes (${universes.length})` },
+              { value: "runs", label: `Runs (${runs.length})` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
+        {error && <p className="badge badge--warn">{error}</p>}
+      </div>
+
+      {tab === "universes" && (
+        <>
+          {universes.length > 0 && (
+            <div className="panel">
+              <label className="field">
+                Active universe
+                <select
+                  value={universe}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setUniverse(id);
+                    void loadDetail(id);
+                  }}
+                >
+                  {universes.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {detail && (
+                <p className="muted">
+                  {detail.display_name} · {detail.default_aspect_ratio}
+                  {detail.style_prefix ? ` · ${detail.style_prefix}` : ""}
+                </p>
+              )}
+
+              {detail && detail.characters.length > 0 && (
+                <div className="stack">
+                  <h2>Cast &amp; outfits</h2>
+                  <ul className="topic-list">
+                    {detail.characters.map((c) => {
+                      const checked = selectedChars.includes(c.id);
+                      const outfitKeys = Object.keys(c.outfits);
+                      return (
+                        <li key={c.id}>
+                          <label className="row-actions" style={{ cursor: "pointer" }}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleChar(c.id)}
+                            />
+                            <strong>{c.display_name}</strong>
+                            <span className="muted">
+                              ({c.reference_images.length} ref{c.reference_images.length === 1 ? "" : "s"})
+                            </span>
+                          </label>
+                          <div className="row-actions">
+                            <select
+                              aria-label={`Outfit for ${c.display_name}`}
+                              value={outfits[c.id] ?? outfitKeys[0] ?? "default"}
+                              onChange={(e) =>
+                                setOutfits((prev) => ({ ...prev, [c.id]: e.target.value }))
+                              }
+                            >
+                              {outfitKeys.map((oid) => (
+                                <option key={oid} value={oid}>
+                                  {oid}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              className="btn btn--sm"
+                              disabled={busy}
+                              onClick={() => void makePortrait(c.id)}
+                            >
+                              Portrait
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              <div className="field-grid">
+                <label className="field">
+                  Frame profile
+                  <select
+                    value={profile}
+                    onChange={(e) => setProfile(e.target.value as "movie_16x9" | "movie_9x16")}
+                  >
+                    <option value="movie_16x9">16:9 widescreen</option>
+                    <option value="movie_9x16">9:16 vertical</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Target duration (seconds)
+                  <input
+                    type="number"
+                    min={15}
+                    max={900}
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value || 120))}
+                  />
+                </label>
+              </div>
+              <Switch
+                label="Review-only planning pass"
+                description="Generates screenplay and shot plan without rendering video."
+                checked={reviewOnly}
+                onChange={setReviewOnly}
+              />
+              <label className="field">
+                Brief
+                <textarea
+                  value={premise}
+                  onChange={(e) => setPremise(e.target.value)}
+                  rows={3}
+                  placeholder="Describe the story premise…"
+                />
+              </label>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => void start()}
+                  disabled={busy || !universe || !premise.trim() || selectedChars.length === 0}
+                >
+                  {reviewOnly ? "Start planning" : "Start movie run"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {universes.length > 0 && (
+            <details className="disclosure">
+              <summary>Add character to {universe}</summary>
+              <div className="disclosure__body">
+                <div className="field-grid">
+                  <label className="field">
+                    Character id
+                    <input value={charId} onChange={(e) => setCharId(e.target.value)} />
+                  </label>
+                  <label className="field">
+                    Display name
+                    <input value={charName} onChange={(e) => setCharName(e.target.value)} />
+                  </label>
+                  <label className="field">
+                    Outfit id
+                    <input value={outfitId} onChange={(e) => setOutfitId(e.target.value)} />
+                  </label>
+                  <label className="field">
+                    Outfit description
+                    <input value={outfitDesc} onChange={(e) => setOutfitDesc(e.target.value)} />
+                  </label>
+                </div>
+                <label className="field">
+                  Immutable traits
+                  <input value={charTraits} onChange={(e) => setCharTraits(e.target.value)} />
+                </label>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void addCharacter()}
+                    disabled={busy || !charId.trim()}
+                  >
+                    Add character
+                  </button>
+                </div>
+              </div>
+            </details>
+          )}
+
+          {universes.length > 0 && (
+            <details className="disclosure">
+              <summary>Add series arc to {universe}</summary>
+              <div className="disclosure__body">
+                <div className="field-grid">
+                  <label className="field">
+                    Series id
+                    <input value={seriesId} onChange={(e) => setSeriesId(e.target.value)} />
+                  </label>
+                  <label className="field">
+                    Display name
+                    <input value={seriesName} onChange={(e) => setSeriesName(e.target.value)} />
+                  </label>
+                </div>
+                <label className="field">
+                  Tone shift / description
+                  <input value={seriesDesc} onChange={(e) => setSeriesDesc(e.target.value)} />
+                </label>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void addSeries()}
+                    disabled={busy || !seriesId.trim()}
+                  >
+                    Add series
+                  </button>
+                </div>
+              </div>
+            </details>
+          )}
+
+          <details className="disclosure" open={universes.length === 0}>
+            <summary>Create universe</summary>
+            <div className="disclosure__body">
+              <div className="field-grid">
+                <label className="field">
+                  Universe id
+                  <input
+                    value={newId}
+                    onChange={(e) => setNewId(e.target.value)}
+                    placeholder="night_city"
+                  />
+                </label>
+                <label className="field">
+                  Display name
+                  <input value={newName} onChange={(e) => setNewName(e.target.value)} />
+                </label>
+                <label className="field">
+                  Aspect
+                  <select value={newAspect} onChange={(e) => setNewAspect(e.target.value)}>
+                    <option value="16:9">16:9</option>
+                    <option value="9:16">9:16</option>
+                  </select>
+                </label>
+              </div>
+              <label className="field">
+                Style prefix
+                <input value={newStyle} onChange={(e) => setNewStyle(e.target.value)} />
+              </label>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => void createUniverse()}
+                  disabled={busy || !newId.trim()}
+                >
+                  Create universe
+                </button>
+              </div>
+            </div>
+          </details>
+        </>
+      )}
+
+      {tab === "runs" && (
+        <>
+          <div className="panel">
+            <h2>Movie runs</h2>
+            {runs.length === 0 && <p className="muted">No cinema runs on disk yet.</p>}
+            <ul className="topic-list">
+              {runs.map((row) => (
+                <li key={`${row.universe_id}-${row.run_id}`}>
+                  <button type="button" className="btn btn--sm" onClick={() => void openRun(row)}>
+                    {row.universe_id} / {row.run_id.slice(0, 8)}
+                  </button>
+                  <span className="row-actions">
+                    {row.blocked_reason && (
+                      <span className="badge badge--warn">{row.blocked_reason}</span>
+                    )}
+                    {row.has_final && <span className="badge badge--ok">final.mp4</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {selected && (
+            <div className="panel">
+              <h2>
+                {selected.universe_id} / {selected.run_id}
+              </h2>
+              {selected.blocked_reason && (
+                <p className="badge badge--warn">{selected.blocked_reason}</p>
+              )}
+              {selected.qc_report && (
+                <p className="muted">
+                  QC {selected.qc_report.status ?? "unknown"}
+                  {selected.qc_report.master ? ` · master ${selected.qc_report.master.status}` : ""}
+                </p>
+              )}
+              {selected.screenplay_md && (
+                <pre className="screenplay">{selected.screenplay_md}</pre>
+              )}
+              {Array.isArray(selected.shot_list) && selected.shot_list.length > 0 && (
+                <details className="disclosure">
+                  <summary>Shot list ({selected.shot_list.length} shots)</summary>
+                  <div className="disclosure__body">
+                    <ul className="inline-list muted">
+                      {selected.shot_list.map((shot, idx) => {
+                        const rec = shot as Record<string, unknown>;
+                        return (
+                          <li key={idx}>
+                            #{idx + 1} · {String(rec.shot_type ?? rec.kind ?? "shot")} ·{" "}
+                            {String(rec.duration_sec ?? rec.duration ?? "—")}s{" "}
+                            {rec.description ? `— ${String(rec.description)}` : ""}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </details>
+              )}
+              <label className="field">
+                Approval / rejection note
+                <input value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+              <div className="row-actions">
+                {STAGES.map((stage) => (
+                  <span key={stage} className="row-actions">
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--primary"
+                      disabled={busy}
+                      onClick={() => void approve(stage, false)}
+                    >
+                      Approve {stage}
+                      {selected.approvals?.[stage]?.status
+                        ? ` (${selected.approvals[stage].status})`
+                        : ""}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--danger"
+                      disabled={busy}
+                      onClick={() => void approve(stage, true)}
+                    >
+                      Reject
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => void resume()}
+                  disabled={busy || selectedChars.length === 0}
+                >
+                  Resume render
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

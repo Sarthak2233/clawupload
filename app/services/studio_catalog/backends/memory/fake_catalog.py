@@ -206,22 +206,78 @@ class FakeStudioCatalog:
                 return g
         return None
 
+    def _blob_ok(self, generation: PublishGeneration) -> bool:
+        if not generation.blob_id:
+            return False
+        blob = self._blob_store.get(generation.blob_id)
+        return bool(blob and blob.integrity_status == "ok")
+
     def find_exact_reuse(self, query: PublishReuseQuery) -> PublishGeneration | None:
         for g in reversed(self.generations):
             if g.canonical_hash != query.canonical_hash or g.kind != query.kind:
                 continue
-            if query.channel and g.channel not in (query.channel, None) and g.scope != "generic_broll":
+            if not self._blob_ok(g):
                 continue
-            if query.niche and g.niche not in (query.niche, None) and g.scope != "generic_broll":
+            parent = self.runs.get(g.run_id)
+            if parent and (parent.pipeline != query.pipeline or parent.profile != query.profile):
+                continue
+            if (
+                query.channel
+                and not query.allow_cross_channel
+                and g.channel not in (query.channel, None)
+                and g.scope != "generic_broll"
+            ):
+                continue
+            if (
+                query.niche
+                and not query.allow_cross_channel
+                and g.niche not in (query.niche, None)
+                and g.scope != "generic_broll"
+            ):
                 continue
             if not query.allow_reframe:
-                parent = self.runs.get(g.run_id)
                 if parent and parent.aspect_ratio != query.aspect_ratio:
                     continue
             return g
         return None
 
+    def find_similar_reuse(self, query: PublishReuseQuery, *, limit: int) -> PublishGeneration | None:
+        from services.studio_catalog.application.publish.similarity import prompt_similarity
+
+        needle = query.prompt_normalized or ""
+        best: PublishGeneration | None = None
+        best_score = 0.0
+        scanned = 0
+        for g in reversed(self.generations):
+            if scanned >= limit:
+                break
+            if g.kind != query.kind or not g.prompt_normalized or not self._blob_ok(g):
+                continue
+            parent = self.runs.get(g.run_id)
+            if parent and (parent.pipeline != query.pipeline or parent.profile != query.profile):
+                continue
+            if (
+                query.channel
+                and not query.allow_cross_channel
+                and g.channel not in (query.channel, None)
+                and g.scope != "generic_broll"
+            ):
+                continue
+            if not query.allow_reframe and parent and parent.aspect_ratio != query.aspect_ratio:
+                continue
+            scanned += 1
+            score = prompt_similarity(needle, g.prompt_normalized)
+            if score > best_score:
+                best_score = score
+                best = g
+        if best is None or best_score < query.similarity_min_score:
+            return None
+        return best
+
     def count_reuses_for_channel(self, generation_id: str, channel: str | None) -> int:
+        return sum(1 for e in self.reuse_events if e[2] == generation_id)
+
+    def count_reuses_global(self, generation_id: str) -> int:
         return sum(1 for e in self.reuse_events if e[2] == generation_id)
 
     def upsert_blob(self, blob: MediaBlob) -> None:

@@ -2,7 +2,7 @@
 
 **Database file:** `output/clawupload_studio.db`  
 **DSN:** `CLAWUPLOAD_CATALOG_DSN` (default `sqlite:///output/clawupload_studio.db`; tests may use `memory://`)  
-**DDL source:** [`app/services/studio_catalog/migrations/`](../app/services/studio_catalog/migrations/) (`001` + `002_vertical_blob_bridge_audit.sql`)
+**DDL source:** [`app/services/studio_catalog/migrations/`](../app/services/studio_catalog/migrations/) (`001`, `002_vertical_blob_bridge_audit.sql`, `003_publish_reuse_global.sql`)
 
 ## Purpose
 
@@ -93,8 +93,8 @@ erDiagram
 | run_id | TEXT FK | publish_runs |
 | kind | TEXT | script, image, video_clip |
 | scene_index | INTEGER | optional |
-| canonical_hash | TEXT | Reuse lookup key |
-| source | TEXT | openrouter, publish_reuse |
+| canonical_hash | TEXT | Reuse lookup key (prompt + aspect + pipeline + profile + model; not channel) |
+| source | TEXT | openrouter, publish_reuse, publish_reuse_similar |
 | reused_from_generation_id | TEXT | optional |
 | scope | TEXT | channel_scoped, niche_scoped, generic_broll |
 | channel, niche, mood | TEXT | optional |
@@ -170,7 +170,7 @@ Legacy audit when one vertical consumed a blob indexed under another. **Not used
 
 | Vertical | Index | Strictness |
 |----------|-------|------------|
-| Publish (shorts/long) | `publish_generations` | Cost optimization: exact hash; planned tag/mood similarity within channel/niche |
+| Publish (shorts/long) | `publish_generations` | Cost optimization: exact hash across channels, then similar-prompt overlap |
 | Cinema (movie) | `cinema_generations` | Canon: `universe_id` required; flashback uses explicit `generation_id`; establishing match uses universe-scoped `canonical_hash` |
 
 `CinemaCanonReuseService` never queries `publish_*`. `PublishReuseService` never queries `cinema_*`.
@@ -181,9 +181,12 @@ Shot list metadata (`reuse`, `flashback` on each scene) references **cinema** ge
 
 | Tier | Status |
 |------|--------|
-| Exact `canonical_hash` + aspect | Implemented |
-| Tag pool + `reuse_ratio` (publish index only) | Planned |
+| Exact `canonical_hash` + aspect, any channel when `cross_channel_reuse` | Implemented |
+| Similar prompt overlap (`similarity.min_score`) after exact miss | Implemented |
+| `reuse_ratio` | `<= 0` disables all publish reuse; otherwise exact always runs, then similarity is attempted with probability `reuse_ratio` |
 | Script on_gen | Planned |
+
+Cinema reuse stays exact / flashback-by-id and never reads `publish_*`.
 
 ## Code map
 

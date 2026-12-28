@@ -42,8 +42,8 @@ def configure_approvals_for_continuity(
             data["Picture"]["status"] = "skipped"
     else:
         data["CanonRefs"]["status"] = "pending"
-        if not require_keyframe:
-            data["Picture"]["status"] = "skipped"
+        data["Board"]["status"] = "pending"
+        data["Picture"]["status"] = "pending" if require_keyframe else "skipped"
     save_approvals(run_dir, data)
     return data
 
@@ -62,6 +62,9 @@ def render_allowed(run_dir: str, *, require_story: bool) -> tuple[bool, str | No
     if _stage_blocks("CanonRefs", data):
         status = data.get("CanonRefs", {}).get("status", "pending")
         return False, f"canon_refs_approval_{status}"
+    if _stage_blocks("Board", data):
+        status = data.get("Board", {}).get("status", "pending")
+        return False, f"board_approval_{status}"
     if _stage_blocks("Picture", data):
         status = data.get("Picture", {}).get("status", "pending")
         return False, f"picture_approval_{status}"

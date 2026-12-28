@@ -60,7 +60,7 @@ Operator recipes: [OPERATIONS_MANUAL.md §15](OPERATIONS_MANUAL.md).
 | Client | Single PWA in **`client/`** — Vite + React + TypeScript |
 | Devices | Desktop browser + mobile browser on the same Tailnet; optional Add to Home Screen |
 | Transport | Control API over Tailscale (bearer + MagicDNS base URL) |
-| Screens | Microcontroller routing: Status, Topics, Produce, Cinema approvals, Infra (capabilities), Settings |
+| Screens | Studio remote IA in [`harness/state/CONTROL_PLANE_UI.md`](../harness/state/CONTROL_PLANE_UI.md): Home, Topics, Produce, Cinema, More (Setup/Health/Config/Secrets/Connection; legacy Infra/Voice/Scheduler redirect to Health) |
 
 SwiftUI-only or separate desktop Electron apps are out of scope; Python pipelines stay API-only.
 

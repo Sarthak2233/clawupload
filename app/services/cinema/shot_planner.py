@@ -7,7 +7,7 @@ def build_shot_list(budget: DurationBudget, beat_sheet: dict) -> dict:
     """Director/editor pass: one medium shot per beat sheet scene (M3 MVP)."""
     beats = beat_sheet.get("scenes")
     if beats:
-        scenes = []
+        scenes: list[dict] = []
         for item in beats:
             scenes.append(
                 {
@@ -20,6 +20,7 @@ def build_shot_list(budget: DurationBudget, beat_sheet: dict) -> dict:
                     "characters": beat_sheet.get("characters", []),
                     "reuse": None,
                     "flashback": None,
+                    "media": "video",
                 }
             )
         return {"scenes": scenes}
@@ -33,6 +34,7 @@ def build_shot_list(budget: DurationBudget, beat_sheet: dict) -> dict:
                 "characters": beat_sheet.get("characters", []),
                 "reuse": None,
                 "flashback": None,
+                "media": "video",
             }
         )
     return {"scenes": scenes}

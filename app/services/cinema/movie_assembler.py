@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 from core.logger import get_logger
-from services.cinema.openrouter_visual_backend import write_placeholder_still
+from services.studio_media.placeholder import write_placeholder_still
 from services.studio_catalog.api import (
     CinemaCanonReuseService,
     cinema_catalog_enabled,
@@ -70,7 +70,9 @@ def compose_movie_mp4(
     aspect = video_config.get("aspect_ratio", "16:9")
     frame = resolve_frame_size(video_config)
     image_dir = os.path.join(temp_root, "images")
+    clips_dir = os.path.join(temp_root, "clips")
     os.makedirs(image_dir, exist_ok=True)
+    os.makedirs(clips_dir, exist_ok=True)
 
     scenes = _scenes_from_beat_sheet(beat_sheet, aspect)
     reuse_svc: CinemaCanonReuseService | None = None
@@ -189,6 +191,42 @@ def compose_movie_mp4(
                     shot_index=scene.index,
                 )
 
+        want_clip = (shot or {}).get("media") == "video" or (shot or {}).get("generate_clip")
+        if want_clip and visual_backend is not None and hasattr(visual_backend, "generate_clip"):
+            clip_path = os.path.join(clips_dir, f"scene_{scene.index:03d}.mp4")
+            clip_prompt = scene.visual_prompt or scene.text
+            result = visual_backend.generate_clip(
+                clip_prompt,
+                aspect_ratio=aspect,
+                duration_sec=float(scene.duration or 6),
+                output_path=clip_path,
+                still_path=out_path,
+                video_config=video_config,
+            )
+            if result and str(result).endswith(".mp4") and os.path.isfile(str(result)):
+                scene.media_type = "video"
+                if reuse_svc and universe_id and movie_run_id:
+                    canon = cinema_shot_canonical_hash(
+                        visual_prompt=scene.visual_prompt,
+                        universe_id=universe_id,
+                        aspect_ratio=aspect,
+                        profile=profile,
+                        character_id=focus,
+                        outfit_preset=outfit,
+                        style_prefix=style_prefix,
+                    )
+                    reuse_svc.ingest_new_shot(
+                        source_path=str(result),
+                        run_id=movie_run_id,
+                        universe_id=universe_id,
+                        canonical_hash=canon,
+                        kind="video_clip",
+                        character_id=focus,
+                        outfit_preset=outfit,
+                        scene_index=scene.index,
+                        shot_index=scene.index,
+                    )
+
     script = _narrator_script(beat_sheet)
     final_path = create_video(
         script,
@@ -196,7 +234,7 @@ def compose_movie_mp4(
         scenes=scenes,
         video_config=video_config,
         image_dir=image_dir,
-        clips_dir=os.path.join(temp_root, "clips"),
+        clips_dir=clips_dir,
         output_dir=output_dir,
         output_filename="final.mp4",
         include_music=include_music,

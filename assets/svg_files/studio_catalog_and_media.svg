@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    
+  </defs>
+  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
+  <g transform="translate(40, 50)">
+    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Studio Catalog Reuse &amp; Shared studio_media Spine</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="12.5">Vertical-local reuse indexes, single api.py import boundary, unified visual backends &amp; harness sensors</text>
+  </g>
+
+  <!-- LEFT: TWO ISOLATED REUSE INDEXES -->
+  <g transform="translate(40, 98)">
+    <rect width="450" height="310" fill="url(#cardGrad)" stroke="#fbbf24" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect width="450" height="30" fill="#b45309" rx="10"/><rect y="18" width="450" height="12" fill="#b45309"/>
+    <text x="14" y="20" fill="#fff" font-size="13" font-weight="700">Studio Catalog (output/clawupload_studio.db)</text>
+
+    <g transform="translate(14, 42)">
+      <rect width="204" height="142" fill="#0f172a" stroke="#f43f5e" rx="6"/>
+      <text x="10" y="22" fill="#fb7185" font-size="11.5" font-weight="700">Publish Vertical</text>
+      <text x="10" y="42" fill="#e2e8f0" font-size="9.8">PublishReuseService</text>
+      <text x="10" y="60" fill="#cbd5e1" font-size="9.5">• publish_runs</text>
+      <text x="10" y="76" fill="#cbd5e1" font-size="9.5">• publish_generations</text>
+      <text x="10" y="92" fill="#cbd5e1" font-size="9.5">• publish_reuse_events</text>
+      <text x="10" y="112" fill="#94a3b8" font-size="9">Exact hash + similar prompt</text>
+      <text x="10" y="126" fill="#94a3b8" font-size="9">(cross-channel allowed)</text>
+    </g>
+
+    <g transform="translate(232, 42)">
+      <rect width="204" height="142" fill="#0f172a" stroke="#a855f7" rx="6"/>
+      <text x="10" y="22" fill="#c084fc" font-size="11.5" font-weight="700">Cinema Vertical</text>
+      <text x="10" y="42" fill="#e2e8f0" font-size="9.8">CinemaCanonReuseService</text>
+      <text x="10" y="60" fill="#cbd5e1" font-size="9.5">• cinema_universes / series</text>
+      <text x="10" y="76" fill="#cbd5e1" font-size="9.5">• cinema_runs / episodes</text>
+      <text x="10" y="92" fill="#cbd5e1" font-size="9.5">• cinema_generations</text>
+      <text x="10" y="112" fill="#94a3b8" font-size="9">mode: cinema_only</text>
+      <text x="10" y="126" fill="#94a3b8" font-size="9">(universe_id scoped)</text>
+    </g>
+
+    <line x1="225" y1="54" x2="225" y2="178" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,4"/>
+    <text x="225" y="198" fill="#f87171" font-size="9.5" font-weight="700" text-anchor="middle">NEVER CROSS-LOOKUP</text>
+
+    <g transform="translate(14, 210)">
+      <rect width="422" height="84" fill="#0f172a" stroke="#10b981" rx="6"/>
+      <text x="12" y="22" fill="#34d399" font-size="11.5" font-weight="700">Shared Archive Layer (bytes dedup only)</text>
+      <text x="12" y="42" fill="#cbd5e1" font-size="10">• media_blobs + blob_origin → output/archive/blobs/{sha[:2]}/{sha}.ext</text>
+      <text x="12" y="60" fill="#94a3b8" font-size="9.5">• Public import boundary: from services.studio_catalog.api import …</text>
+      <text x="12" y="74" fill="#94a3b8" font-size="9.5">• Backends: sqlite:/// (default) | memory:// (tests) via StudioCatalogPort</text>
+    </g>
+  </g>
+
+  <!-- RIGHT: ONE MEDIA SPINE -->
+  <g transform="translate(510, 98)">
+    <rect width="450" height="310" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect width="450" height="30" fill="#0284c7" rx="10"/><rect y="18" width="450" height="12" fill="#0284c7"/>
+    <text x="14" y="20" fill="#fff" font-size="13" font-weight="700">One Media Spine (app/services/studio_media)</text>
+
+    <g transform="translate(14, 42)">
+      <rect width="422" height="62" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="12" y="22" fill="#e2e8f0" font-size="11" font-weight="700">Callers (no duplicate harness adapters)</text>
+      <text x="12" y="40" fill="#cbd5e1" font-size="10">• Shorts / Long → scene_builder → image_generator / openrouter_video_generator</text>
+      <text x="12" y="54" fill="#c084fc" font-size="10">• Movie → ProductionDirector → resolve_visual_backend()</text>
+    </g>
+
+    <g transform="translate(14, 118)">
+      <rect width="134" height="106" fill="#0f172a" stroke="#38bdf8" rx="6"/>
+      <text x="10" y="22" fill="#38bdf8" font-size="11" font-weight="700">openrouter</text>
+      <text x="10" y="40" fill="#cbd5e1" font-size="9.5">lite mode (default)</text>
+      <text x="10" y="57" fill="#94a3b8" font-size="9">Stills w/ ref bytes</text>
+      <text x="10" y="72" fill="#94a3b8" font-size="9">+ silent video clips</text>
+      <text x="10" y="88" fill="#34d399" font-size="9">Dynamic env key</text>
+
+      <rect x="144" width="134" height="106" fill="#0f172a" stroke="#94a3b8" rx="6"/>
+      <text x="154" y="22" fill="#e2e8f0" font-size="11" font-weight="700">placeholder</text>
+      <text x="154" y="40" fill="#cbd5e1" font-size="9.5">offline / default</text>
+      <text x="154" y="57" fill="#94a3b8" font-size="9">PIL frame stubs</text>
+      <text x="154" y="72" fill="#94a3b8" font-size="9">Zero API spend</text>
+      <text x="154" y="88" fill="#fbbf24" font-size="9">Planning &amp; tests</text>
+
+      <rect x="288" width="134" height="106" fill="#0f172a" stroke="#a855f7" rx="6"/>
+      <text x="298" y="22" fill="#c084fc" font-size="11" font-weight="700">comfyui</text>
+      <text x="298" y="40" fill="#cbd5e1" font-size="9.5">full mode (Tailscale)</text>
+      <text x="298" y="57" fill="#94a3b8" font-size="9">HTTP queue stills</text>
+      <text x="298" y="72" fill="#94a3b8" font-size="9">COMFYUI_BASE_URL</text>
+      <text x="298" y="88" fill="#fbbf24" font-size="9">Clip workflow TODO</text>
+    </g>
+
+    <g transform="translate(14, 238)">
+      <rect width="422" height="56" fill="#0f172a" stroke="#ef4444" stroke-dasharray="4,3" rx="6"/>
+      <text x="12" y="22" fill="#f87171" font-size="10.5" font-weight="700">Explicitly Removed / Out of Scope</text>
+      <text x="12" y="40" fill="#94a3b8" font-size="9.8">Runway and Veo stubs removed (commit 734972e) · No third-party skill packs in app/</text>
+    </g>
+  </g>
+
+  <!-- BOTTOM: LAYERING & FITNESS SENSORS -->
+  <g transform="translate(40, 428)">
+    <rect width="920" height="148" fill="#1e293b" stroke="#10b981" rx="10"/>
+    <text x="18" y="28" fill="#34d399" font-size="13.5" font-weight="700">Automated Boundary Enforcement (bash harness/verify.sh — 7 Fitness Sensors)</text>
+    <g transform="translate(18, 44)" font-size="10.2">
+      <rect width="212" height="84" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="12" y="22" fill="#38bdf8" font-weight="700">architecture_fitness.py</text>
+      <text x="12" y="42" fill="#cbd5e1">cli/api/sched → pipelines</text>
+      <text x="12" y="58" fill="#cbd5e1">→ services → core/utils</text>
+      <text x="12" y="74" fill="#94a3b8">No upward imports</text>
+
+      <rect x="224" width="212" height="84" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="236" y="22" fill="#fbbf24" font-weight="700">catalog_fitness.py</text>
+      <text x="236" y="42" fill="#cbd5e1">External packages import</text>
+      <text x="236" y="58" fill="#cbd5e1">services.studio_catalog.api</text>
+      <text x="236" y="74" fill="#94a3b8">Never internal repos</text>
+
+      <rect x="448" width="212" height="84" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="460" y="22" fill="#c084fc" font-weight="700">canon &amp; pairing sensors</text>
+      <text x="460" y="42" fill="#cbd5e1">canon_yaml_fitness.py</text>
+      <text x="460" y="58" fill="#cbd5e1">episode_standards_fitness</text>
+      <text x="460" y="74" fill="#cbd5e1">pairing_fitness.py</text>
+
+      <rect x="672" width="212" height="84" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="684" y="22" fill="#34d399" font-weight="700">UI &amp; Static Gate</text>
+      <text x="684" y="42" fill="#cbd5e1">token_fitness · client_fitness</text>
+      <text x="684" y="58" fill="#cbd5e1">Ruff · MyPy · tsc --noEmit</text>
+      <text x="684" y="74" fill="#94a3b8">PyTest + CLI smoke (strict)</text>
+    </g>
+  </g>
+
+</svg>

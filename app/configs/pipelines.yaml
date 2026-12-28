@@ -7,6 +7,12 @@ catalog:
     enabled: true
     reuse_ratio: 1.0
     max_reuses_per_asset_per_channel: 50
+    max_reuses_per_asset_global: 80
+    cross_channel_reuse: true
+    similarity:
+      enabled: true
+      min_score: 0.45
+      max_candidates: 80
   cinema:
     enabled: true
     mode: cinema_only
@@ -56,7 +62,7 @@ movie_9x16:
   video_model: bytedance/seedance-1-5-pro
   video_aspect_ratio: "9:16"
   resolution: [1080, 1920]
-  burn_subtitles: true
+  burn_subtitles: false
   min_duration_seconds: 60
   max_duration_seconds: 300
   max_scenes: 24

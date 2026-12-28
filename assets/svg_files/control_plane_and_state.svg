@@ -1,144 +1,135 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" height="100%" style="background-color: #0f172a; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0f172a"/>
       <stop offset="100%" stop-color="#1e1b4b"/>
     </linearGradient>
-
-    <linearGradient id="cliHeader" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#8b5cf6"/>
-    </linearGradient>
-
     <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#1e293b"/>
       <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
-
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="3" result="blur" />
+    <filter id="glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
       <feComposite in="SourceGraphic" in2="blur" operator="over"/>
     </filter>
-
-    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
     </marker>
-    <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc" />
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
     </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    
   </defs>
-
-  <!-- Background -->
-  <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
-  <rect x="20" y="20" width="960" height="560" fill="none" stroke="#3730a3" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
-
-  <!-- Title Header -->
+  <rect width="1000" height="620" fill="url(#bgGrad)" rx="16"/>
+  <rect x="20" y="20" width="960" height="580" fill="none" stroke="#3730a3" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
   <g transform="translate(40, 50)">
-    <text x="0" y="0" fill="#f8fafc" font-size="24" font-weight="700">Dynamic Control Plane &amp; Configuration Hierarchy</text>
-    <text x="0" y="22" fill="#94a3b8" font-size="13">CLI command hub, layered configurations &amp; persistent StudioState architecture</text>
+    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Dynamic Control Plane &amp; Configuration Hierarchy</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="12.5">Studio CLI, FastAPI Control API, unified Tailscale PWA, real StudioState keys &amp; 7-tier credentials</text>
   </g>
 
-  <!-- LEFT PANEL: STUDIO CLI COMMAND MATRIX -->
-  <g transform="translate(40, 100)">
-    <rect x="0" y="0" width="440" height="460" fill="url(#cardGrad)" stroke="#3b82f6" stroke-width="1.5" rx="10" filter="url(#glow)"/>
-    <rect x="0" y="0" width="440" height="32" fill="url(#cliHeader)" rx="10"/>
-    <rect x="0" y="20" width="440" height="12" fill="url(#cliHeader)"/>
-    <text x="15" y="22" fill="#ffffff" font-size="14" font-weight="700">Studio CLI Command Plane (Typer / Rich)</text>
+  <!-- LEFT: DUAL CONTROL PLANE -->
+  <g transform="translate(40, 96)">
+    <rect width="440" height="480" fill="url(#cardGrad)" stroke="#3b82f6" stroke-width="1.5" rx="10" filter="url(#glow)"/>
+    <rect width="440" height="30" fill="#2563eb" rx="10"/>
+    <rect y="18" width="440" height="12" fill="#2563eb"/>
+    <text x="14" y="20" fill="#fff" font-size="13" font-weight="700">Dual Control Plane — Studio CLI &amp; Tailscale PWA</text>
 
-    <!-- Terminal Box Simulation -->
-    <g transform="translate(15, 50)">
-      <rect x="0" y="0" width="410" height="170" fill="#090d16" stroke="#1e293b" rx="6"/>
-      <circle cx="15" cy="15" r="4" fill="#ef4444"/>
-      <circle cx="30" cy="15" r="4" fill="#f59e0b"/>
-      <circle cx="45" cy="15" r="4" fill="#10b981"/>
-      <text x="60" y="18" fill="#64748b" font-size="11" font-family="monospace">bash — ./run.sh CLI interface</text>
-      
-      <text x="15" y="45" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh status</text>
-      <text x="15" y="63" fill="#a7f3d0" font-size="10" font-family="monospace">[✓] StudioState: ACTIVE | Farmer: ENABLED</text>
-
-      <text x="15" y="88" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh config set active_configurations.shorts.default_channel TECH</text>
-      <text x="15" y="106" fill="#cbd5e1" font-size="10" font-family="monospace">[OK] Updated active channel -&gt; 'TECH'</text>
-
-      <text x="15" y="131" fill="#38bdf8" font-size="11" font-family="monospace">$ ./run.sh run --pipeline long --prompt-override "..."</text>
-      <text x="15" y="149" fill="#f472b6" font-size="10" font-family="monospace">[►] Triggered Directed Long-form Pipeline</text>
+    <g transform="translate(14, 42)">
+      <rect width="412" height="225" fill="#0f172a" stroke="#334155" rx="6"/>
+      <text x="12" y="22" fill="#38bdf8" font-size="12" font-weight="700">Studio CLI (./run.sh → studio …)</text>
+      <text x="12" y="42" fill="#e2e8f0" font-size="9.5" font-family="monospace">status / setup / cleanup</text>
+      <text x="242" y="42" fill="#94a3b8" font-size="9.5">Health, readiness &amp; purge</text>
+      <text x="12" y="61" fill="#e2e8f0" font-size="9.5" font-family="monospace">run --pipeline s|l|movie</text>
+      <text x="242" y="61" fill="#94a3b8" font-size="9.5">Directed pipeline runs</text>
+      <text x="12" y="80" fill="#e2e8f0" font-size="9.5" font-family="monospace">topics list|audit|add|edit</text>
+      <text x="242" y="80" fill="#94a3b8" font-size="9.5">Queue CRUD &amp; unmark</text>
+      <text x="12" y="99" fill="#e2e8f0" font-size="9.5" font-family="monospace">channels list | activate</text>
+      <text x="242" y="99" fill="#94a3b8" font-size="9.5">Folders + .env fallback</text>
+      <text x="12" y="118" fill="#e2e8f0" font-size="9.5" font-family="monospace">universe list|init|char|ser</text>
+      <text x="242" y="118" fill="#94a3b8" font-size="9.5">Canon YAML registry</text>
+      <text x="12" y="137" fill="#e2e8f0" font-size="9.5" font-family="monospace">produce --brief "…"</text>
+      <text x="242" y="137" fill="#94a3b8" font-size="9.5">One-instruction movie</text>
+      <text x="12" y="156" fill="#e2e8f0" font-size="9.5" font-family="monospace">movie approve | resume</text>
+      <text x="242" y="156" fill="#94a3b8" font-size="9.5">Stage gates &amp; render</text>
+      <text x="12" y="175" fill="#e2e8f0" font-size="9.5" font-family="monospace">catalog publish|cinema-stats</text>
+      <text x="242" y="175" fill="#94a3b8" font-size="9.5">Studio DB row counts</text>
+      <text x="12" y="194" fill="#e2e8f0" font-size="9.5" font-family="monospace">config | scheduler | worker</text>
+      <text x="242" y="194" fill="#94a3b8" font-size="9.5">State &amp; Shorts farmer</text>
+      <text x="12" y="213" fill="#e2e8f0" font-size="9.5" font-family="monospace">diagrams sync | status</text>
+      <text x="242" y="213" fill="#94a3b8" font-size="9.5">10 synced SVG assets</text>
     </g>
 
-    <!-- Command Capabilities List -->
-    <g transform="translate(15, 235)">
-      <rect x="0" y="0" width="410" height="210" fill="#0f172a" stroke="#334155" rx="6"/>
-      <text x="15" y="25" fill="#f8fafc" font-size="13" font-weight="600">CLI Capabilities Matrix</text>
-
-      <text x="15" y="50" fill="#38bdf8" font-size="11" font-weight="600">./run.sh status</text>
-      <text x="150" y="50" fill="#cbd5e1" font-size="11">Real-time health, credits, quotas &amp; state</text>
-
-      <text x="15" y="75" fill="#38bdf8" font-size="11" font-weight="600">./run.sh run</text>
-      <text x="150" y="75" fill="#cbd5e1" font-size="11">Manual pipeline runs with prompt overrides</text>
-
-      <text x="15" y="100" fill="#38bdf8" font-size="11" font-weight="600">./run.sh scheduler</text>
-      <text x="150" y="100" fill="#cbd5e1" font-size="11">Enable/disable autonomous Shorts farmer</text>
-
-      <text x="15" y="125" fill="#38bdf8" font-size="11" font-weight="600">./run.sh config</text>
-      <text x="150" y="125" fill="#cbd5e1" font-size="11">Zero-restart dynamic setting updates</text>
-
-      <text x="15" y="150" fill="#38bdf8" font-size="11" font-weight="600">./run.sh list</text>
-      <text x="150" y="150" fill="#cbd5e1" font-size="11">View playlists, niches, channels &amp; history</text>
-
-      <text x="15" y="175" fill="#38bdf8" font-size="11" font-weight="600">./run.sh cleanup</text>
-      <text x="150" y="175" fill="#cbd5e1" font-size="11">Interactive purging of temp/ directory</text>
+    <g transform="translate(14, 280)">
+      <rect width="412" height="184" fill="#0f172a" stroke="#06b6d4" rx="6"/>
+      <text x="12" y="22" fill="#22d3ee" font-size="12" font-weight="700">Control API (app/control_api) + PWA (client/dist → /app/)</text>
+      <text x="12" y="42" fill="#cbd5e1" font-size="10.5">Phone Bottom Nav: Home · Topics · Produce · Cinema · More</text>
+      <text x="12" y="61" fill="#cbd5e1" font-size="10.5">More: Setup · Health · Config · Secrets · Connection</text>
+      <text x="12" y="80" fill="#94a3b8" font-size="10">• Auth: CONTROL_API_BEARER_TOKEN (required on all non-health routes)</text>
+      <text x="12" y="97" fill="#94a3b8" font-size="10">• /v1/channels (list/create/active), /oauth-client, /youtube/connect|complete</text>
+      <text x="12" y="114" fill="#94a3b8" font-size="10">• /v1/topics (list/audit/CRUD/unmark) · /v1/runs (async Shorts/Long)</text>
+      <text x="12" y="131" fill="#94a3b8" font-size="10">• /v1/cinema/universes (create/char/portrait) · /v1/movie/runs (approve/resume)</text>
+      <text x="12" y="148" fill="#94a3b8" font-size="10">• /v1/studio/capabilities · /v1/setup · /v1/voice · /v1/config · /v1/scheduler</text>
+      <text x="12" y="165" fill="#94a3b8" font-size="10">• /v1/channels/{ch}/env · /v1/maintenance/cleanup · /v1/diagrams/sync</text>
     </g>
   </g>
 
-  <!-- ARROWS FROM CLI TO STATE & CONFIGS -->
-  <path d="M 480 180 L 520 180" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
-  <path d="M 480 370 L 520 370" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
+  <path d="M 480 200 L 520 200" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+  <path d="M 480 420 L 520 420" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
 
-  <!-- RIGHT PANEL TOP: STUDIO STATE JSON -->
-  <g transform="translate(520, 100)">
-    <rect x="0" y="0" width="440" height="200" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="10"/>
-    <rect x="0" y="0" width="440" height="28" fill="#0284c7" rx="10"/>
-    <rect x="0" y="18" width="440" height="10" fill="#0284c7"/>
-    <text x="15" y="20" fill="#ffffff" font-size="13" font-weight="700">StudioState Storage (output/studio_state.json)</text>
-
-    <g transform="translate(15, 42)">
-      <rect x="0" y="0" width="410" height="145" fill="#0f172a" stroke="#1e293b" rx="6"/>
-      <text x="15" y="22" fill="#38bdf8" font-size="10" font-family="monospace">{</text>
-      <text x="30" y="38" fill="#e2e8f0" font-size="10" font-family="monospace">"global_paused": <tspan fill="#ef4444">false</tspan>,</text>
-      <text x="30" y="54" fill="#e2e8f0" font-size="10" font-family="monospace">"active_configurations": {</text>
-      <text x="45" y="70" fill="#e2e8f0" font-size="10" font-family="monospace">"shorts": { "default_channel": <tspan fill="#34d399">"TECH"</tspan> },</text>
-      <text x="45" y="86" fill="#e2e8f0" font-size="10" font-family="monospace">"long_form": { "default_niche": <tspan fill="#34d399">"simulation"</tspan> }</text>
-      <text x="30" y="102" fill="#e2e8f0" font-size="10" font-family="monospace">},</text>
-      <text x="30" y="118" fill="#e2e8f0" font-size="10" font-family="monospace">"stats": { "total_shorts": <tspan fill="#fbbf24">14</tspan>, "total_long": <tspan fill="#fbbf24">3</tspan> }</text>
-      <text x="15" y="134" fill="#38bdf8" font-size="10" font-family="monospace">}</text>
+  <!-- RIGHT TOP: REAL STUDIO STATE KEYS -->
+  <g transform="translate(520, 96)">
+    <rect width="440" height="190" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="10"/>
+    <rect width="440" height="28" fill="#0284c7" rx="10"/>
+    <rect y="18" width="440" height="10" fill="#0284c7"/>
+    <text x="14" y="19" fill="#fff" font-size="12.5" font-weight="700">StudioState (output/studio_state.json)</text>
+    <g transform="translate(14, 38)" font-family="monospace" font-size="9.0">
+      <rect width="412" height="138" fill="#0f172a" stroke="#1e293b" rx="6"/>
+      <text x="12" y="19" fill="#38bdf8">{</text>
+      <text x="22" y="34" fill="#e2e8f0">"active_configurations": { "active_channel_id": <tspan fill="#34d399">"TOPICSDIGEST"</tspan>,</text>
+      <text x="32" y="49" fill="#e2e8f0">"shorts": { "max_duration_seconds": <tspan fill="#fbbf24">180</tspan> },</text>
+      <text x="32" y="64" fill="#e2e8f0">"long": { "default_niche": <tspan fill="#34d399">"philosophy"</tspan>, "num_scenes": <tspan fill="#fbbf24">22</tspan> } },</text>
+      <text x="22" y="79" fill="#e2e8f0">"voice": { "provider": <tspan fill="#34d399">"xtts"</tspan>,</text>
+      <text x="32" y="94" fill="#e2e8f0">"xtts_service_url": <tspan fill="#34d399">"http://laptop:8020"</tspan> },</text>
+      <text x="22" y="109" fill="#e2e8f0">"runtime_overrides": { "pause_all_uploads": <tspan fill="#ef4444">false</tspan>, "dry_run": <tspan fill="#ef4444">false</tspan> },</text>
+      <text x="22" y="123" fill="#e2e8f0">"scheduler": { "enabled": <tspan fill="#ef4444">false</tspan>, "channels": {} }</text>
+      <text x="12" y="135" fill="#38bdf8">}</text>
     </g>
   </g>
 
-  <!-- RIGHT PANEL BOTTOM: CONFIGURATION HIERARCHY -->
-  <g transform="translate(520, 310)">
-    <rect x="0" y="0" width="440" height="250" fill="url(#cardGrad)" stroke="#c084fc" stroke-width="1.5" rx="10"/>
-    <rect x="0" y="0" width="440" height="28" fill="#7c3aed" rx="10"/>
-    <rect x="0" y="18" width="440" height="10" fill="#7c3aed"/>
-    <text x="15" y="20" fill="#ffffff" font-size="13" font-weight="700">4-Tier Configuration Hierarchy</text>
-
-    <g transform="translate(15, 40)">
-      <!-- Tier 1 -->
-      <rect x="0" y="0" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
-      <text x="12" y="18" fill="#f43f5e" font-size="11" font-weight="700">1. Environment (.env)</text>
-      <text x="12" y="32" fill="#94a3b8" font-size="10">API Keys, OAuth Secrets, Service URLs (Strict Security)</text>
-
-      <!-- Tier 2 -->
-      <rect x="0" y="48" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
-      <text x="12" y="18" fill="#38bdf8" font-size="11" font-weight="700">2. Dynamic StudioState (studio_state.json)</text>
-      <text x="12" y="32" fill="#94a3b8" font-size="10">Active niches, global pauses, live runtime overrides</text>
-
-      <!-- Tier 3 -->
-      <rect x="0" y="96" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
-      <text x="12" y="18" fill="#10b981" font-size="11" font-weight="700">3. Playlists Config (playlists.yaml)</text>
-      <text x="12" y="32" fill="#94a3b8" font-size="10">YouTube channel categories, schedule cron specs &amp; tags</text>
-
-      <!-- Tier 4 -->
-      <rect x="0" y="144" width="410" height="42" fill="#0f172a" stroke="#334155" rx="5"/>
-      <text x="12" y="18" fill="#fbbf24" font-size="11" font-weight="700">4. Technical Defaults (pipelines.yaml)</text>
-      <text x="12" y="32" fill="#94a3b8" font-size="10">Fixed FPS, resolutions, video codecs &amp; parallel workers</text>
+  <!-- RIGHT BOTTOM: 7-TIER CONFIG & CREDENTIAL HIERARCHY -->
+  <g transform="translate(520, 298)">
+    <rect width="440" height="278" fill="url(#cardGrad)" stroke="#c084fc" stroke-width="1.5" rx="10"/>
+    <rect width="440" height="28" fill="#7c3aed" rx="10"/>
+    <rect y="18" width="440" height="10" fill="#7c3aed"/>
+    <text x="14" y="19" fill="#fff" font-size="12.5" font-weight="700">6-Tier Configuration &amp; Credential Hierarchy</text>
+    <g transform="translate(14, 38)" font-size="10">
+      <rect width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="21" fill="#f43f5e" font-weight="700">1. Per-Channel Folders</text>
+      <text x="155" y="21" fill="#cbd5e1">output/channels/&lt;CH&gt;/ (incl. env.json)</text>
+      <rect y="38" width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="59" fill="#fbbf24" font-weight="700">2. Environment (.env)</text>
+      <text x="155" y="59" fill="#cbd5e1">Fallbacks, CONTROL_API_*, XTTS_SERVICE_URL</text>
+      <rect y="76" width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="97" fill="#38bdf8" font-weight="700">3. StudioState</text>
+      <text x="155" y="97" fill="#cbd5e1">Global + channel_profiles + scheduler.channels</text>
+      <rect y="114" width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="135" fill="#10b981" font-weight="700">4. playlists.yaml</text>
+      <text x="155" y="135" fill="#cbd5e1">Channels, niches, topics_file (UI-editable)</text>
+      <rect y="152" width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="173" fill="#a78bfa" font-weight="700">5. model_capabilities.yaml</text>
+      <text x="178" y="173" fill="#cbd5e1">VCE pairing rules (off/lite/full)</text>
+      <rect y="190" width="412" height="34" fill="#0f172a" stroke="#334155" rx="4"/>
+      <text x="10" y="211" fill="#94a3b8" font-weight="700">6. pipelines.yaml</text>
+      <text x="155" y="211" fill="#cbd5e1">180s Shorts cap, codecs, catalog reuse policy</text>
     </g>
   </g>
 

@@ -333,7 +333,7 @@
         <span class="nav-btn-sub">system_overview.svg</span>
       </button>
 
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/control_plane_and_state.svg', 'Dynamic Control Plane & State', 'Typer/Rich CLI interface, command capabilities matrix & 4-tier configuration hierarchy.')">
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/control_plane_and_state.svg', 'Dynamic Control Plane & State', 'Studio CLI + FastAPI Control API + Tailscale PWA, real StudioState keys & 7-tier configuration/credential hierarchy.')">
         <span class="nav-btn-title">Control Plane &amp; State</span>
         <span class="nav-btn-sub">control_plane_and_state.svg</span>
       </button>
@@ -362,8 +362,8 @@
 
       <div class="sidebar-heading">Infrastructure &amp; Media</div>
 
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/distributed_gpu_topology.svg', 'Distributed GPU Deployment Topology', 'Low-cost CPU VPS management plane connected to remote XTTS v2 GPU inference nodes.')">
-        <span class="nav-btn-title">Distributed GPU Topology</span>
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/distributed_gpu_topology.svg', 'Three-Node Tailscale Mesh Topology', 'Phone/Desktop PWA ↔ CPU VPS Studio (Docker Compose) ↔ Personal Laptop GPU (XTTS v2 + optional ComfyUI).')">
+        <span class="nav-btn-title">Tailscale Mesh Topology</span>
         <span class="nav-btn-sub">distributed_gpu_topology.svg</span>
       </button>
 
@@ -372,20 +372,16 @@
         <span class="nav-btn-sub">assets_and_media_routing.svg</span>
       </button>
 
-      <div class="sidebar-heading">Cinema &amp; catalog (docs)</div>
+      <div class="sidebar-heading">Cinema &amp; catalog</div>
 
-      <button class="nav-btn" type="button" role="button" tabindex="0"
-        onclick="showDocPointer('Movie / Universe (MVP)', 'No movie_pipeline_flow.svg yet. Scope: harness/state/phases.json M3–M5 (partial). Operator commands: docs/OPERATIONS_MANUAL.md §15. Shipped vs remaining: docs/movie_engine.md')"
-        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <span class="nav-btn-title">Movie &amp; Universe</span>
-        <span class="nav-btn-sub">movie_engine.md</span>
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/movie_pipeline_flow.svg', 'Movie / Universe Pipeline & Harness (M3–M7)', 'ProductionDirector, Story/CanonRefs/Board/Picture approval gates, VCE pairing, studio_media & cinema_only reuse.')">
+        <span class="nav-btn-title">Movie &amp; Universe Pipeline</span>
+        <span class="nav-btn-sub">movie_pipeline_flow.svg</span>
       </button>
 
-      <button class="nav-btn" type="button" role="button" tabindex="0"
-        onclick="showDocPointer('Studio catalog', 'clawupload_studio.db — publish + cinema verticals. Import API: services.studio_catalog.api. Full schema: docs/studio_catalog_schema.md')"
-        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-        <span class="nav-btn-title">Studio Catalog</span>
-        <span class="nav-btn-sub">studio_catalog_schema.md</span>
+      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/studio_catalog_and_media.svg', 'Studio Catalog & studio_media Spine', 'Dual-vertical clawupload_studio.db reuse indexes, single api.py import boundary, unified visual backends & 7 fitness sensors.')">
+        <span class="nav-btn-title">Catalog &amp; Media Spine</span>
+        <span class="nav-btn-sub">studio_catalog_and_media.svg</span>
       </button>
     </sidebar>
 

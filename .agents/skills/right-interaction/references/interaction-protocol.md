@@ -17,7 +17,7 @@ Load this reference for multi-step workstreams, ambiguous goals, hypothesis-driv
 | **07 · Implement** | Minimal, convention-aligned diff inside agreed boundaries. | Zero silent refactors, unrelated cleanup, or unrequested dependencies. |
 | **08 · Validate honestly** | Run relevant unit/integration/static checks. | Report **Ran · Passed · Failed · Not verified** explicitly. |
 | **09 · Review workstream** | Diff-driven 4-bucket triage for `moderate`+ workstreams (`post-workstream-review.md`). | Skip silently on `low`-risk edits. |
-| **10 · Evidence update** | *(Stateless in `0.1.0`)* Do not claim profile persistence unless actually saved. | Only demonstrated reasoning counts—never jargon repetition. |
+| **10 · Evidence update** | *(Stateless in `0.2.0`)* Do not claim profile persistence unless actually saved. | Only demonstrated reasoning counts—never jargon repetition. |
 
 ---
 
@@ -64,18 +64,9 @@ Label material statements so stated confidence never exceeds actual evidence:
 
 ---
 
-## 6. Adaptive Explanation Depth (Stateless `0.1.0`)
+## 6. Adaptive Explanation Depth (Stateless `0.2.0`)
 
-Adapt **per concept**—never label a person globally:
-
-| Concept Cue | Communication Adjustment | Engineering Rigor |
-|---|---|---|
-| **Unfamiliar** | Plain words, *why it matters*, one concrete example (optional deep dive offered) | Full |
-| **Exposed** | Use the term naturally + crisp one-line reminder | Full |
-| **Demonstrated** | Skip basics; go straight to trade-offs, invariants, edge cases, and failure math | Full |
-
-- Explicit overrides (*"be brief"*, *"explain step by step"*) take effect immediately and never alter rigor.
-- Never quiz users or gate progress on learning terminology.
+Adapt **per concept**, honor explicit tone/length overrides immediately without lowering rigor, and resist the jargon-repetition trap. For full per-concept rules, preference-vs-proficiency matrix, evidence rules, and output-length targets, load **`references/adaptive-communication.md`**.
 
 ---
 

@@ -80,10 +80,12 @@ class SqlitePublishGenerations:
               AND b.integrity_status = 'ok'
         """
         params: list = [query.canonical_hash, query.kind.value]
-        if query.channel:
+        sql += " AND r.pipeline = ? AND r.profile = ?"
+        params.extend([query.pipeline, query.profile])
+        if query.channel and not query.allow_cross_channel:
             sql += " AND (g.channel = ? OR g.scope = 'generic_broll')"
             params.append(query.channel)
-        if query.niche:
+        if query.niche and not query.allow_cross_channel:
             sql += " AND (g.niche = ? OR g.scope = 'generic_broll')"
             params.append(query.niche)
         if not query.allow_reframe:
@@ -95,6 +97,45 @@ class SqlitePublishGenerations:
             return None
         return self._row_to_gen(row)
 
+    def find_similar_reuse(self, query: PublishReuseQuery, *, limit: int) -> PublishGeneration | None:
+        from services.studio_catalog.application.publish.similarity import prompt_similarity
+
+        sql = """
+            SELECT g.*, b.id AS blob_id, b.file_path AS blob_path, b.integrity_status,
+                   r.aspect_ratio AS run_aspect_ratio
+            FROM publish_generations g
+            JOIN publish_runs r ON r.id = g.run_id
+            JOIN publish_generation_blobs gb ON gb.generation_id = g.id
+            JOIN media_blobs b ON b.id = gb.blob_id
+            WHERE g.kind = ?
+              AND b.integrity_status = 'ok'
+              AND r.pipeline = ?
+              AND r.profile = ?
+              AND g.prompt_normalized IS NOT NULL
+        """
+        params: list = [query.kind.value, query.pipeline, query.profile]
+        if query.channel and not query.allow_cross_channel:
+            sql += " AND (g.channel = ? OR g.scope = 'generic_broll')"
+            params.append(query.channel)
+        if not query.allow_reframe:
+            sql += " AND r.aspect_ratio = ?"
+            params.append(query.aspect_ratio)
+        sql += " ORDER BY g.created_at DESC LIMIT ?"
+        params.append(int(limit))
+        rows = self._conn.execute(sql, params).fetchall()
+        needle = query.prompt_normalized or ""
+        best: PublishGeneration | None = None
+        best_score = 0.0
+        for row in rows:
+            gen = self._row_to_gen(row)
+            score = prompt_similarity(needle, gen.prompt_normalized or "")
+            if score > best_score:
+                best_score = score
+                best = gen
+        if best is None or best_score < query.similarity_min_score:
+            return None
+        return best
+
     def count_reuses_for_channel(self, generation_id: str, channel: str | None) -> int:
         if not channel:
             return 0
@@ -105,6 +146,16 @@ class SqlitePublishGenerations:
             WHERE e.source_generation_id = ? AND g.channel = ?
             """,
             (generation_id, channel),
+        ).fetchone()
+        return int(row["c"]) if row else 0
+
+    def count_reuses_global(self, generation_id: str) -> int:
+        row = self._conn.execute(
+            """
+            SELECT COUNT(*) AS c FROM publish_reuse_events
+            WHERE source_generation_id = ?
+            """,
+            (generation_id,),
         ).fetchone()
         return int(row["c"]) if row else 0
 

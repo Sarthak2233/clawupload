@@ -17,7 +17,8 @@ from services.production_harness.capability_resolver import CapabilityResolver
 from services.production_harness.continuity_profile import ContinuityProfile
 from services.production_harness.manifest import build_production_manifest
 from services.studio_media.router import resolve_visual_backend
-from services.production_harness.qc.runtime_qc import run_planning_qc
+from services.production_harness.qc.repair import RepairBudget, attempt_shot_repair
+from services.production_harness.qc.runtime_qc import run_master_qc, run_planning_qc
 from services.production_harness.qc.shot_reviewer import review_shot_plan
 from services.production_harness.screenplay import beat_sheet_to_screenplay_md
 from services.studio_catalog.api import (
@@ -102,7 +103,7 @@ class ProductionDirector:
         reg.sync_to_catalog(p.universe_id)
         sheets = [reg.load_character(p.universe_id, c) for c in p.characters]
 
-        xtts_url = p.config.get("xtts_service_url") or os.getenv("XTTS_SERVICE_URL", "http://localhost:8020")
+        xtts_url = str(p.config.get("xtts_service_url") or os.getenv("XTTS_SERVICE_URL") or "http://localhost:8020")
         voice_plan = resolve_voice_plan(sheets, xtts_url)
         assembly = assembly_mode_for_voice_plan(voice_plan.mode)
 
@@ -131,6 +132,15 @@ class ProductionDirector:
             qc_report.setdefault("issues", []).extend(
                 [{"severity": "info", "code": "shot_hint", "message": h.get("hint", "")} for h in shot_review["hints"][:5]]
             )
+        repair_budget = RepairBudget()
+        repairs = []
+        for issue in list(qc_report.get("issues") or []):
+            if issue.get("severity") in ("error", "warning"):
+                repairs.append(
+                    attempt_shot_repair(shot_index=0, issue=issue, budget=repair_budget)
+                )
+        if repairs:
+            qc_report["repairs"] = repairs
 
         manifest = {
             "run_id": p.run_id,
@@ -304,6 +314,22 @@ class ProductionDirector:
             visual_backend=visual_backend,
             character_refs=char_refs,
         )
+        duration = float(p.config.get("duration_budget_sec", 180))
+        budget = compute_budget(duration, p.config)
+        master = run_master_qc(budget=budget, final_video_path=final_path)
+        qc_report["master"] = master
+        with open(os.path.join(out_dir, "qc_report.json"), "w", encoding="utf-8") as f:
+            json.dump(qc_report, f, indent=2)
+        if master.get("status") == "fail":
+            repair_budget = RepairBudget()
+            master_repairs = [
+                attempt_shot_repair(shot_index=0, issue=issue, budget=repair_budget)
+                for issue in master.get("issues") or []
+            ]
+            qc_report["master_repairs"] = master_repairs
+            with open(os.path.join(out_dir, "qc_report.json"), "w", encoding="utf-8") as f:
+                json.dump(qc_report, f, indent=2)
+
         manifest["final_video"] = final_path
         manifest.pop("blocked_reason", None)
         with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:

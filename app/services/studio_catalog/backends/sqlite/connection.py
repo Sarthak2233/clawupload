@@ -12,7 +12,7 @@ DEFAULT_DSN = "sqlite:///output/clawupload_studio.db"
 
 
 def resolve_sqlite_path(dsn: str | None = None) -> str:
-    raw = dsn or os.getenv("CLAWUPLOAD_CATALOG_DSN", DEFAULT_DSN)
+    raw: str = dsn or os.getenv("CLAWUPLOAD_CATALOG_DSN") or DEFAULT_DSN
     if not raw.startswith("sqlite:"):
         raise ValueError(
             f"Only sqlite DSN is supported by the sqlite backend; got {raw!r}. "
@@ -23,7 +23,7 @@ def resolve_sqlite_path(dsn: str | None = None) -> str:
     if raw.startswith("sqlite:///"):
         return raw[len("sqlite:///") :]
     parsed = urlparse(raw)
-    return parsed.path or "output/clawupload_studio.db"
+    return str(parsed.path or "output/clawupload_studio.db")
 
 
 def connect(dsn: str | None = None) -> sqlite3.Connection:

@@ -1,6 +1,6 @@
 # Studio capability matrix
 
-Filmmaking stage × **observed** repo state (see [`movie_engine.md`](movie_engine.md)). Updated with production harness spike (M6).
+Filmmaking stage × **observed** repo state (see [`movie_engine.md`](movie_engine.md)). Reflects M6 production harness, M7 VCE pairing, and `studio_media` consolidation.
 
 | Stage | Publish (Shorts/Long) | Cinema (Movie) | Harness (M6) |
 |-------|---------------------|----------------|--------------|
@@ -14,7 +14,7 @@ Filmmaking stage × **observed** repo state (see [`movie_engine.md`](movie_engin
 | **Editing / grading** | `composer.create_video` | Shared composer; cinema_shots **planned** | Cut checkpoint in manifest |
 | **QC / evaluation** | Checkpoint stages | Continuity pass/fail | `qc_report.json`, duration/pacing sensors |
 | **Checkpoint / resume** | Rich shorts/long resume | `movie resume` / `--resume --run-id` after approvals | `PipelineCheckpoint` + `approvals.json` stages |
-| **Script / canon approvals** | N/A | `Story` / `CanonRefs` / `Picture` gates | `movie approve`, Control API approve, client Cinema |
+| **Script / canon approvals** | N/A | `Story` / `CanonRefs` / `Board` / `Picture` gates | `movie approve`, Control API approve, client Cinema |
 | **Continuity pairing** | N/A | `off` / `lite` / `full` + ComfyUI health | `CapabilityResolver`, `GET /v1/studio/capabilities` |
 | **Human UX** | CLI flags | `--review-only`, `screenplay.md` export | NL `--brief` / `--brief-file` |
 

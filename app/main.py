@@ -65,8 +65,13 @@ def main() -> None:
         pipeline_cfg = get_shorts_idea_pipeline_config()
         target_channel = (
             os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+            or state.get("active_configurations.active_channel_id")
             or state.get("active_configurations.shorts.default_channel")
         )
+        if target_channel:
+            from services.storage.channel_credentials import apply_channel_credentials
+
+            apply_channel_credentials(str(target_channel))
         available_channels = get_all_shorts_channels()
 
         logger.info("Starting Shorts idea pipeline (hybrid 9:16) …")

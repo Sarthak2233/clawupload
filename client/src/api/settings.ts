@@ -18,3 +18,7 @@ export function getBearerToken(): string {
 export function setBearerToken(token: string): void {
   localStorage.setItem(TOKEN_KEY, token);
 }
+
+export function isSameOriginApi(): boolean {
+  return getApiBase() === window.location.origin;
+}

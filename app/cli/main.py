@@ -305,14 +305,19 @@ def run(
         if missing:
             rprint(f"[bold red]Movie run requires: {', '.join(missing)}[/bold red]")
             raise typer.Exit(code=1)
+        assert universe is not None
+        assert characters is not None
+        assert duration is not None
+        assert premise is not None
+        assert target_channel is not None
         char_list = [c.strip() for c in characters.split(",") if c.strip()]
-        outfit_map: dict[str, str] = {}
+        movie_outfits: dict[str, str] = {}
         for item in (outfits or "").split(","):
             item = item.strip()
             if ":" in item:
                 cid, preset = item.split(":", 1)
-                outfit_map[cid.strip()] = preset.strip()
-        if len(outfit_map) < len(char_list):
+                movie_outfits[cid.strip()] = preset.strip()
+        if len(movie_outfits) < len(char_list):
             rprint("[bold red]Provide --outfits char:preset for each character[/bold red]")
             raise typer.Exit(code=1)
         cfg = get_movie_pipeline_config(movie_profile or "movie_16x9")
@@ -331,7 +336,7 @@ def run(
             premise=premise,
             channel=target_channel,
             characters=char_list,
-            outfits=outfit_map,
+            outfits=movie_outfits,
             series_id=series,
             review_only=review_only,
             dry_run=dry_run,
@@ -391,9 +396,12 @@ def run(
 
         target_ch = (
             target_channel
+            or state.get("active_configurations.active_channel_id")
             or state.get("active_configurations.shorts.default_channel")
-            or "TECH"
         )
+        if not target_ch:
+            rprint("[bold red]No active channel configured. Pass --channel or run: studio channels activate <CHANNEL>[/bold red]")
+            raise typer.Exit(code=1)
         target_ch = canonicalize_channel(str(target_ch))
 
         rprint("[bold cyan]Starting Shorts idea pipeline...[/bold cyan]")
@@ -708,6 +716,34 @@ def topics_unmark(
     rprint("[green]Cleared processed row; topic can run again[/green]")
 
 
+channels_app = typer.Typer(help="Discover and activate YouTube channels (per-channel folders + .env)")
+app.add_typer(channels_app, name="channels")
+
+
+@channels_app.command("list")
+def channels_list():
+    """List channels discovered from output/channels/, .env suffixes, and root token files."""
+    from services.control_plane.channel_discovery import discover_channels
+
+    found = discover_channels()
+    active = state.get("active_configurations.active_channel_id") or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL")
+    if not found:
+        rprint("[yellow]No channels discovered. Create one in the Setup UI or add YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>.[/yellow]")
+        return
+    for ch in found:
+        mark = " (active)" if active and str(active).upper() == ch else ""
+        rprint(f"  {ch}{mark}")
+
+
+@channels_app.command("activate")
+def channels_activate(channel: str = typer.Argument(..., help="Channel id, e.g. TOPICSDIGEST")):
+    """Set the active channel for subsequent produce runs."""
+    ch = channel.strip().upper()
+    os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = ch
+    state.set("active_configurations.active_channel_id", ch)
+    rprint(f"[green]Active channel:[/green] {ch}")
+
+
 catalog_app = typer.Typer(help="Studio catalog (publish reuse DB)")
 app.add_typer(catalog_app, name="catalog")
 
@@ -742,38 +778,142 @@ scheduler_app = typer.Typer(help="Manage background automation (Shorts Only)")
 app.add_typer(scheduler_app, name="scheduler")
 
 @scheduler_app.command("status")
-def scheduler_status():
-    """Show status of the autonomous shorts farmer."""
-    from scheduler.scheduler import studio_scheduler
-    status = studio_scheduler.get_status()
+def scheduler_status(channel: str | None = typer.Option(None, "--channel", "-c", help="Inspect one channel profile")):
+    """Show global Shorts Farmer status and per-channel timer schedules."""
+    from scheduler.schedule_policy import (
+        channel_status_label,
+        compute_next_runs,
+        get_channel_schedule,
+        read_heartbeat,
+    )
 
-    rprint(f"[bold cyan]Scheduler Status:[/bold cyan] {'Running' if status['running'] else 'Stopped'}")
-    rprint(f"Enabled in state: {state.get('scheduler.enabled')}")
+    state.reload()
+    global_enabled = bool(state.get("scheduler.enabled", False))
+    hb = read_heartbeat()
+    rprint(f"[bold cyan]Global master switch:[/bold cyan] {'ON' if global_enabled else 'OFF'}")
+    rprint(f"[bold cyan]Scheduler container:[/bold cyan] {'Live' if hb.get('live') else 'Offline / stale heartbeat'}")
 
-    if status['jobs']:
-        table = Table(title="Scheduled Shorts Jobs")
-        table.add_column("ID", style="magenta")
-        table.add_column("Name", style="green")
-        table.add_column("Next Run", style="yellow")
-        table.add_column("Schedule", style="cyan")
+    sched = state.get("scheduler") or {}
+    channels = [channel.strip().upper()] if channel else sorted((sched.get("channels") or {}).keys())
+    if not channels:
+        rprint("[yellow]No per-channel schedules configured yet. Use: studio scheduler configure --channel <CH> ...[/yellow]")
+        return
 
-        for job in status['jobs']:
-            table.add_row(job['id'], job['name'], job['next_run'], job['trigger'])
-        console.print(table)
-    else:
-        rprint("[yellow]No jobs currently scheduled.[/yellow]")
+    table = Table(title="Per-Channel Shorts Farmer Schedules")
+    table.add_column("Channel", style="magenta")
+    table.add_column("Enabled", style="green")
+    table.add_column("Status", style="cyan")
+    table.add_column("Interval / Cron", style="yellow")
+    table.add_column("Keep-Alive", style="white")
+    table.add_column("Next Run (UTC)", style="dim")
+
+    for ch in channels:
+        cfg = get_channel_schedule(sched, ch)
+        label = channel_status_label(
+            global_enabled=global_enabled,
+            cfg=cfg,
+            heartbeat_live=bool(hb.get("live")),
+        )
+        trig = str(cfg.get("cron")) if cfg.get("mode") == "cron" and cfg.get("cron") else f"every {cfg.get('interval_minutes')}m"
+        ka = cfg.get("keep_alive") or {}
+        ka_str = "manual" if ka.get("mode") == "manual" else f"{ka.get('mode')}: {ka.get('expires_at') or ka.get('duration_hours')}"
+        nxt = (compute_next_runs(cfg, count=1) or ["—"])[0]
+        table.add_row(ch, "yes" if cfg.get("enabled") else "no", label, trig, ka_str, nxt)
+    console.print(table)
+
 
 @scheduler_app.command("enable")
-def scheduler_enable():
-    """Enable the autonomous scheduler in dynamic state."""
+def scheduler_enable(channel: str | None = typer.Option(None, "--channel", "-c", help="Enable one channel instead of global switch")):
+    """Enable the global master switch (or a single channel profile)."""
+    if channel:
+        from scheduler.schedule_policy import get_channel_schedule
+
+        ch = channel.strip().upper()
+        state.reload()
+        cfg = get_channel_schedule(state.get("scheduler") or {}, ch)
+        cfg["enabled"] = True
+        state.set(f"scheduler.channels.{ch}", cfg)
+        rprint(f"[bold green]Shorts Farmer enabled for channel {ch}.[/bold green]")
+        return
     state.set("scheduler.enabled", True)
-    rprint("[bold green]Scheduler enabled in StudioState.[/bold green]")
+    rprint("[bold green]Global Shorts Farmer master switch enabled in StudioState.[/bold green]")
+
 
 @scheduler_app.command("disable")
-def scheduler_disable():
-    """Disable the autonomous scheduler in dynamic state."""
+def scheduler_disable(channel: str | None = typer.Option(None, "--channel", "-c", help="Disable one channel instead of global switch")):
+    """Disable the global master switch (or a single channel profile)."""
+    if channel:
+        from scheduler.schedule_policy import get_channel_schedule
+
+        ch = channel.strip().upper()
+        state.reload()
+        cfg = get_channel_schedule(state.get("scheduler") or {}, ch)
+        cfg["enabled"] = False
+        state.set(f"scheduler.channels.{ch}", cfg)
+        rprint(f"[bold yellow]Shorts Farmer disabled for channel {ch}.[/bold yellow]")
+        return
     state.set("scheduler.enabled", False)
-    rprint("[bold yellow]Scheduler disabled in StudioState.[/bold yellow]")
+    rprint("[bold yellow]Global Shorts Farmer master switch disabled in StudioState.[/bold yellow]")
+
+
+@scheduler_app.command("configure")
+def scheduler_configure(
+    channel: str = typer.Option(..., "--channel", "-c", help="Channel ID to configure"),
+    interval_minutes: int | None = typer.Option(None, "--interval-minutes", help="Minutes between Shorts (min 15)"),
+    window_enabled: bool | None = typer.Option(None, "--window/--no-window", help="Restrict runs to active time window"),
+    window_start: str | None = typer.Option(None, "--window-start", help="Window start HH:MM"),
+    window_end: str | None = typer.Option(None, "--window-end", help="Window end HH:MM"),
+    days: str | None = typer.Option(None, "--days", help="Comma-separated days (mon,tue,...)"),
+    tz: str | None = typer.Option(None, "--timezone", help="IANA timezone, e.g. Asia/Kathmandu"),
+    keep_alive_mode: str | None = typer.Option(None, "--keep-alive-mode", help="manual | duration | until"),
+    keep_alive_hours: float | None = typer.Option(None, "--keep-alive-hours", help="Duration in hours (when mode=duration)"),
+    keep_alive_until: str | None = typer.Option(None, "--keep-alive-until", help="ISO timestamp (when mode=until)"),
+    max_runs_per_day: int | None = typer.Option(None, "--max-runs-per-day", help="0 = unlimited"),
+    enabled: bool | None = typer.Option(None, "--enable/--disable", help="Enable or disable this channel schedule"),
+):
+    """Configure an independent per-channel Shorts Farmer schedule."""
+    from scheduler.schedule_policy import ScheduleValidationError, get_channel_schedule, validate_channel_schedule
+
+    ch = channel.strip().upper()
+    state.reload()
+    cfg = get_channel_schedule(state.get("scheduler") or {}, ch)
+    if interval_minutes is not None:
+        cfg["interval_minutes"] = int(interval_minutes)
+        cfg["mode"] = "interval"
+    if window_enabled is not None:
+        cfg["active_window"]["enabled"] = window_enabled
+    if window_start is not None:
+        cfg["active_window"]["start"] = window_start
+    if window_end is not None:
+        cfg["active_window"]["end"] = window_end
+    if days is not None:
+        cfg["active_window"]["days"] = [d.strip().lower()[:3] for d in days.split(",") if d.strip()]
+    if tz is not None:
+        cfg["active_window"]["timezone"] = tz
+    if keep_alive_mode is not None:
+        cfg["keep_alive"]["mode"] = keep_alive_mode
+        if keep_alive_mode == "manual":
+            cfg["keep_alive"]["expires_at"] = None
+            cfg["keep_alive"]["duration_hours"] = None
+    if keep_alive_hours is not None:
+        cfg["keep_alive"]["mode"] = "duration"
+        cfg["keep_alive"]["duration_hours"] = keep_alive_hours
+        cfg["keep_alive"]["expires_at"] = None
+    if keep_alive_until is not None:
+        cfg["keep_alive"]["mode"] = "until"
+        cfg["keep_alive"]["expires_at"] = keep_alive_until
+    if max_runs_per_day is not None:
+        cfg["max_runs_per_day"] = int(max_runs_per_day)
+    if enabled is not None:
+        cfg["enabled"] = enabled
+
+    try:
+        validated = validate_channel_schedule(cfg)
+    except ScheduleValidationError as exc:
+        rprint(f"[bold red]Invalid schedule:[/bold red] {exc}")
+        raise typer.Exit(code=1) from exc
+    state.set(f"scheduler.channels.{ch}", validated)
+    rprint(f"[bold green]Saved schedule for channel {ch}.[/bold green]")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # WORKER COMMAND
@@ -790,49 +930,60 @@ def worker():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.command()
-def setup():
-    """Interactive setup wizard for the ClawUpload studio."""
-    rprint("[bold cyan]Welcome to the ClawUpload Setup Wizard![/bold cyan]")
+def setup(
+    channel: Optional[str] = typer.Option(None, "--channel", "-c", help="Target channel to check (defaults to active channel)"),
+):
+    """Per-channel readiness checklist (shares logic with GET /v1/setup)."""
+    from services.control_plane.channel_discovery import apply_runtime_credentials, discover_channels
+    from services.control_plane.setup_status import build_setup_checklist
 
-    api_key = os.getenv("OPENROUTER_API_KEY")
-    if not api_key or "your_openrouter_api_key" in api_key:
-        rprint("[yellow]OPENROUTER_API_KEY is missing or invalid in your environment.[/yellow]")
-        new_key = typer.prompt("Enter your OpenRouter API Key")
-        if new_key:
-            rprint("[green]Key received. Please make sure to add this to your .env file.[/green]")
-    else:
-        rprint("[green]✔ OpenRouter API Key found.[/green]")
+    target = channel.strip().upper() if channel else None
+    apply_runtime_credentials(target)
+    checklist = build_setup_checklist(target)
+    resolved = checklist.get("active_channel") or target or "(none)"
 
-    yt_token = os.getenv("YOUTUBE_ACCESS_TOKEN_JSON")
-    if not yt_token:
-        rprint("[yellow]YOUTUBE_ACCESS_TOKEN_JSON is missing.[/yellow]")
-        if typer.confirm("Would you like to run the YouTube OAuth setup script now?"):
-            rprint("[cyan]Starting OAuth setup... Follow the instructions in the browser.[/cyan]")
-            os.system("PYTHONPATH=app python scripts/youtube_oauth_setup.py")
-            rprint("[green]After copying the JSON, remember to add it to your .env file.[/green]")
-    else:
-        rprint("[green]✔ YouTube OAuth configuration found.[/green]")
+    rprint(f"[bold cyan]ClawUpload Readiness Check[/bold cyan] (channel={resolved})")
+    table = Table(show_header=True)
+    table.add_column("Check", style="cyan")
+    table.add_column("Status")
+    table.add_column("Details", style="dim")
 
-    rprint("\n[bold cyan]Checking Infrastructure...[/bold cyan]")
-    redis_url = state.get("infrastructure.redis_url")
-    rprint(f"Redis URL: {redis_url}")
+    for item in checklist.get("items", []):
+        if item.get("id") == "unlock":
+            continue
+        ok = bool(item.get("ok"))
+        table.add_row(
+            str(item.get("label", item.get("id", ""))),
+            "[green]Ready[/green]" if ok else "[yellow]Needed[/yellow]",
+            str(item.get("hint", "")),
+        )
+    console.print(table)
 
-    rprint("\n[bold cyan]Checking Assets...[/bold cyan]")
+    discovered = discover_channels()
+    rprint(f"Discovered channels: {', '.join(discovered) or '(none)'}")
+    rprint(f"Redis URL: {state.get('infrastructure.redis_url')}")
+
     music_dir = Path("assets/music")
     if music_dir.exists():
-        moods = [d.name for d in music_dir.iterdir() if d.is_dir()]
-        rprint(f"Found music moods: {', '.join(moods)}")
+        moods = sorted(d.name for d in music_dir.iterdir() if d.is_dir())
+        rprint(f"Music moods ({len(moods)}): {', '.join(moods)}")
     else:
-        rprint("[red]❌ assets/music directory not found![/red]")
+        rprint("[red]assets/music directory not found.[/red]")
 
     topics_dir = Path("topics")
     if topics_dir.exists():
-        files = list(topics_dir.glob("shorts_*.txt"))
-        rprint(f"Found topic files: {', '.join(f.name for f in files) or '(none)'}")
+        files = sorted(f.name for f in topics_dir.glob("shorts_*.txt"))
+        rprint(f"Topic files: {', '.join(files) or '(none)'}")
     else:
         rprint("[yellow]topics/ directory missing — create topics/shorts_<CHANNEL>.txt[/yellow]")
 
-    rprint("\n[bold green]Setup check complete! Use 'studio status' to see your current configuration.[/bold green]")
+    if checklist.get("ready_to_produce"):
+        rprint("[bold green]Ready to produce.[/bold green]")
+    else:
+        rprint(
+            "[yellow]Not ready yet.[/yellow] Configure channel credentials via the PWA "
+            "(More → Secrets) or output/channels/<CHANNEL>/, or run scripts/youtube_oauth_setup.py -c <CHANNEL>."
+        )
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STATUS COMMAND
@@ -912,7 +1063,7 @@ def diagrams_status():
     """List available SVG architecture diagrams."""
     svg_dir = Path("assets/svg_files")
     if svg_dir.exists():
-        svg_files = list(svg_dir.glob("*.svg"))
+        svg_files = [p for p in svg_dir.glob("*.svg")]
         table = Table(title="System SVG Diagrams")
         table.add_column("Diagram File", style="cyan")
         table.add_column("Size (KB)", style="magenta")

@@ -10,7 +10,7 @@ DEFAULT_DSN = "sqlite:///output/clawupload_studio.db"
 
 
 def normalize_dsn(dsn: str | None = None) -> str:
-    return dsn or os.getenv("CLAWUPLOAD_CATALOG_DSN", DEFAULT_DSN)
+    return dsn or os.getenv("CLAWUPLOAD_CATALOG_DSN") or DEFAULT_DSN
 
 
 def catalog_from_dsn(dsn: str | None = None) -> StudioCatalogPort:

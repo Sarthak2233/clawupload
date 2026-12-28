@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import yaml
@@ -61,6 +60,7 @@ class UniverseRegistry:
         *,
         display_name: str | None = None,
         default_aspect_ratio: str = "16:9",
+        style_prefix: str = "",
     ) -> Path:
         base = self.universe_path(universe_id)
         if (base / "universe.yaml").is_file():
@@ -71,7 +71,7 @@ class UniverseRegistry:
             "display_name": display_name or universe_id,
             "schema_version": "1",
             "default_aspect_ratio": default_aspect_ratio,
-            "style_prefix": "",
+            "style_prefix": style_prefix or "",
         }
         (base / "universe.yaml").write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
         return base
@@ -83,6 +83,7 @@ class UniverseRegistry:
         *,
         display_name: str | None = None,
         outfits: dict[str, str] | None = None,
+        immutable_traits: str = "",
     ) -> Path:
         path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
         if path.is_file():
@@ -90,11 +91,29 @@ class UniverseRegistry:
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "display_name": display_name or char_id,
-            "immutable_traits": "",
+            "immutable_traits": immutable_traits or "",
+            "reference_images": [],
             "outfits": outfits or {"default": "casual look"},
         }
         path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
         return path
+
+    def list_characters(self, universe_id: str) -> list[str]:
+        folder = self.universe_path(universe_id) / "characters"
+        if not folder.is_dir():
+            return []
+        return sorted(p.stem for p in folder.glob("*.yaml"))
+
+    def add_character_reference(self, universe_id: str, char_id: str, rel_path: str) -> None:
+        path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"character {char_id} in {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        refs = list(data.get("reference_images") or [])
+        if rel_path not in refs:
+            refs.append(rel_path)
+        data["reference_images"] = refs
+        path.write_text(yaml.dump(data, sort_keys=False), encoding="utf-8")
 
     def add_series(
         self,
@@ -102,15 +121,18 @@ class UniverseRegistry:
         series_id: str,
         *,
         display_name: str | None = None,
+        tone_shift: str = "",
     ) -> Path:
         path = self.universe_path(universe_id) / "spinoffs" / f"{series_id}.yaml"
         if path.is_file():
             raise FileExistsError(series_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
+        payload: dict[str, object] = {
             "display_name": display_name or series_id,
             "inherits_canon": True,
         }
+        if tone_shift:
+            payload["tone_shift"] = tone_shift
         path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
         return path
 

@@ -1,20 +1,27 @@
 import { useState } from "react";
 import { api } from "../api/client";
-import { getApiBase, getBearerToken, setApiBase, setBearerToken } from "../api/settings";
+import {
+  getApiBase,
+  getBearerToken,
+  isSameOriginApi,
+  setApiBase,
+  setBearerToken,
+} from "../api/settings";
 
 export function SettingsScreen() {
-  const [base, setBase] = useState(getApiBase());
+  const sameOrigin = isSameOriginApi();
+  const [base, setBase] = useState(sameOrigin ? window.location.origin : getApiBase());
   const [token, setToken] = useState(getBearerToken());
   const [probe, setProbe] = useState<string | null>(null);
 
   const save = () => {
-    setApiBase(base);
+    setApiBase(sameOrigin ? window.location.origin : base);
     setBearerToken(token);
     setProbe("Saved locally (not committed).");
   };
 
   const test = async () => {
-    setApiBase(base);
+    setApiBase(sameOrigin ? window.location.origin : base);
     setBearerToken(token);
     try {
       const h = await api.health();
@@ -27,18 +34,24 @@ export function SettingsScreen() {
   return (
     <section className="panel" aria-labelledby="settings-heading">
       <h1 id="settings-heading">Connection</h1>
-      <p className="muted">Tailscale MagicDNS base URL and Control API bearer token.</p>
+      <p className="muted">
+        {sameOrigin
+          ? "This page is served by the studio. Only the bearer password is needed."
+          : "Use this screen when the phone is talking to a remote Tailscale URL."}
+      </p>
+      {!sameOrigin && (
+        <label className="field">
+          API base URL
+          <input
+            value={base}
+            onChange={(e) => setBase(e.target.value)}
+            placeholder="https://vps.tailnet-name.ts.net:8080"
+            autoComplete="off"
+          />
+        </label>
+      )}
       <label className="field">
-        API base URL
-        <input
-          value={base}
-          onChange={(e) => setBase(e.target.value)}
-          placeholder="https://vps.tailnet-name.ts.net:8080"
-          autoComplete="off"
-        />
-      </label>
-      <label className="field">
-        Bearer token
+        Bearer password
         <input
           type="password"
           value={token}
@@ -46,7 +59,7 @@ export function SettingsScreen() {
           autoComplete="off"
         />
       </label>
-      <div style={{ display: "flex", gap: "var(--space-2)" }}>
+      <div className="row-actions">
         <button type="button" className="btn btn--primary" onClick={save}>
           Save
         </button>
