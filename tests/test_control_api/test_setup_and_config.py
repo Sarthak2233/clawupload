@@ -164,4 +164,5 @@ def test_config_fields_have_human_labels(monkeypatch):
                 "cinema.comfyui_base_url",
                 "infrastructure.redis_url",
                 "infrastructure.celery_broker_url",
+                "compute_hub.hub_dir",
             }

@@ -124,8 +124,33 @@ def generate_silent_video_clip(
     poll_timeout: float = 600.0,
 ) -> str:
     """
-    Full workflow: submit → poll → download a silent model-generated clip.
+    Full workflow: check Colab Compute Hub (if enabled), else submit → poll → download via OpenRouter.
     """
+    try:
+        import hashlib
+        import shutil
+        from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+        from services.compute_hub.models import HubJob
+
+        if should_route_to_hub("comfy_clip"):
+            digest = hashlib.sha256(f"clip|{prompt}|{aspect_ratio}:{duration or 0}".encode("utf-8")).hexdigest()[:12]
+            client = ComputeHubClient()
+            job = HubJob(
+                job_id=f"clip_{digest}",
+                project="clawupload",
+                task_type="comfy_clip",
+                preferred_gpu_tier="L4_media",
+                inputs={"prompt": prompt, "aspect_ratio": aspect_ratio, "duration_sec": duration},
+            )
+            hub_res = client.request_and_wait(job, enqueue_if_offline=False)
+            if hub_res.status == "hit" and hub_res.paths:
+                vids = [p for p in hub_res.paths if p.suffix.lower() in (".mp4", ".mov", ".webm")]
+                if vids:
+                    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+                    shutil.copy2(vids[0], output_path)
+                    return output_path
+    except Exception as exc:
+        logger.debug("Colab Hub clip check skipped: %s", exc)
     job = submit_video_job(
         prompt,
         model=model,

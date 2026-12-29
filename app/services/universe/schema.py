@@ -15,8 +15,21 @@ class CharacterSheet:
     display_name: str
     immutable_traits: str = ""
     speaker_wav: str | None = None
+    voice_profile: str = ""
+    voice_engine: str = "qwen3_tts"
+    voice_preset: str | None = None
     reference_images: list[str] = field(default_factory=list)
     outfits: dict[str, OutfitPreset] = field(default_factory=dict)
+
+
+@dataclass
+class LocationSheet:
+    id: str
+    display_name: str
+    environment_traits: str = ""
+    lighting_default: str = ""
+    time_of_day_variants: dict[str, str] = field(default_factory=dict)
+    reference_images: list[str] = field(default_factory=list)
 
 
 @dataclass

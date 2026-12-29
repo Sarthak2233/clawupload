@@ -11,11 +11,13 @@ cinema_beat_sheet:
     - scenes (array length exactly {scene_count}; each object:
         index (int 0-based),
         narration (spoken VO line, max {words_per_scene} words),
+        dialogue (optional array of {speaker, text, emotion, pace} turns for multi-speaker character scenes),
         focus_character (id from cast),
+        location_id (optional id from universe locations/),
         outfit (preset name or empty),
         visual_prompt (cinematic still description),
         shot_type (wide|medium|close|establishing),
-        camera_movement (static|pan|dolly|push_in|pull_back|crane),
+        camera_movement (static|push_in|pull_back|pan_left|pan_right; default static — use motion only when dramatic beat demands it),
         lighting (short phrase))
 
     Rules: advance serialized canon; no trend-chasing one-offs; end with a cliffhanger or strong button.

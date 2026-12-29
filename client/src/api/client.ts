@@ -195,9 +195,43 @@ export type ChannelCredentials = {
   updated_at?: string | null;
 };
 
+export type ComputeHubStatus = {
+  enabled: boolean;
+  skip_local_ai: boolean;
+  failover_to_openrouter: boolean;
+  budget_mode: string;
+  tpu_media_policy: string;
+  tts_engine: string;
+  allow_free_t4_clips: boolean;
+  routes: {
+    llm: boolean;
+    image: boolean;
+    video: boolean;
+    voice: boolean;
+    transcribe: boolean;
+  };
+  hub_dir: string;
+  writable: boolean;
+  stop_requested: boolean;
+  online: boolean;
+  state: string;
+  gpu?: string | null;
+  profile?: string | null;
+  accelerator?: string | null;
+  vram_gb?: number | null;
+  capabilities?: string[];
+  engines?: Record<string, string>;
+  current_job?: string | null;
+  updated_at?: string | null;
+  age_sec?: number | null;
+  heartbeat_stale_sec: number;
+  counts: { pending: number; running: number; done: number; failed: number };
+};
+
 export const api = {
   health: () => request<{ status: string }>("/v1/health"),
   status: (channel?: string) => request<StudioStatus>(`/v1/status${chQuery(channel)}`),
+  computeHubStatus: () => request<ComputeHubStatus>("/v1/compute-hub/status"),
   voice: () =>
     request<{
       xtts_service_url?: string;
@@ -366,8 +400,19 @@ export const api = {
         id: string;
         display_name: string;
         immutable_traits: string;
+        voice_profile?: string;
+        voice_engine?: string;
+        voice_preset?: string | null;
+        has_voice_seed?: boolean;
         reference_images: string[];
         outfits: Record<string, string>;
+      }[];
+      locations?: {
+        id: string;
+        display_name: string;
+        environment_traits: string;
+        lighting_default: string;
+        reference_images: string[];
       }[];
     }>(`/v1/cinema/universes/${encodeURIComponent(id)}`),
   createCinemaUniverse: (body: {
@@ -401,6 +446,9 @@ export const api = {
       traits?: string;
       outfit_id?: string;
       outfit_description?: string;
+      voice_profile?: string;
+      voice_engine?: string;
+      voice_preset?: string | null;
     },
   ) =>
     request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/characters`, {
@@ -411,6 +459,30 @@ export const api = {
   generateCharacterPortrait: (universeId: string, charId: string) =>
     request<{ reference_image: string }>(
       `/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/portrait`,
+      { method: "POST" },
+    ),
+  generateCharacterCanonPack: (universeId: string, charId: string) =>
+    request<{ reference_images: string[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/canon-pack`,
+      { method: "POST" },
+    ),
+  generateCharacterVoiceSeed: (universeId: string, charId: string) =>
+    request<{ voice_seed: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/voice-seed`,
+      { method: "POST" },
+    ),
+  createCinemaLocation: (
+    universeId: string,
+    body: { id: string; display_name?: string; environment_traits?: string; lighting_default?: string },
+  ) =>
+    request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/locations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  generateLocationPlate: (universeId: string, locId: string) =>
+    request<{ reference_image: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/locations/${encodeURIComponent(locId)}/plate`,
       { method: "POST" },
     ),
   listMovieRuns: () => request<{ runs: Record<string, unknown>[] }>("/v1/movie/runs"),

@@ -155,24 +155,27 @@ docker compose up -d redis worker scheduler control_api
 
 The scheduler container stays alive and writes `output/scheduler_heartbeat.json` every 15s even when disabled (no crash-looping). Each scheduled job executes in an isolated per-channel subprocess via `run_worker.py`.
 
-### 7. Voice (XTTS) & Optional ComfyUI
+### 7. Compute Policy: Dual-Budget Colab Hub ↔ OpenRouter (Zero Local AI)
 
-- **Automatic CPU fallback:** If XTTS is offline, runs automatically use `gTTS` without failing.
-- **Laptop XTTS over Tailscale (recommended):**
-  ```bash
-  PYTHONPATH=app python scripts/start_xtts_api.py
-  ```
-  Then set `voice.xtts_service_url` in **Config** (or `XTTS_SERVICE_URL` in `.env`) to `http://<laptop-magicdns>:8020`.
-- **Docker GPU XTTS container:**
-  ```bash
-  ./run.sh --with-tts run --pipeline shorts --channel TOPICSDIGEST --from-file
-  ```
-- **Optional ComfyUI (cinema `full` continuity mode only):** Run ComfyUI on your GPU host and set `cinema.comfyui_base_url` in **Config** (or `COMFYUI_BASE_URL` in `.env`).
+See the plain-English guide: **[`docs/COMPUTE_HUB_GUIDE.md`](docs/COMPUTE_HUB_GUIDE.md)**.
+
+By default (`enqueue_if_offline=False`, **no orphan pending jobs**), **4 boolean toggles** (`compute_hub.route.{llm,image,video,voice}` in **More → Config**) switch each task independently between **Colab Hub** and **budget OpenRouter / `gTTS`**. Precedence: **non-empty env var > `StudioState` > default**.
+
+1. **Free Tier (`T4` 15 GB / `TPU v5e-1` 16 GB HBM):** `gpu_hub_worker.ipynb` auto-detects hardware and runs **stage-batched VRAM unloading** (`qwen3:8b`, `SDXL-Lightning` / `FLUX-Q4`, **`Qwen3-TTS` Apache 2.0** or `Kokoro-82M`). `TPU v5e-1` runs `llm_batch` only; media/audio follows `tpu_media_policy` (`openrouter` or `defer_to_t4`).
+2. **Pro / Ultra (`L4` 24 GB / `A100` 40–80 GB):** Automatically upgrades to `qwen3:14b`, `FLUX FP8`, `Wan 2.1/2.2 14B` GGUF/FP8, `Qwen3-TTS 1.7B` / `Zonos`, and LoRA training.
+3. **Auto-Failover & Safety:** Offline/failed/timeout fails straight over to budget OpenRouter defaults (`app/configs/model_capabilities.yaml`) + `gTTS`. All Colab services bind strictly to `127.0.0.1` (zero tunnels).
+
+```bash
+SKIP_BUILD=1 ./run.sh hub status
+SKIP_BUILD=1 ./run.sh hub export --task comfy_still --prompt "Moody lighthouse, 9:16" --job-id demo1
+SKIP_BUILD=1 ./run.sh hub stop && SKIP_BUILD=1 ./run.sh hub resume && SKIP_BUILD=1 ./run.sh hub clean --yes
+RCLONE_REMOTE=gdrive:ai-compute-hub LOCAL_HUB_DIR=./compute_hub bash scripts/rclone_hub_daemon.sh
+```
 
 ### 8. Tests, Verification Gate & Diagrams
 
 ```bash
-# Full three-layer gate (Ruff, MyPy, client tsc, 7 fitness sensors, pytest, CLI smoke)
+# Full three-layer gate (Ruff, MyPy, client tsc, 8 fitness sensors, pytest, CLI smoke)
 bash harness/verify.sh
 
 # Regenerate all 10 architecture SVGs

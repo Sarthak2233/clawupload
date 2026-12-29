@@ -6,4 +6,4 @@ AssemblyMode = Literal["dialogue_movie", "rolling_movie"]
 
 
 def assembly_mode_for_voice_plan(voice_mode: str) -> AssemblyMode:
-    return "dialogue_movie" if voice_mode == "multi_xtts" else "rolling_movie"
+    return "dialogue_movie" if voice_mode in ("multi_xtts", "multi_tts_hub") else "rolling_movie"

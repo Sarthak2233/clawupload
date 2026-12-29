@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 
 from services.production_harness.continuity_profile import ContinuityProfile
-from services.production_harness.infra_health import check_comfyui, openrouter_configured
+from services.production_harness.infra_health import check_colab_hub, check_comfyui, openrouter_configured
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CAPS_PATH = _ROOT / "configs" / "model_capabilities.yaml"
@@ -55,6 +55,8 @@ class CapabilityResolver:
     def resolve(self) -> VisualContinuityPlan:
         p = self.profile
         comfy_up = check_comfyui(p.comfyui_base_url) if p.mode == "full" or p.visual_backend == "comfyui" else False
+        hub_info = check_colab_hub()
+        hub_up = bool(hub_info.get("online"))
         or_ok = openrouter_configured()
         caps = _load_caps()
         _, cap_warnings = _model_caps_ok(caps)
@@ -68,8 +70,16 @@ class CapabilityResolver:
         )
         plan.pairings.append(
             {
+                "component": "colab_hub",
+                "requested": str(hub_info.get("hub_dir") or "compute_hub"),
+                "actual": f"online ({hub_info.get('gpu') or 'gpu'})" if hub_up else "offline",
+                "status": "ok" if hub_up else "unavailable",
+            }
+        )
+        plan.pairings.append(
+            {
                 "component": "openrouter",
-                "requested": "lite_path",
+                "requested": "cloud_fallback",
                 "actual": "configured" if or_ok else "missing_key",
                 "status": "ok" if or_ok else "unavailable",
             }
@@ -83,7 +93,16 @@ class CapabilityResolver:
             }
         )
 
-        if p.mode == "full":
+        if p.visual_backend == "colab_hub":
+            if hub_up:
+                plan.effective_backend = "colab_hub"
+            elif or_ok:
+                plan.effective_backend = "openrouter"
+                plan.warnings.append("Colab Compute Hub offline; failing over to OpenRouter API.")
+            else:
+                plan.effective_backend = "placeholder"
+                plan.warnings.append("Colab Hub offline and OPENROUTER_API_KEY missing; using placeholder visuals.")
+        elif p.mode == "full":
             if not comfy_up:
                 plan.warnings.append("ComfyUI unreachable; full continuity unavailable.")
                 if p.allow_downgrade:

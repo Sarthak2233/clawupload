@@ -163,6 +163,8 @@ To add a new channel in the PWA: open **More → Secrets** → **Add channel** �
 
 Equivalent HTTP endpoints (bearer required): `POST /v1/channels`, `PUT /v1/channels/{channel}/oauth-client`, `PUT /v1/channels/{channel}/openrouter`, `PUT /v1/channels/{channel}/env`, `DELETE /v1/channels/{channel}/env/{key}`, `POST /v1/channels/{channel}/youtube/connect`, `POST /v1/channels/{channel}/youtube/complete`, `PUT /v1/channels/active`.
 
+> **Strict Separation with Colab Compute Hub:** Channel credentials (`output/channels/<CHANNEL>/`), `.env`, and `CONTROL_API_BEARER_TOKEN` must **never** be placed inside `MyDrive/ai-compute-hub/` or `compute_hub/` job manifests. Google Drive only carries non-secret compute jobs, outputs, and `heartbeat.json` (`ComputeHubClient` raises `SecretInManifestError` if any secret-like key appears).
+
 ### StudioState channel defaults (optional)
 
 ```bash

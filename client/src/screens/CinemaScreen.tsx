@@ -50,8 +50,13 @@ export function CinemaScreen() {
   const [charId, setCharId] = useState("");
   const [charName, setCharName] = useState("");
   const [charTraits, setCharTraits] = useState("");
+  const [charVoiceProfile, setCharVoiceProfile] = useState("");
   const [outfitId, setOutfitId] = useState("default");
   const [outfitDesc, setOutfitDesc] = useState("casual look");
+  const [locId, setLocId] = useState("");
+  const [locName, setLocName] = useState("");
+  const [locTraits, setLocTraits] = useState("");
+  const [locLighting, setLocLighting] = useState("");
 
   const loadDetail = useCallback(async (id: string) => {
     if (!id) {
@@ -166,11 +171,37 @@ export function CinemaScreen() {
         traits: charTraits.trim(),
         outfit_id: outfitId.trim() || "default",
         outfit_description: outfitDesc.trim() || "casual look",
+        voice_profile: charVoiceProfile.trim(),
       });
       setCharId("");
       setCharName("");
       setCharTraits("");
+      setCharVoiceProfile("");
       push("Character added", "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addLocation = async () => {
+    if (!universe || !locId.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.createCinemaLocation(universe, {
+        id: locId.trim(),
+        display_name: locName.trim() || locId.trim(),
+        environment_traits: locTraits.trim(),
+        lighting_default: locLighting.trim(),
+      });
+      setLocId("");
+      setLocName("");
+      setLocTraits("");
+      setLocLighting("");
+      push("Location added", "ok");
       await loadDetail(universe);
     } catch (e) {
       setError(formatApiError(e));
@@ -186,6 +217,51 @@ export function CinemaScreen() {
     try {
       await api.generateCharacterPortrait(universe, cid);
       push(`Portrait generated for ${cid}`, "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeCanonPack = async (cid: string) => {
+    if (!universe) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.generateCharacterCanonPack(universe, cid);
+      push(`Generated ${res.reference_images.length} canon refs for ${cid}`, "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeVoiceSeed = async (cid: string) => {
+    if (!universe) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.generateCharacterVoiceSeed(universe, cid);
+      push(`Voice seed locked for ${cid}`, "ok");
+      await loadDetail(universe);
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeLocationPlate = async (locId: string) => {
+    if (!universe) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.generateLocationPlate(universe, locId);
+      push(`Location plate generated for ${locId}`, "ok");
       await loadDetail(universe);
     } catch (e) {
       setError(formatApiError(e));
@@ -351,10 +427,52 @@ export function CinemaScreen() {
                             >
                               Portrait
                             </button>
+                            <button
+                              type="button"
+                              className="btn btn--sm"
+                              disabled={busy}
+                              onClick={() => void makeCanonPack(c.id)}
+                            >
+                              Canon pack
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn--sm"
+                              disabled={busy}
+                              onClick={() => void makeVoiceSeed(c.id)}
+                            >
+                              {c.has_voice_seed ? "Voice ready" : "Voice seed"}
+                            </button>
                           </div>
                         </li>
                       );
                     })}
+                  </ul>
+                </div>
+              )}
+
+              {detail && detail.locations && detail.locations.length > 0 && (
+                <div className="stack">
+                  <h2>Locations</h2>
+                  <ul className="topic-list">
+                    {detail.locations.map((loc) => (
+                      <li key={loc.id}>
+                        <span>
+                          <strong>{loc.display_name}</strong>{" "}
+                          <span className="muted">
+                            ({loc.reference_images.length} plate{loc.reference_images.length === 1 ? "" : "s"})
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn--sm"
+                          disabled={busy}
+                          onClick={() => void makeLocationPlate(loc.id)}
+                        >
+                          Plate
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               )}
@@ -435,6 +553,14 @@ export function CinemaScreen() {
                   Immutable traits
                   <input value={charTraits} onChange={(e) => setCharTraits(e.target.value)} />
                 </label>
+                <label className="field">
+                  Voice profile (optional — auto-designs voice seed WAV with Qwen3-TTS)
+                  <input
+                    value={charVoiceProfile}
+                    onChange={(e) => setCharVoiceProfile(e.target.value)}
+                    placeholder="e.g. calm 35yo male detective, warm low baritone"
+                  />
+                </label>
                 <div className="row-actions">
                   <button
                     type="button"
@@ -443,6 +569,50 @@ export function CinemaScreen() {
                     disabled={busy || !charId.trim()}
                   >
                     Add character
+                  </button>
+                </div>
+              </div>
+            </details>
+          )}
+
+          {universes.length > 0 && (
+            <details className="disclosure">
+              <summary>Add location to {universe}</summary>
+              <div className="disclosure__body">
+                <div className="field-grid">
+                  <label className="field">
+                    Location id
+                    <input value={locId} onChange={(e) => setLocId(e.target.value)} />
+                  </label>
+                  <label className="field">
+                    Display name
+                    <input value={locName} onChange={(e) => setLocName(e.target.value)} />
+                  </label>
+                </div>
+                <label className="field">
+                  Environment traits
+                  <input
+                    value={locTraits}
+                    onChange={(e) => setLocTraits(e.target.value)}
+                    placeholder="e.g. wet neon alley, fire escapes, brick walls"
+                  />
+                </label>
+                <label className="field">
+                  Default lighting
+                  <input
+                    value={locLighting}
+                    onChange={(e) => setLocLighting(e.target.value)}
+                    placeholder="e.g. sodium vapor streetlamps, cool rain reflections"
+                  />
+                </label>
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void addLocation()}
+                    disabled={busy || !locId.trim()}
+                  >
+                    Add location
                   </button>
                 </div>
               </div>

@@ -60,9 +60,27 @@ class VoiceConfig:
             }
 
 
-def _content_hash(text: str, emotion: str, pace: str, provider: str) -> str:
-    """Generate a hash for caching based on content + settings."""
-    content = f"{text}|{emotion}|{pace}|{provider}"
+def _content_hash(
+    text: str,
+    emotion: str,
+    pace: str,
+    provider: str,
+    *,
+    language: str = "en",
+    speaker_wav: str | None = None,
+) -> str:
+    """Generate a hash for caching based on content, voice engine, language, and speaker ref."""
+    speaker_sig = ""
+    if speaker_wav:
+        try:
+            p = Path(speaker_wav)
+            if p.is_file():
+                speaker_sig = hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+            else:
+                speaker_sig = str(speaker_wav)
+        except OSError:
+            speaker_sig = str(speaker_wav)
+    content = f"{text}|{emotion}|{pace}|{provider}|{language}|{speaker_sig}"
     return hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
 
 
@@ -294,7 +312,14 @@ def generate_scene_voice(
     config = config or VoiceConfig()
     os.makedirs(output_dir, exist_ok=True)
     
-    cache_key = _content_hash(text, emotion, pace, config.provider)
+    cache_key = _content_hash(
+        text,
+        emotion,
+        pace,
+        config.provider,
+        language=config.language,
+        speaker_wav=config.speaker_wav,
+    )
     if use_cache:
         cached = _get_cached_path(cache_key)
         if cached:
@@ -304,8 +329,54 @@ def generate_scene_voice(
     output_path = os.path.join(output_dir, f"scene_{scene_index:03d}_voice.wav")
     
     success = False
-    
-    if config.provider == "xtts":
+
+    # Opt-in Colab Compute Hub batch TTS check (default Qwen3-TTS Apache 2.0; falls through to gTTS)
+    try:
+        from services.compute_hub.client import (
+            ComputeHubClient,
+            should_route_to_hub,
+            skip_local_ai as _skip_local,
+            tts_engine as _tts_engine,
+        )
+        from services.compute_hub.models import HubJob
+
+        if should_route_to_hub("tts_batch") and config.provider in ("xtts", "qwen3_tts", "kokoro", "zonos"):
+            client = ComputeHubClient()
+            engine_name = _tts_engine() if config.provider == "xtts" else config.provider
+            hub_job = HubJob(
+                job_id=f"voice_{cache_key}",
+                project="clawupload",
+                task_type="tts_batch",
+                preferred_gpu_tier="T4_light",
+                inputs={
+                    "text": text,
+                    "emotion": emotion,
+                    "pace": pace,
+                    "language": config.language,
+                    "engine": engine_name,
+                },
+            )
+            hb = client.read_heartbeat()
+            if hb.online and config.speaker_wav and os.path.isfile(config.speaker_wav):
+                try:
+                    hub_job.inputs["speaker_ref"] = client.stage_input_file(
+                        hub_job, config.speaker_wav, "speaker.wav"
+                    )
+                except Exception as stage_exc:
+                    logger.debug("Skipping speaker_wav staging: %s", stage_exc)
+            hub_res = client.request_and_wait(hub_job, enqueue_if_offline=False)
+            if hub_res.status == "hit" and hub_res.paths:
+                import shutil
+
+                wavs = [p for p in hub_res.paths if p.suffix.lower() in (".wav", ".mp3")]
+                if wavs:
+                    shutil.copy2(wavs[0], output_path)
+                    success = True
+        skip_local = _skip_local()
+    except Exception:
+        skip_local = False
+
+    if not success and config.provider == "xtts" and not skip_local:
         if _check_xtts_service(config.xtts_service_url):
             if len(text) > 500:
                 success = _generate_xtts_streaming(
@@ -362,11 +433,20 @@ def generate_all_scene_voices(
     config = config or VoiceConfig()
     voice_paths: list[str | None] = []
     
-    xtts_available = config.provider == "xtts" and _check_xtts_service(
-        config.xtts_service_url
+    try:
+        from services.compute_hub.client import skip_local_ai as _skip_local
+
+        skip_local = _skip_local()
+    except Exception:
+        skip_local = False
+
+    xtts_available = (
+        not skip_local
+        and config.provider == "xtts"
+        and _check_xtts_service(config.xtts_service_url)
     )
-    
-    if config.provider == "xtts" and not xtts_available:
+
+    if config.provider == "xtts" and not xtts_available and not skip_local:
         logger.warning(
             "XTTS service not available, all scenes will use gTTS fallback"
         )

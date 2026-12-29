@@ -1,6 +1,6 @@
 {
-  "version": "1.9.0",
-  "updated": "2026-12-28",
+  "version": "1.10.0",
+  "updated": "2026-12-29",
   "documentation_sources": [
     "harness/state/phases.json",
     "harness/state/PLAN_INDEX.md",
@@ -18,7 +18,7 @@
       "active_next": "P6"
     },
     "cinema_studio": {
-      "summary": "Studio catalog, universe YAML, movie pipeline and VCE harness (phases M0\u2013M7).",
+      "summary": "Studio catalog, universe YAML, movie pipeline, VCE harness, and M8 character voice-over/canon packs (phases M0\u2013M8).",
       "north_star": "Parallel track; does not block P1 unless a phase explicitly depends on an M phase.",
       "active_next": "M3"
     }
@@ -113,8 +113,53 @@
       "default_mode": "lite",
       "lite_backend": "openrouter",
       "full_backend": "comfyui",
+      "hub_backend": "colab_hub",
       "require_script_approval_default": true,
       "pairing_policy": "warn_and_block_render"
+    },
+    "compute_hub": {
+      "primary": "colab_batch_hub",
+      "transport": "google_drive_mailbox_rclone",
+      "fallback": "openrouter",
+      "voice_fallback": "gtts",
+      "visual_safety_net": "placeholder",
+      "local_ai_default": false,
+      "tunnel_allowed": false,
+      "secret_policy": "forbid_secrets_in_manifests",
+      "heartbeat_stale_sec": 180,
+      "enqueue_if_offline_default": false,
+      "asset_staging_dir": "inputs/",
+      "config_precedence": "env_override > studio_state > default",
+      "stop_sentinel": "STOP",
+      "budget_modes": [
+        "auto",
+        "free",
+        "pro"
+      ],
+      "supports_tiers": [
+        "free_t4",
+        "free_tpu_v5e1",
+        "pro_l4",
+        "pro_a100"
+      ],
+      "tpu_allowed_tasks": [
+        "llm_batch",
+        "hello_gpu",
+        "python_script"
+      ],
+      "tpu_media_policies": [
+        "openrouter",
+        "defer_to_t4"
+      ],
+      "route_toggles": [
+        "llm",
+        "image",
+        "video",
+        "voice",
+        "transcribe"
+      ],
+      "default_tts_engine": "qwen3_tts",
+      "branch": "colab-compute-hub"
     },
     "control_plane_ui": {
       "client_stack": "vite_react_pwa",
@@ -135,6 +180,46 @@
       "requires_global_channel": true,
       "forbids_json_as_primary_view": true,
       "ui_contract": "harness/state/CONTROL_PLANE_UI.md"
+    },
+    "movie_voice": {
+      "modes": [
+        "multi_tts_hub",
+        "multi_xtts",
+        "narrator_gtts"
+      ],
+      "preferred_mode": "multi_tts_hub",
+      "fallback_mode": "narrator_gtts",
+      "default_engine": "qwen3_tts",
+      "commercial_safe_engines": [
+        "qwen3_tts",
+        "kokoro",
+        "zonos"
+      ],
+      "non_commercial_optional": [
+        "xtts_v2"
+      ],
+      "speaker_cache_dimensions": [
+        "text",
+        "emotion",
+        "pace",
+        "provider",
+        "language",
+        "speaker_wav_hash"
+      ],
+      "zero_manual_upload_via": "qwen3_tts_voice_design_or_kokoro_preset",
+      "tracked_phase": "M8"
+    },
+    "movie_camera": {
+      "default_zoom_ratio": 0.0,
+      "motion_policy": "director_explicit_only",
+      "allowed_motions": [
+        "static",
+        "push_in",
+        "pull_back",
+        "pan_left",
+        "pan_right"
+      ],
+      "shorts_long_unchanged": true
     }
   },
   "long_scene_limits": {
@@ -161,11 +246,11 @@
     "public_domain": false,
     "bind_pattern": "http://<vps-magicdns>:<control-api-port>",
     "auth": "bearer_api_token",
-    "notes": "Control API must not be published on the public internet; Tailscale (or equivalent private mesh) only. Three-node mesh: phone, VPS studio, laptop XTTS.",
+    "notes": "Control API must not be published on the public internet; Tailscale (or equivalent private mesh) only. Default compute: CPU VPS + Google Drive mailbox to on-demand Colab GPU (no tunnel) with direct OpenRouter failover.",
     "voice_plane": {
-      "host": "personal_laptop",
-      "transport": "tailscale",
-      "default_url_pattern": "http://<laptop-magicdns>:8020",
+      "host": "colab_batch_hub_or_gtts",
+      "transport": "google_drive_mailbox_or_cpu",
+      "default_url_pattern": "optional http://<laptop-magicdns>:8020 (skipped when COLAB_HUB_SKIP_LOCAL_AI=1)",
       "preferred_provider": "xtts",
       "offline_behavior": "gtts_fallback"
     },
@@ -562,7 +647,7 @@
       "acceptance_remaining": [
         "Full visual ingest rows including clips",
         "Movie YouTube upload + episode ledger",
-        "Per-character TTS / dialogue timeline / composer cinema_shots extensions"
+        "Per-character TTS / dialogue timeline \u2192 tracked in Phase M8"
       ],
       "acceptance": [
         "See acceptance_met; phase becomes done when acceptance_remaining is empty"
@@ -781,6 +866,52 @@
         "Publish vertical continuity"
       ],
       "completion_pct": 78
+    },
+    {
+      "id": "M8",
+      "name": "Character Voice-Over, Auto-Canon & Director Camera",
+      "status": "partial",
+      "goal": "Zero-manual-input character visual canon packs, location plates, Qwen3-TTS VoiceDesign seeds (Apache 2.0), multi-speaker dialogue timeline, and director-explicit camera motion (no forced Ken Burns zoom).",
+      "depends_on": [
+        "M3",
+        "M7"
+      ],
+      "microcontrollers": [
+        "universe_registry",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "Zero forced zoom in movie_assembler.py (director_camera_mode + effects.py zoom_out/pan)",
+        "LocationSheet YAML CRUD + location_plate.py auto-generated establishing plates",
+        "Character canon-pack multi-angle generator in portrait.py",
+        "voice_seed.py text-to-voice generation via Qwen3-TTS VoiceDesign (Apache 2.0)",
+        "services/cinema/dialogue_audio.py + optional dialogue[] & location_id in beat_sheet_schema.py",
+        "Colab GPU Hub-aware resolve_voice_plan() (multi_tts_hub -> multi_xtts -> narrator_gtts)",
+        "CLI universe location / canon-pack / voice-generate + Control API + Cinema UI cards"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "app/services/cinema/",
+        "app/services/video/composer.py",
+        "app/services/video/effects.py",
+        "app/control_api/main.py",
+        "app/cli/main.py",
+        "client/src/screens/CinemaScreen.tsx"
+      ],
+      "acceptance_met": [
+        "Director-only camera motion (zoom_ratio=0.0 default in movies; Shorts/Long 0.02 unchanged)",
+        "LocationSheet CRUD + generate_location_plate + generate_character_canon_pack",
+        "generate_voice_seed wired to Colab tts_voice_design task",
+        "Optional dialogue[] + location_id schema & prompts.yaml guidance",
+        "dialogue_audio.py timeline stitcher with turn/scene pauses & BGM overlay",
+        "resolve_voice_plan() prioritizes GPU Colab Hub (multi_tts_hub) and skips TPU",
+        "CLI, Control API, and Cinema UI controls shipped"
+      ],
+      "acceptance_remaining": [
+        "Live Colab verification of Qwen3-TTS VoiceDesign WAV quality & multi-speaker dialogue episode render",
+        "Optional manual WAV / reference image file upload UI in CinemaScreen"
+      ],
+      "completion_pct": 85
     },
     {
       "id": "P1",

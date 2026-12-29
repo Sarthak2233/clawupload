@@ -1,7 +1,16 @@
-# OpenRouter model capability hints for lite continuity pairing (not exhaustive).
+# OpenRouter model capability hints and budget-tier defaults for failover.
+# Values here are overridable via StudioState (cinema.*_model) and env vars.
 defaults:
+  script_model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
   image_model: "google/gemini-2.5-flash-image"
   video_model: "bytedance/seedance-1-5-pro"
+
+budget_defaults:
+  script_model: "google/gemini-2.5-flash"
+  script_model_alt: "deepseek/deepseek-chat"
+  image_model: "google/gemini-2.5-flash-image"
+  video_model: "bytedance/seedance-1-5-pro"
+  notes: "Used when Colab Compute Hub is off/offline. Strong harness prompts + canon refs compensate for cheaper models."
 
 models:
   google/gemini-2.5-flash-image:

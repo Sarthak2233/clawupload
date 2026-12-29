@@ -657,4 +657,41 @@ Outputs: `output/movies/<universe>/<run_id>/` — `beat_sheet.json`, `shot_list.
 
 ---
 
+## 16. Dual-Budget Colab Batch Compute Hub (`colab-compute-hub` branch)
+
+Default compute policy: **zero local AI models** (`COLAB_HUB_SKIP_LOCAL_AI=1`), **Colab Batch Hub first** (`MyDrive/ai-compute-hub/`), **4 boolean per-task route toggles** (`compute_hub.route.{llm,image,video,voice}`), **budget OpenRouter failover** (+ CPU `gTTS` fallback). Precedence: **non-empty env var > `StudioState` > default**. Plain-English guide: [`COMPUTE_HUB_GUIDE.md`](COMPUTE_HUB_GUIDE.md).
+
+```bash
+# Check heartbeat, profile, routes, capabilities, writable status & queue counts
+./run.sh hub status
+
+# Queue a job manifest explicitly (rejects any secret-like keys automatically)
+./run.sh hub export --task comfy_still --prompt "Cinematic desert canyon, 9:16" --job-id canyon_01
+
+# Ingest completed output files / clean stale pending / STOP or resume Colab loop
+./run.sh hub ingest --job-id canyon_01 --dest temp/images/
+./run.sh hub stop
+./run.sh hub resume
+./run.sh hub clean --yes
+
+# Auto-canon (zero manual uploads required — M8)
+./run.sh universe character canon-pack MY_U hero
+./run.sh universe character voice-generate MY_U hero --voice-profile "calm warm baritone detective"
+./run.sh universe location add MY_U alley --traits "wet neon brick alley" --lighting "sodium vapor"
+./run.sh universe location plate MY_U alley
+
+# Headless VPS <-> Google Drive sync (one-shot or 15s daemon; excludes models/**)
+RCLONE_REMOTE=gdrive:ai-compute-hub LOCAL_HUB_DIR=./compute_hub bash scripts/rclone_hub_sync.sh
+INTERVAL_SEC=15 RCLONE_REMOTE=gdrive:ai-compute-hub LOCAL_HUB_DIR=./compute_hub bash scripts/rclone_hub_daemon.sh
+```
+
+- **Colab notebook:** [`notebooks/gpu_hub_worker.ipynb`](../notebooks/gpu_hub_worker.ipynb) (auto-detects `free_t4`, `free_tpu_v5e1` [LLM-only], `pro_l4`, `pro_a100`; stage-batched VRAM unloading; 30s heartbeat thread; `STOP` sentinel; optional `runtime.unassign()`).
+- **Hardware presets:** [`config/colab_hub/profiles.yaml`](../config/colab_hub/profiles.yaml) (default commercial-safe TTS: `qwen3_tts` Apache 2.0; `kokoro`/`zonos` Apache 2.0; `xtts_v2` optional CPML non-commercial).
+- **ComfyUI starter templates:** `config/colab_hub/workflows/` (verify node IDs & checkpoint names on live Colab).
+- **Fitness sensor:** `python3 harness/sensors/compute_hub_fitness.py` (enforced inside `harness/verify.sh`).
+- **Host ownership fix (if Docker created root-owned folders):** `sudo chown -R "$USER:$USER" compute_hub output/topics_processed_topicsdigest.csv`.
+- **API:** `GET /v1/compute-hub/status` (bearer-protected) surfaces live profile, routes, capabilities, `STOP`, and `writable` status on **Health & Farmer**.
+
+---
+
 *ClawUpload Operations Manual — single-file operator edition*

@@ -1,12 +1,13 @@
 # Agent routing (custom studio)
 
-ClawUpload is a **custom** content platform: quality comes from the production harness, phases, and minimal owned integrations (OpenRouter lite, optional ComfyUI, voice plane, Control API + `client/`). We do **not** adopt third-party marketplace “skills” or parallel product stacks (Sora-style autopilot, viral Shorts packs, etc.) in runtime code.
+ClawUpload is a **custom** content platform: quality comes from the production harness, phases, and minimal owned integrations (**Colab Batch Compute Hub** via zero-tunnel Drive mailbox → **OpenRouter** direct failover + `gTTS` voice fallback, optional direct ComfyUI, Control API + `client/`). Local AI model servers are skipped by default (`COLAB_HUB_SKIP_LOCAL_AI=1`), and coding agents (`colab-mcp`) stay on the developer laptop—never on the VPS. We do **not** adopt third-party marketplace “skills” or parallel product stacks (Sora-style autopilot, viral Shorts packs, etc.) in runtime code.
 
 **Do not** install vendor skill packs into `app/`. Runtime LLM behavior lives in `app/configs/prompts.yaml`. Repo-local agent notes live in `.cursor/skills/` and `.agents/skills/` for **this codebase only** (TDD, verify, cinema harness)—not as bindings to external services.
 
 | Question | Source of truth |
 |----------|-----------------|
 | Vertical map (pipelines, reuse, media) | [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) |
+| Dual-budget Colab hub & routing guide | [`docs/COMPUTE_HUB_GUIDE.md`](../../docs/COMPUTE_HUB_GUIDE.md) |
 | What to build next | [`phases.json`](phases.json) |
 | Cursor plans vs phases | [`PLAN_INDEX.md`](PLAN_INDEX.md) |
 | Director stages, approvals, QC | [`PRODUCTION_HARNESS.md`](PRODUCTION_HARNESS.md) |

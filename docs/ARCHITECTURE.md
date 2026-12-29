@@ -32,30 +32,36 @@ CLI / Control API
        ├─ long_video_pipeline ──► scene_builder ──► (same generators)
        └─ movie_pipeline ──► ProductionDirector ──► resolve_visual_backend()
                                       │
+                                      ├─ colab_hub ──► Google Drive mailbox (zero tunnel) → OpenRouter failover
                                       ├─ openrouter ──► image_generator / openrouter_video_generator
                                       ├─ placeholder ──► PIL placeholder stills
-                                      └─ comfyui ──► local ComfyUI HTTP queue (full mode)
+                                      └─ comfyui ──► optional direct ComfyUI HTTP queue (full mode)
 ```
 
 | Env | Purpose |
 |-----|---------|
-| `OPENROUTER_API_KEY` | Lite continuity + publish image/video via OpenRouter |
+| `COLAB_HUB_ENABLED` / `COLAB_HUB_DIR` | Zero-tunnel Google Colab Batch Compute Hub (`compute_hub` ↔ `MyDrive/ai-compute-hub/` via `rclone`) |
+| `COLAB_HUB_SKIP_LOCAL_AI` | Default `1` — skips local XTTS/Ollama/ComfyUI probes |
+| `COLAB_HUB_FAILOVER_TO_OPENROUTER` | Default `1` — direct OpenRouter failover (+ `gTTS` voice fallback) when hub offline/failed/timeout |
+| `OPENROUTER_API_KEY` | Tier 2 cloud fallback + publish image/video via OpenRouter |
 | `OPENROUTER_IMAGE_MODEL` / `OPENROUTER_VIDEO_MODEL` | Model ids; paired in `configs/model_capabilities.yaml` |
-| `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` | `placeholder` \| `openrouter` \| `comfyui` |
+| `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` | `colab_hub` \| `openrouter` \| `comfyui` \| `placeholder` |
 | `CLAWUPLOAD_CONTINUITY_MODE` | `off` \| `lite` \| `full` |
-| `COMFYUI_BASE_URL` | Tailscale URL for local ComfyUI (`full` only) |
+| `COMFYUI_BASE_URL` | Optional direct URL for local ComfyUI (`full` only) |
 | `COMFYUI_WORKFLOW_STILL_JSON` | Exported API workflow for still generation |
 
-**Non-goals:** Third-party cinema video APIs (Runway/Veo) are not supported. Shorts/Long pipeline stage order is not merged into `ProductionDirector`.
+**Non-goals:** Third-party cinema video APIs (Runway/Veo) and persistent ngrok/Cloudflare tunnels into Colab are not supported. Shorts/Long pipeline stage order is not merged into `ProductionDirector`.
 
-## Harness vs cinema vs catalog
+## Harness vs cinema vs catalog vs compute hub
 
 | Package | Role |
 |---------|------|
+| `compute_hub/` | Zero-tunnel Drive mailbox client (`env > StudioState > default`), `inputs/` asset staging, boolean `route.*` toggles, `llm_hook.py`, `STOP` sentinel |
 | `production_harness/` | Director, approvals, VCE `CapabilityResolver`, QC, repair — **imports** `studio_media` |
-| `cinema/` | Beat sheet, shot list, continuity audit, `movie_assembler` |
+| `cinema/` | Beat sheet (`dialogue[]` + `location_id`), shot list, continuity audit, `dialogue_audio.py`, `movie_assembler` (`director_camera_mode`, no forced zoom) |
+| `universe/` | YAML bible/characters/locations/series, `portrait.py` canon packs, `location_plate.py`, `voice_seed.py` (`Qwen3-TTS VoiceDesign`) |
 | `studio_catalog/` | Blob store + vertical-local reuse APIs |
-| `studio_media/` | Visual backend protocol, OpenRouter, placeholder, ComfyUI, `resolve_visual_backend` |
+| `studio_media/` | Visual backend protocol, `colab_hub`, OpenRouter, placeholder, ComfyUI, `resolve_visual_backend` |
 
 ## Further reading
 

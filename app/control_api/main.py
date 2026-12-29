@@ -56,6 +56,21 @@ CONFIG_ALLOWLIST = [
     "runtime_overrides.max_uploads_per_run",
     "infrastructure.redis_url",
     "infrastructure.celery_broker_url",
+    "compute_hub.enabled",
+    "compute_hub.skip_local_ai",
+    "compute_hub.failover_to_openrouter",
+    "compute_hub.budget_mode",
+    "compute_hub.tpu_media_policy",
+    "compute_hub.tts_engine",
+    "compute_hub.allow_free_t4_clips",
+    "compute_hub.route.llm",
+    "compute_hub.route.image",
+    "compute_hub.route.video",
+    "compute_hub.route.voice",
+    "compute_hub.route.transcribe",
+    "compute_hub.heartbeat_stale_sec",
+    "compute_hub.wait_seconds",
+    "compute_hub.hub_dir",
     "scheduler.enabled",
 ]
 
@@ -70,6 +85,21 @@ GLOBAL_CONFIG_KEYS = {
     "cinema.video_model",
     "infrastructure.redis_url",
     "infrastructure.celery_broker_url",
+    "compute_hub.enabled",
+    "compute_hub.skip_local_ai",
+    "compute_hub.failover_to_openrouter",
+    "compute_hub.budget_mode",
+    "compute_hub.tpu_media_policy",
+    "compute_hub.tts_engine",
+    "compute_hub.allow_free_t4_clips",
+    "compute_hub.route.llm",
+    "compute_hub.route.image",
+    "compute_hub.route.video",
+    "compute_hub.route.voice",
+    "compute_hub.route.transcribe",
+    "compute_hub.heartbeat_stale_sec",
+    "compute_hub.wait_seconds",
+    "compute_hub.hub_dir",
     "scheduler.enabled",
 }
 
@@ -208,6 +238,16 @@ class CharacterCreate(BaseModel):
     traits: str = ""
     outfit_id: str = "default"
     outfit_description: str = "casual look"
+    voice_profile: str = ""
+    voice_engine: str = "qwen3_tts"
+    voice_preset: str | None = None
+
+
+class LocationCreate(BaseModel):
+    id: str
+    display_name: str | None = None
+    environment_traits: str = ""
+    lighting_default: str = ""
 
 
 _SAFE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
@@ -259,6 +299,13 @@ def voice_status() -> dict[str, Any]:
         "xtts_online": infra.get("xtts_online"),
         "effective_voice_provider": infra.get("effective_voice_provider"),
     }
+
+
+@app.get("/v1/compute-hub/status", dependencies=[Depends(require_bearer)])
+def compute_hub_status() -> dict[str, Any]:
+    from services.compute_hub.client import ComputeHubClient
+
+    return ComputeHubClient().status_summary()
 
 
 @app.get("/v1/studio/capabilities", dependencies=[Depends(require_bearer)])
@@ -337,8 +384,24 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
                 "id": sheet.id,
                 "display_name": sheet.display_name,
                 "immutable_traits": sheet.immutable_traits,
+                "voice_profile": sheet.voice_profile,
+                "voice_engine": sheet.voice_engine,
+                "voice_preset": sheet.voice_preset,
+                "has_voice_seed": bool(sheet.speaker_wav and os.path.isfile(sheet.speaker_wav)),
                 "reference_images": sheet.reference_images,
                 "outfits": {k: v.description for k, v in sheet.outfits.items()},
+            }
+        )
+    locations = []
+    for loc_id in reg.list_locations(universe_id):
+        loc = reg.load_location(universe_id, loc_id)
+        locations.append(
+            {
+                "id": loc.id,
+                "display_name": loc.display_name,
+                "environment_traits": loc.environment_traits,
+                "lighting_default": loc.lighting_default,
+                "reference_images": loc.reference_images,
             }
         )
     return {
@@ -347,6 +410,7 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
         "default_aspect_ratio": bible.default_aspect_ratio,
         "style_prefix": bible.style_prefix,
         "characters": characters,
+        "locations": locations,
     }
 
 
@@ -394,6 +458,9 @@ def create_character(universe_id: str, body: CharacterCreate) -> dict[str, Any]:
             display_name=body.display_name or char_id,
             immutable_traits=body.traits or "",
             outfits={outfit_id: body.outfit_description or "casual look"},
+            voice_profile=body.voice_profile or "",
+            voice_engine=body.voice_engine or "qwen3_tts",
+            voice_preset=body.voice_preset,
         )
     except FileExistsError as exc:
         raise HTTPException(409, "character already exists") from exc
@@ -440,6 +507,83 @@ def create_character_portrait(universe_id: str, char_id: str) -> dict[str, Any]:
     except FileNotFoundError as exc:
         raise HTTPException(404, str(exc)) from exc
     return {"universe_id": universe_id, "character_id": char_id, "reference_image": rel}
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/characters/{char_id}/canon-pack",
+    dependencies=[Depends(require_bearer)],
+)
+def create_character_canon_pack(universe_id: str, char_id: str) -> dict[str, Any]:
+    from services.universe.portrait import generate_character_canon_pack
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    char_id = _require_safe_id(char_id, kind="character")
+    try:
+        rels = generate_character_canon_pack(universe_id, char_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {"universe_id": universe_id, "character_id": char_id, "reference_images": rels}
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/characters/{char_id}/voice-seed",
+    dependencies=[Depends(require_bearer)],
+)
+def create_character_voice_seed(universe_id: str, char_id: str) -> dict[str, Any]:
+    from services.universe.voice_seed import generate_voice_seed
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    char_id = _require_safe_id(char_id, kind="character")
+    try:
+        rel = generate_voice_seed(universe_id, char_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    return {"universe_id": universe_id, "character_id": char_id, "voice_seed": rel}
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/locations",
+    dependencies=[Depends(require_bearer)],
+)
+def create_location(universe_id: str, body: LocationCreate) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    loc_id = _require_safe_id(body.id, kind="location")
+    reg = UniverseRegistry()
+    try:
+        reg.load_bible(universe_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    try:
+        reg.add_location(
+            universe_id,
+            loc_id,
+            display_name=body.display_name or loc_id,
+            environment_traits=body.environment_traits or "",
+            lighting_default=body.lighting_default or "",
+        )
+    except FileExistsError as exc:
+        raise HTTPException(409, "location already exists") from exc
+    return _universe_detail(universe_id)
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/locations/{loc_id}/plate",
+    dependencies=[Depends(require_bearer)],
+)
+def create_location_plate(universe_id: str, loc_id: str) -> dict[str, Any]:
+    from services.universe.location_plate import generate_location_plate
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    loc_id = _require_safe_id(loc_id, kind="location")
+    try:
+        rel = generate_location_plate(universe_id, loc_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {"universe_id": universe_id, "location_id": loc_id, "reference_image": rel}
 
 
 @app.get("/v1/channels", dependencies=[Depends(require_bearer)])

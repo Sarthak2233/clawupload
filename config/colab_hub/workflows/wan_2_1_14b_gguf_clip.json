@@ -1,0 +1,9 @@
+{
+  "_template_notice": "Starter Wan 2.1/2.2 14B GGUF template (Pro L4 / A100 only). Export exact API graph from ComfyUI-WanVideoWrapper / ComfyUI-GGUF on live Colab.",
+  "prompt_template": "{{PROMPT}}",
+  "still_ref": "{{STILL_IMAGE}}",
+  "duration_sec": "{{DURATION_SEC}}",
+  "recommended_unet": "wan2.1-i2v-14b-480p-Q5_K_M.gguf",
+  "recommended_text_encoder": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+  "requires_live_export": true
+}

@@ -34,18 +34,19 @@ CLI: `movie approve --universe U --run-id ID --stage Story`. Resume render: `mov
 | Storyboarder | shot list builder | `shot_list.json` |
 | Cinematographer | `cinema_cinematography` | shot_type, camera_movement |
 | Continuity | `continuity_supervisor` | `continuity_report.json` |
-| Sound | future dialogue/TTS | VO script in manifest |
-| Editor | shared `composer` | `final.mp4` |
+| Sound | `dialogue_audio.py` + `voice_seed.py` (`M8`) | Per-character dialogue WAV timeline or narrator fallback |
+| Editor | shared `composer` (`director_camera_mode`) | `final.mp4` (`zoom_ratio=0.0` default; motion only if shot demands) |
 
 ## Visual backends (`services/studio_media`)
 
-Env: `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` = `placeholder` | `openrouter` | `comfyui`.
+Env: `CLAWUPLOAD_CINEMA_VISUAL_BACKEND` = `placeholder` | `colab_hub` | `openrouter` | `comfyui`.
 
-| Backend | Keys | Notes |
-|---------|------|--------|
-| `placeholder` | none | PIL placeholder stills (MVP default) |
+| Backend | Keys / Path | Notes |
+|---------|-------------|-------|
+| `colab_hub` | `COLAB_HUB_DIR` (`compute_hub`) + optional `OPENROUTER_API_KEY` | Zero-tunnel Drive mailbox first; fails over to `openrouter` (then `placeholder`) on offline/failed/timeout |
+| `placeholder` | none | PIL placeholder stills (safety net) |
 | `openrouter` | `OPENROUTER_API_KEY` | Still + clip via `image_generator` / `openrouter_video_generator` |
-| `comfyui` | `COMFYUI_BASE_URL`, `COMFYUI_WORKFLOW_STILL_JSON` | Local Tailscale ComfyUI for `full` continuity |
+| `comfyui` | `COMFYUI_BASE_URL`, `COMFYUI_WORKFLOW_STILL_JSON` | Optional direct ComfyUI for `full` continuity |
 
 `ModelRouter` in `production_harness` is a thin shim over `resolve_visual_backend`.
 
@@ -91,5 +92,6 @@ Examples:
 | M3 | LLM beats, OpenRouter visuals, upload/resume (remaining) |
 | M3.5 | `episode_standards`, watchability acceptance strings |
 | M6 | This harness (brief, manifest, QC, repair, router) — **partial** in repo |
+| M8 | Character Voice-Over (`Qwen3-TTS VoiceDesign` Apache 2.0), auto-generated Character/Location canon packs, director-explicit camera motion — **partial** in repo |
 
 Do not mark M3/M6 `done` until `acceptance_remaining` in `phases.json` is empty.

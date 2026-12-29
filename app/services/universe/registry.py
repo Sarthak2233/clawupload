@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from core.logger import get_logger
-from services.universe.schema import CharacterSheet, SeriesArc, UniverseBible
+from services.universe.schema import CharacterSheet, LocationSheet, SeriesArc, UniverseBible
 
 logger = get_logger(__name__)
 
@@ -50,6 +50,9 @@ class UniverseRegistry:
             display_name=data.get("display_name", char_id),
             immutable_traits=data.get("immutable_traits", ""),
             speaker_wav=data.get("speaker_wav"),
+            voice_profile=str(data.get("voice_profile") or ""),
+            voice_engine=str(data.get("voice_engine") or "qwen3_tts"),
+            voice_preset=data.get("voice_preset"),
             reference_images=list(data.get("reference_images") or []),
             outfits={k: OutfitPreset(id=k, description=v["description"]) for k, v in outfits.items()},
         )
@@ -84,19 +87,105 @@ class UniverseRegistry:
         display_name: str | None = None,
         outfits: dict[str, str] | None = None,
         immutable_traits: str = "",
+        voice_profile: str = "",
+        voice_engine: str = "qwen3_tts",
+        voice_preset: str | None = None,
     ) -> Path:
         path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
         if path.is_file():
             raise FileExistsError(char_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
+        payload: dict[str, object] = {
             "display_name": display_name or char_id,
             "immutable_traits": immutable_traits or "",
+            "voice_profile": voice_profile or "",
+            "voice_engine": voice_engine or "qwen3_tts",
             "reference_images": [],
             "outfits": outfits or {"default": "casual look"},
         }
+        if voice_preset:
+            payload["voice_preset"] = voice_preset
         path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
         return path
+
+    def set_character_voice(
+        self,
+        universe_id: str,
+        char_id: str,
+        *,
+        speaker_wav: str | None = None,
+        voice_profile: str | None = None,
+        voice_engine: str | None = None,
+        voice_preset: str | None = None,
+    ) -> None:
+        path = self.universe_path(universe_id) / "characters" / f"{char_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"character {char_id} in {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if speaker_wav is not None:
+            data["speaker_wav"] = speaker_wav
+        if voice_profile is not None:
+            data["voice_profile"] = voice_profile
+        if voice_engine is not None:
+            data["voice_engine"] = voice_engine
+        if voice_preset is not None:
+            data["voice_preset"] = voice_preset
+        path.write_text(yaml.dump(data, sort_keys=False), encoding="utf-8")
+
+    def add_location(
+        self,
+        universe_id: str,
+        loc_id: str,
+        *,
+        display_name: str | None = None,
+        environment_traits: str = "",
+        lighting_default: str = "",
+        time_of_day_variants: dict[str, str] | None = None,
+    ) -> Path:
+        path = self.universe_path(universe_id) / "locations" / f"{loc_id}.yaml"
+        if path.is_file():
+            raise FileExistsError(loc_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "display_name": display_name or loc_id,
+            "environment_traits": environment_traits or "",
+            "lighting_default": lighting_default or "",
+            "time_of_day_variants": time_of_day_variants or {},
+            "reference_images": [],
+        }
+        path.write_text(yaml.dump(payload, sort_keys=False), encoding="utf-8")
+        return path
+
+    def load_location(self, universe_id: str, loc_id: str) -> LocationSheet:
+        path = self.universe_path(universe_id) / "locations" / f"{loc_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"location {loc_id} in {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        return LocationSheet(
+            id=loc_id,
+            display_name=str(data.get("display_name") or loc_id),
+            environment_traits=str(data.get("environment_traits") or ""),
+            lighting_default=str(data.get("lighting_default") or ""),
+            time_of_day_variants=dict(data.get("time_of_day_variants") or {}),
+            reference_images=list(data.get("reference_images") or []),
+        )
+
+    def list_locations(self, universe_id: str) -> list[str]:
+        folder = self.universe_path(universe_id) / "locations"
+        if not folder.is_dir():
+            return []
+        return sorted(p.stem for p in folder.glob("*.yaml"))
+
+    def add_location_reference(self, universe_id: str, loc_id: str, rel_path: str) -> None:
+        path = self.universe_path(universe_id) / "locations" / f"{loc_id}.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"location {loc_id} in {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        refs = list(data.get("reference_images") or [])
+        if rel_path not in refs:
+            refs.append(rel_path)
+        data["reference_images"] = refs
+        path.write_text(yaml.dump(data, sort_keys=False), encoding="utf-8")
 
     def list_characters(self, universe_id: str) -> list[str]:
         folder = self.universe_path(universe_id) / "characters"

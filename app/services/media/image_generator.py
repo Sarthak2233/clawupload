@@ -212,6 +212,58 @@ def _request_image(
     return False
 
 
+def _try_hub_still(
+    prompt: str,
+    output_path: str,
+    *,
+    aspect_ratio: str | None = None,
+    reference_paths: list[str] | None = None,
+) -> bool:
+    """Try zero-tunnel Colab Compute Hub still generation; fail fast when offline/routed off."""
+    try:
+        import hashlib
+        import shutil
+        from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+        from services.compute_hub.models import HubJob
+
+        if not should_route_to_hub("comfy_still"):
+            return False
+        refs = [p for p in (reference_paths or []) if p and os.path.isfile(p)][:3]
+        ref_sig = "|".join(os.path.basename(p) for p in refs)
+        digest = hashlib.sha256(
+            f"still|{prompt}|{aspect_ratio or ''}|{ref_sig}".encode("utf-8")
+        ).hexdigest()[:12]
+        client = ComputeHubClient()
+        job = HubJob(
+            job_id=f"still_{digest}",
+            project="clawupload",
+            task_type="comfy_still",
+            preferred_gpu_tier="T4_light",
+            inputs={"prompt": prompt, "aspect_ratio": aspect_ratio or "9:16"},
+        )
+        hb = client.read_heartbeat()
+        if hb.online and refs:
+            staged: list[str] = []
+            for idx_ref, ref_path in enumerate(refs):
+                try:
+                    ext = Path(ref_path).suffix.lower() or ".png"
+                    staged.append(client.stage_input_file(job, ref_path, f"ref_{idx_ref}{ext}"))
+                except Exception as stage_exc:
+                    logger.debug("Skipping ref staging for %s: %s", ref_path, stage_exc)
+            if staged:
+                job.inputs["ref_paths"] = staged
+        hub_res = client.request_and_wait(job, enqueue_if_offline=False)
+        if hub_res.status == "hit" and hub_res.paths:
+            imgs = [p for p in hub_res.paths if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+            if imgs:
+                os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+                shutil.copy2(imgs[0], output_path)
+                return True
+    except Exception as exc:
+        logger.debug("Colab Hub still check skipped: %s", exc)
+    return False
+
+
 def generate_single_image(
     prompt: str,
     output_path: str,
@@ -225,6 +277,9 @@ def generate_single_image(
     full_prompt = prompt
     if aspect_ratio:
         full_prompt = f"{full_prompt}\nAspect ratio: {aspect_ratio}."
+    if _try_hub_still(full_prompt, output_path, aspect_ratio=aspect_ratio, reference_paths=reference_paths):
+        _catalog_ingest_image(prompt, index, output_path)
+        return output_path
     if _request_image(
         full_prompt,
         index,
@@ -270,6 +325,10 @@ def generate_images(
         )
         if prompt_prefix:
             prompt = f"{prompt_prefix}{prompt}"
+        if _try_hub_still(prompt, out_path, aspect_ratio="9:16"):
+            _catalog_ingest_image(prompt, i, out_path)
+            generated_count += 1
+            continue
         try:
             success = _request_image(prompt, i, image_dir)
             if success:
@@ -298,6 +357,11 @@ def generate_scene_images(scenes: list, image_dir: str) -> dict[int, str]:
         out_path = os.path.join(image_dir, f"scene_{scene.index:03d}.png")
         if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
             logger.info("Image for scene %d already exists; skipping generation.", scene.index)
+            return scene.index, out_path
+
+        aspect = getattr(scene, "aspect_ratio", None)
+        if _try_hub_still(scene.visual_prompt, out_path, aspect_ratio=aspect):
+            _catalog_ingest_image(scene.visual_prompt, scene.index, out_path)
             return scene.index, out_path
 
         try:

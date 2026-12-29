@@ -19,8 +19,16 @@ def validate_beat_sheet_payload(data: dict[str, Any], *, expected_scene_count: i
         if not isinstance(scene, dict):
             errors.append(f"scene {i} not an object")
             continue
-        if "narration" not in scene:
+        has_dialogue = isinstance(scene.get("dialogue"), list) and len(scene.get("dialogue") or []) > 0
+        if "narration" not in scene and not has_dialogue:
             errors.append(f"scene {i} missing narration")
+        if "dialogue" in scene and scene["dialogue"] is not None:
+            if not isinstance(scene["dialogue"], list):
+                errors.append(f"scene {i} dialogue must be a list")
+            else:
+                for t_idx, turn in enumerate(scene["dialogue"]):
+                    if not isinstance(turn, dict) or not str(turn.get("text") or "").strip():
+                        errors.append(f"scene {i} dialogue[{t_idx}] missing text")
     return errors
 
 
@@ -49,4 +57,21 @@ def normalize_beat_sheet(
         lead = scene.get("focus_character") or (characters[i % len(characters)] if characters else "narrator")
         scene.setdefault("focus_character", lead)
         scene.setdefault("outfit", outfits.get(lead, scene.get("outfit", "")))
+        scene.setdefault("camera_movement", "static")
+        if scene.get("location_id"):
+            scene["location_id"] = str(scene["location_id"]).strip()
+        if isinstance(scene.get("dialogue"), list):
+            clean_turns = []
+            for turn in scene["dialogue"]:
+                if not isinstance(turn, dict):
+                    continue
+                clean_turns.append(
+                    {
+                        "speaker": str(turn.get("speaker") or lead),
+                        "text": str(turn.get("text") or "").strip(),
+                        "emotion": str(turn.get("emotion") or "neutral"),
+                        "pace": str(turn.get("pace") or "medium"),
+                    }
+                )
+            scene["dialogue"] = clean_turns
     return out

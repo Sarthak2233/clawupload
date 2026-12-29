@@ -73,6 +73,16 @@ def write_short_script(
     if prompt_override:
         user_content += f"\n\nAdditional Instructions: {prompt_override}"
 
+    try:
+        from services.compute_hub.llm_hook import try_hub_llm
+
+        hub_raw = try_hub_llm(system_prompt, user_content, task_label="script_short", max_tokens=1200)
+        if hub_raw:
+            cleaned = _clean_llm_script(hub_raw)
+            return cleaned[:1500] + "..." if len(cleaned) > 1500 else cleaned
+    except Exception as exc:
+        logger.debug("Colab Hub short script skipped: %s", exc)
+
     payload = {
         "model": os.getenv(
             "OPENROUTER_SCRIPT_MODEL",
@@ -155,6 +165,15 @@ def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | No
     user_content = user_tmpl.format(topic=topic, num_scenes=num_scenes)
     if prompt_override:
         user_content += f"\n\nAdditional Instructions: {prompt_override}"
+
+    try:
+        from services.compute_hub.llm_hook import try_hub_llm
+
+        hub_raw = try_hub_llm(system, user_content, task_label="script_long", max_tokens=4000)
+        if hub_raw:
+            return hub_raw
+    except Exception as exc:
+        logger.debug("Colab Hub long script skipped: %s", exc)
 
     payload = {
         "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),

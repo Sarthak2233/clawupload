@@ -64,10 +64,13 @@ See interactive diagram viewer in [`docs/architecture_viewer.html`](docs/archite
 
 ---
 
-## 5. Deployment Topology (Three-Node Tailnet)
+## 5. Deployment Topology (CPU VPS + Colab Batch Hub + OpenRouter Failover)
 
 See [`assets/svg_files/distributed_gpu_topology.svg`](assets/svg_files/distributed_gpu_topology.svg):
-- **Node 1 (Phone / Desktop Browser)** ↔ Tailscale ↔ **Node 2 (VPS Studio Docker Compose: `control_api :8080`, `redis`, `worker`, `scheduler`, `clawupload`)** ↔ Tailscale ↔ **Node 3 (Personal Laptop GPU: XTTS `:8020`, optional ComfyUI `:8188`; gTTS CPU fallback when offline)**.
+- **Phone / Desktop Browser** ↔ Tailscale ↔ **CPU VPS (Docker Compose: `control_api :8080`, `redis`, `worker`, `scheduler`, `clawupload`)** ↔
+  - **`rclone` mailbox (`./compute_hub` ↔ `MyDrive/ai-compute-hub/`, excluding `models/**`)** ↔ **On-Demand Google Colab GPU (`gpu_hub_worker.ipynb`, `127.0.0.1`, no tunnels)** — Tier 1
+  - **Direct OpenRouter API + CPU `gTTS`** — Tier 2 automatic failover whenever Colab is offline/stale/failed/timed out (`COLAB_HUB_SKIP_LOCAL_AI=1` skips local AI model probes by default).
+- **Optional Laptop Coding Agent (`googlecolab/colab-mcp`):** Lives only on the developer laptop to launch/debug Colab browser sessions—never installed on the headless VPS.
 
 ---
 

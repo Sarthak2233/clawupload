@@ -695,42 +695,42 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
 
   <g transform="translate(40, 290)">
     <rect width="920" height="270" fill="#1e293b" stroke="#334155" rx="10"/>
-    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE) &amp; Remaining M3–M7 Scope</text>
+    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE), Auto-Canon &amp; M8 Voice-Over</text>
 
     <g transform="translate(20, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#c084fc" rx="6"/>
-      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity Modes</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• off → placeholder stills only</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite (default) → OpenRouter + refs</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• full → ComfyUI HTTP queue</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Policy: warn_and_block_render</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• API: GET /v1/studio/capabilities</text>
+      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity &amp; Director Camera</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• colab_hub → openrouter fallback</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite / full (ComfyUI) / off</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.5">• zoom_ratio = 0.0 (NO forced zoom)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Motion only if shot_list asks</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• Character + Location refs staged</text>
       <rect x="14" y="158" width="252" height="24" fill="#581c87" rx="4"/>
-      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">CapabilityResolver pairing check</text>
+      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">director_camera_mode=True</text>
     </g>
 
     <g transform="translate(320, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#fbbf24" rx="6"/>
-      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">Cinema-Only Reuse</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• mode: cinema_only</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Required dim: universe_id</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Table: cinema_generations</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Never reads publish_generations</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• Repair cap: CLAWUPLOAD_CINEMA_REPAIR_MAX</text>
+      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">M8 Auto-Canon &amp; Voice-Over</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• portrait.py multi-angle canon pack</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• locations/&lt;loc&gt;.yaml plates</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.5">• Qwen3-TTS VoiceDesign (Apache 2.0)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Text → locked speaker WAV seed</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• dialogue_audio.py + turn pauses</text>
       <rect x="14" y="158" width="252" height="24" fill="#92400e" rx="4"/>
-      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Canon isolation enforced</text>
+      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Zero manual uploads required</text>
     </g>
 
     <g transform="translate(620, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#94a3b8" rx="6"/>
-      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Not Yet Shipped (M3–M7)</text>
+      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Remaining (phases.json)</text>
       <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• Movie YouTube upload + ledger</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Per-character dialogue TTS</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• ComfyUI clip workflow JSON</text>
-      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer</text>
-      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• cinema_shots composer mode</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Live Colab VoiceDesign check (M8)</text>
+      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Optional manual WAV upload UI</text>
+      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer (M7)</text>
+      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• Verified ComfyUI clip graphs</text>
       <rect x="14" y="158" width="252" height="24" fill="#334155" rx="4"/>
-      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">Tracked in phases.json</text>
+      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">cinema_only reuse isolated</text>
     </g>
   </g>
 """
@@ -740,8 +740,8 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
             height=600,
             bg_end="#1e1b4b",
             border="#6d28d9",
-            title="Movie / Universe Pipeline & Production Harness (M3–M7)",
-            subtitle="ProductionDirector, Story/CanonRefs/Board/Picture gates, VCE pairing, studio_media & cinema_only reuse",
+            title="Movie / Universe Pipeline, Director Camera & M8 Voice-Over",
+            subtitle="ProductionDirector, auto-canon packs, Qwen3-TTS VoiceDesign dialogue timeline, zero forced zoom & cinema_only reuse",
             body=body,
         ),
     )
@@ -1106,7 +1106,7 @@ def generate_distributed_gpu_topology_svg() -> None:
       <text x="12" y="150" fill="#38bdf8" font-weight="700">Operator Jobs (No CLI)</text>
       <text x="12" y="170" fill="#cbd5e1">• Home readiness + run dock</text>
       <text x="12" y="187" fill="#cbd5e1">• Topics CRUD · Produce</text>
-      <text x="12" y="204" fill="#cbd5e1">• Setup · New channel OAuth</text>
+      <text x="12" y="204" fill="#cbd5e1">• Setup · Secrets (channel OAuth)</text>
       <text x="12" y="221" fill="#cbd5e1">• Cinema brief &amp; approvals</text>
 
       <rect y="246" width="207" height="96" fill="#0f172a" stroke="#10b981" rx="6"/>
@@ -1132,7 +1132,7 @@ def generate_distributed_gpu_topology_svg() -> None:
       <text x="12" y="42" fill="#cbd5e1">• FastAPI /v1/* + static client/dist (/app/)</text>
       <text x="12" y="59" fill="#cbd5e1">• Async Shorts/Long/Movie runs</text>
       <text x="12" y="76" fill="#94a3b8">• Mounts: output, topics, universes,</text>
-      <text x="12" y="92" fill="#94a3b8">  assets/music, temp, logs, voices:ro, client/dist:ro</text>
+      <text x="12" y="92" fill="#94a3b8">  assets/music, temp, logs, compute_hub</text>
 
       <rect y="118" width="312" height="82" fill="#0f172a" stroke="#334155" rx="6"/>
       <text x="12" y="140" fill="#c084fc" font-weight="700">redis + worker + scheduler + clawupload</text>
@@ -1151,37 +1151,40 @@ def generate_distributed_gpu_topology_svg() -> None:
 
   <path d="M 665 250 L 715 250" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow-green)"/>
   <path d="M 715 360 L 665 360" stroke="#a855f7" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrow-purple)"/>
-  <text x="690" y="238" fill="#34d399" font-size="9" font-weight="600" text-anchor="middle">Tailscale</text>
-  <text x="690" y="382" fill="#c084fc" font-size="8.5" text-anchor="middle">Optional</text>
+  <text x="690" y="238" fill="#34d399" font-size="9" font-weight="600" text-anchor="middle">rclone</text>
+  <text x="690" y="382" fill="#c084fc" font-size="8.5" text-anchor="middle">Outputs</text>
 
-  <!-- NODE 3: PERSONAL LAPTOP -->
+  <!-- NODE 3: ON-DEMAND COLAB GPU HUB + OPENROUTER FALLBACK -->
   <g transform="translate(715, 112)">
     <rect width="245" height="408" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="1.5" rx="10" filter="url(#glow)"/>
     <rect width="245" height="30" fill="#7c3aed" rx="10"/><rect y="18" width="245" height="12" fill="#7c3aed"/>
-    <text x="14" y="20" fill="#fff" font-size="12.5" font-weight="700">Node 3: Laptop (GPU Plane)</text>
-    <g transform="translate(14, 46)" font-size="10.2">
-      <rect width="217" height="130" fill="#0f172a" stroke="#10b981" rx="6"/>
-      <text x="12" y="22" fill="#34d399" font-weight="700">XTTS v2 Server (:8020)</text>
-      <text x="12" y="42" fill="#cbd5e1">• scripts/start_xtts_api.py</text>
-      <text x="12" y="59" fill="#cbd5e1">• voice.xtts_service_url</text>
-      <text x="12" y="76" fill="#cbd5e1">  (Tailscale MagicDNS)</text>
-      <text x="12" y="96" fill="#94a3b8">• Offline → VPS falls back</text>
-      <text x="12" y="112" fill="#94a3b8">  to gTTS without failing</text>
+    <text x="14" y="20" fill="#fff" font-size="12" font-weight="700">Compute: Colab Hub → OpenRouter</text>
+    <g transform="translate(14, 46)" font-size="10.0">
+      <rect width="217" height="162" fill="#0f172a" stroke="#10b981" rx="6"/>
+      <text x="12" y="21" fill="#34d399" font-weight="700">Tier 1: Colab Hub (Zero Tunnel)</text>
+      <text x="12" y="39" fill="#cbd5e1">• route.{llm,image,video,voice}</text>
+      <text x="12" y="55" fill="#cbd5e1">• free_t4 (15GB): stage-batched</text>
+      <text x="12" y="70" fill="#94a3b8">  qwen3:8b | SDXL | Qwen3-TTS</text>
+      <text x="12" y="86" fill="#cbd5e1">• free_tpu_v5e1: llm_batch only</text>
+      <text x="12" y="101" fill="#94a3b8">  media → defer_to_t4 | openrouter</text>
+      <text x="12" y="117" fill="#cbd5e1">• pro_l4/a100: FLUX | Wan 14B</text>
+      <text x="12" y="133" fill="#94a3b8">• inputs/ refs · 30s hb · STOP</text>
+      <text x="12" y="149" fill="#34d399">• No orphan jobs offline</text>
 
-      <rect y="144" width="217" height="114" fill="#0f172a" stroke="#a855f7" rx="6"/>
-      <text x="12" y="166" fill="#c084fc" font-weight="700">Optional ComfyUI (full mode)</text>
-      <text x="12" y="186" fill="#cbd5e1">• COMFYUI_BASE_URL</text>
-      <text x="12" y="203" fill="#cbd5e1">• COMFYUI_WORKFLOW_STILL_JSON</text>
-      <text x="12" y="220" fill="#94a3b8">• Local cinema still gen</text>
-      <text x="12" y="237" fill="#fbbf24">• Clip workflow planned (M7)</text>
+      <rect y="174" width="217" height="94" fill="#0f172a" stroke="#38bdf8" rx="6"/>
+      <text x="12" y="195" fill="#38bdf8" font-weight="700">Tier 2: Budget OpenRouter</text>
+      <text x="12" y="214" fill="#cbd5e1">• Offline / route=off / fail →</text>
+      <text x="12" y="230" fill="#cbd5e1">  OpenRouter budget defaults</text>
+      <text x="12" y="246" fill="#cbd5e1">• Voice: gTTS CPU fallback</text>
+      <text x="12" y="261" fill="#94a3b8">• Tier 3: Placeholder stills</text>
 
-      <rect y="272" width="217" height="70" fill="#0f172a" stroke="#334155" stroke-dasharray="4,3" rx="6"/>
-      <text x="12" y="294" fill="#e2e8f0" font-weight="700">External Cloud API (not laptop)</text>
-      <text x="12" y="313" fill="#94a3b8">• OpenRouter called by VPS in</text>
-      <text x="12" y="328" fill="#94a3b8">  lite/publish modes (scripts/media)</text>
+      <rect y="280" width="217" height="62" fill="#0f172a" stroke="#334155" stroke-dasharray="4,3" rx="6"/>
+      <text x="12" y="301" fill="#e2e8f0" font-weight="700">Precedence &amp; Safety</text>
+      <text x="12" y="318" fill="#94a3b8">• env &gt; StudioState &gt; default</text>
+      <text x="12" y="333" fill="#94a3b8">• Excludes models/** · No secrets</text>
     </g>
   </g>
-  <text x="500" y="556" fill="#94a3b8" font-size="11" text-anchor="middle">Private mesh only — no public domain, no App Store, no GPU required on the VPS</text>
+  <text x="500" y="556" fill="#94a3b8" font-size="11" text-anchor="middle">Zero local AI models by default · No public tunnels · Secrets stay strictly on VPS</text>
 """
     _write_svg(
         "distributed_gpu_topology.svg",
@@ -1189,8 +1192,8 @@ def generate_distributed_gpu_topology_svg() -> None:
             height=600,
             bg_end="#111827",
             border="#334155",
-            title="Deployment Topology — Three-Node Tailscale Mesh",
-            subtitle="Phone/Desktop PWA ↔ CPU VPS Studio (Docker Compose) ↔ Personal Laptop GPU (XTTS + optional ComfyUI)",
+            title="Deployment Topology — Dual-Budget Colab Hub + OpenRouter",
+            subtitle="Phone/Desktop PWA ↔ CPU VPS (Docker + rclone) ↔ Free T4/TPU or Pro L4/A100 ↔ OpenRouter budget failover",
             body=body,
         ),
     )

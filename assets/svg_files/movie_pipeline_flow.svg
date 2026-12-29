@@ -32,8 +32,8 @@
   <rect width="1000" height="600" fill="url(#bgGrad)" rx="16"/>
   <rect x="20" y="20" width="960" height="560" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="6,6" rx="12"/>
   <g transform="translate(40, 50)">
-    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Movie / Universe Pipeline &amp; Production Harness (M3–M7)</text>
-    <text x="0" y="22" fill="#94a3b8" font-size="12.5">ProductionDirector, Story/CanonRefs/Board/Picture gates, VCE pairing, studio_media &amp; cinema_only reuse</text>
+    <text x="0" y="0" fill="#f8fafc" font-size="22" font-weight="700">Movie / Universe Pipeline, Director Camera &amp; M8 Voice-Over</text>
+    <text x="0" y="22" fill="#94a3b8" font-size="12.5">ProductionDirector, auto-canon packs, Qwen3-TTS VoiceDesign dialogue timeline, zero forced zoom &amp; cinema_only reuse</text>
   </g>
 
   <g transform="translate(40, 102)">
@@ -107,42 +107,42 @@
 
   <g transform="translate(40, 290)">
     <rect width="920" height="270" fill="#1e293b" stroke="#334155" rx="10"/>
-    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE) &amp; Remaining M3–M7 Scope</text>
+    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE), Auto-Canon &amp; M8 Voice-Over</text>
 
     <g transform="translate(20, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#c084fc" rx="6"/>
-      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity Modes</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• off → placeholder stills only</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite (default) → OpenRouter + refs</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• full → ComfyUI HTTP queue</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Policy: warn_and_block_render</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• API: GET /v1/studio/capabilities</text>
+      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity &amp; Director Camera</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• colab_hub → openrouter fallback</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite / full (ComfyUI) / off</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.5">• zoom_ratio = 0.0 (NO forced zoom)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Motion only if shot_list asks</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• Character + Location refs staged</text>
       <rect x="14" y="158" width="252" height="24" fill="#581c87" rx="4"/>
-      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">CapabilityResolver pairing check</text>
+      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">director_camera_mode=True</text>
     </g>
 
     <g transform="translate(320, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#fbbf24" rx="6"/>
-      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">Cinema-Only Reuse</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• mode: cinema_only</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Required dim: universe_id</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Table: cinema_generations</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Never reads publish_generations</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• Repair cap: CLAWUPLOAD_CINEMA_REPAIR_MAX</text>
+      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">M8 Auto-Canon &amp; Voice-Over</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• portrait.py multi-angle canon pack</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• locations/&lt;loc&gt;.yaml plates</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.5">• Qwen3-TTS VoiceDesign (Apache 2.0)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="10">• Text → locked speaker WAV seed</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="10">• dialogue_audio.py + turn pauses</text>
       <rect x="14" y="158" width="252" height="24" fill="#92400e" rx="4"/>
-      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Canon isolation enforced</text>
+      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Zero manual uploads required</text>
     </g>
 
     <g transform="translate(620, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#94a3b8" rx="6"/>
-      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Not Yet Shipped (M3–M7)</text>
+      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Remaining (phases.json)</text>
       <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• Movie YouTube upload + ledger</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Per-character dialogue TTS</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• ComfyUI clip workflow JSON</text>
-      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer</text>
-      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• cinema_shots composer mode</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Live Colab VoiceDesign check (M8)</text>
+      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Optional manual WAV upload UI</text>
+      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer (M7)</text>
+      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• Verified ComfyUI clip graphs</text>
       <rect x="14" y="158" width="252" height="24" fill="#334155" rx="4"/>
-      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">Tracked in phases.json</text>
+      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">cinema_only reuse isolated</text>
     </g>
   </g>
 

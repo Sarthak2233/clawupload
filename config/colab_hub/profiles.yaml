@@ -1,0 +1,94 @@
+# Non-secret hardware profiles for the zero-tunnel Google Colab Batch Compute Hub.
+# Works seamlessly on BOTH Free tier (T4 15GB / TPU v5e-1 16GB HBM) and Paid Pro/Ultra (L4 / A100).
+# Never put API keys, OAuth tokens, or bearer tokens in this file or in MyDrive/ai-compute-hub/.
+
+queue_root: "MyDrive/ai-compute-hub"
+heartbeat_stale_sec: 180
+heartbeat_interval_sec: 30
+max_session_minutes: 60
+auto_unassign_when_idle: true
+config_precedence: "env_override > studio_state > default"
+
+budget_modes:
+  auto: "Match whatever runtime Colab advertises; free_t4 clips default off -> OpenRouter/stills."
+  free: "Stay on free T4 / TPU v5e-1 quotas; defer or route heavy video clips per allow_free_t4_clips."
+  pro: "Enable L4 / A100 quantized 14B video workflows and LoRA training."
+
+tts_engines:
+  qwen3_tts:
+    license: "Apache-2.0 (commercial OK)"
+    cloning: true
+    voice_design: true
+    vram_gb: "4-8"
+  kokoro:
+    license: "Apache-2.0 (commercial OK)"
+    cloning: false
+    voice_design: false
+    vram_gb: "<1"
+  zonos:
+    license: "Apache-2.0 (commercial OK)"
+    cloning: true
+    voice_design: false
+    vram_gb: "6-10"
+  xtts_v2:
+    license: "CPML (non-commercial only)"
+    cloning: true
+    voice_design: false
+    vram_gb: "4-6"
+
+gpu_tiers:
+  free_t4:
+    plan: "Free (dynamic quota, ~12.7 GiB system RAM, native FP16/INT8)"
+    vram_gb: 15
+    capabilities: [hello_gpu, llm_batch, tts_batch, xtts_batch, tts_voice_design, whisper_transcribe, comfy_still, comfy_clip, python_script]
+    ollama_model: "qwen3:8b"
+    image_workflow: "sdxl_lightning_still.json"
+    image_workflow_alt: "flux_schnell_q4_still.json"
+    video_workflow: "ltx_video_2b_clip.json"
+    allow_video_clips_default: false
+    tts_engine: "qwen3_tts"
+    tts_model_id: "Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+    voice_design_model_id: "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    whisper_model: "small"
+    local_ports:
+      ollama: "http://127.0.0.1:11434"
+      comfyui: "http://127.0.0.1:8188"
+
+  free_tpu_v5e1:
+    plan: "Free (region/quota dependent) or Paid — 16 GiB HBM, native BF16"
+    vram_gb: 16
+    capabilities: [hello_gpu, llm_batch, python_script]
+    hf_llm_model: "Qwen/Qwen3-8B"
+    unsupported_media_note: "ComfyUI, Ollama, XTTS, and Qwen3-TTS CUDA kernels are incompatible with TPU/XLA. Defer media/audio jobs to free_t4 or fail over to OpenRouter/gTTS."
+
+  pro_l4:
+    plan: "Pro (~200 CCU/mo, 24 GB VRAM, ~53 GB RAM, native BF16/FP8)"
+    vram_gb: 24
+    capabilities: [hello_gpu, llm_batch, tts_batch, xtts_batch, tts_voice_design, whisper_transcribe, comfy_still, comfy_clip, blender_render, python_script]
+    ollama_model: "qwen3:14b"
+    image_workflow: "flux_schnell_q4_still.json"
+    video_workflow: "wan_2_1_14b_gguf_clip.json"
+    allow_video_clips_default: true
+    tts_engine: "qwen3_tts"
+    tts_model_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    voice_design_model_id: "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    whisper_model: "large-v3-turbo"
+
+  pro_a100:
+    plan: "Pro / Ultra (200-1000 CCU/mo, 40-80 GB VRAM)"
+    vram_gb: 40
+    capabilities: [hello_gpu, llm_batch, tts_batch, xtts_batch, tts_voice_design, whisper_transcribe, comfy_still, comfy_clip, blender_render, python_script, train_lora]
+    ollama_model: "qwen3:14b"
+    image_workflow: "flux_schnell_q4_still.json"
+    video_workflow: "wan_2_1_14b_gguf_clip.json"
+    allow_video_clips_default: true
+    tts_engine: "qwen3_tts"
+    tts_model_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    voice_design_model_id: "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    whisper_model: "large-v3"
+
+fallback:
+  skip_local_ai: true
+  failover_to_openrouter: true
+  voice_fallback: "gtts"
+  visual_safety_net: "placeholder"

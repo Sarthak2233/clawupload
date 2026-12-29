@@ -6,25 +6,25 @@ Cursor plan YAML may disagree—use **[`harness/state/PLAN_INDEX.md`](../harness
 
 Schema: [studio_catalog_schema.md](studio_catalog_schema.md). Operator commands: [OPERATIONS_MANUAL.md §15](OPERATIONS_MANUAL.md).
 
-## Shipped (MVP)
+## Shipped (MVP + M8)
 
 | Area | What works today |
 |------|------------------|
 | **Catalog** | `app/services/studio_catalog/` — DSN `CLAWUPLOAD_CATALOG_DSN` (`sqlite:///` default, `memory://` tests). Public imports **only** from `services.studio_catalog.api`. |
 | **Publish vertical** | Cross-channel exact-hash reuse, then similar-prompt reuse, on shorts/long image/clip generation; CLI `./run.sh catalog publish-stats`. |
 | **Cinema vertical** | Universe registry sync, cinema catalog session; `CinemaCanonReuseService` (vertical-local reuse, never `publish_*`); `./run.sh catalog cinema-stats`. |
-| **Universes** | YAML under `universes/<id>/`; CLI `./run.sh universe list|show|init`, `character add`, `series add`. Control API can create a universe, add a character, and generate a portrait still into `characters/refs/`. |
+| **Universes & Auto-Canon (`M8`)** | YAML under `universes/<id>/`; auto-generated **Character Canon Packs** (`front`/`three_quarter`/`full_body`), **Location Plates** (`locations/<loc>.yaml`), and **Character Voice Seeds** (`Qwen3-TTS VoiceDesign`, Apache 2.0 — zero manual recordings required!). |
+| **Director Camera (`M8`)** | `movie_assembler.py` sets `zoom_ratio=0.0` + `director_camera_mode=True`: zero forced Ken Burns zoom; `push_in`/`pull_back`/`pan` run **only** when `shot_list.json` asks. *(Shorts/Long keep `0.02`.)* |
+| **Multi-Speaker Dialogue (`M8`)** | Optional `dialogue[]` turns in `beat_sheet_schema.py`, Colab GPU Hub-aware `resolve_voice_plan()` (`multi_tts_hub` → `multi_xtts` → `narrator_gtts`), speaker-hashed cache keys, and `dialogue_audio.py` timeline stitcher. |
 | **Movie run** | `./run.sh run --pipeline movie` with required flags; `--review-only` for planning artifacts only. |
-| **Render path** | LLM beat sheet (with fallback), shot list, continuity report; `studio_media` stills with aspect + reference images; `generate_clip` for video shots; shared `composer.create_video` → `final.mp4` when not review-only. Placeholder backend remains the offline default. |
-| **Control API** | Bearer-required Control API; Compose `control_api` service; async movie runs, list/get, approve, resume. |
-| **Production harness (M6 partial)** | `ProductionDirector` calls planning QC, bounded repair, and post-render master QC. Approvals support `Story`, `CanonRefs`, `Board`, and `Picture`; full continuity arms `Board` and `Picture`. |
-| **VCE pairing (M7 partial)** | `CapabilityResolver`, `GET /v1/studio/capabilities`, `warn_and_block_render` on incompatible visual backend pairings. |
+| **Control API & PWA** | Bearer-required Control API; async movie runs, approvals, canon packs, location plates, voice seed trigger. |
 
-## Not shipped (see `acceptance_remaining` on M3–M7 in phases.json)
+## Remaining (`acceptance_remaining` in phases.json)
 
-- Movie **YouTube upload** and full episode ledger
-- Per-character dialogue TTS timeline, `cinema_shots` composer mode
-- Inferential vision shot reviewer and ComfyUI clip workflow
+- Movie **YouTube upload** and full episode ledger (`M3`)
+- Live Colab verification of `Qwen3-TTS VoiceDesign` WAV quality & multi-speaker episode render (`M8`)
+- Optional manual WAV/reference upload UI in `CinemaScreen` (`M8`)
+- Inferential vision shot reviewer and ComfyUI clip workflow (`M6`/`M7`)
 
 ## Product tracks
 

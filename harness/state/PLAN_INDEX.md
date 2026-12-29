@@ -5,7 +5,9 @@
 
 | Plan file | Role | Agent guidance |
 |-----------|------|----------------|
-| [`.cursor/plans/new_channel_setup_148d00c9.plan.md`](../../.cursor/plans/new_channel_setup_148d00c9.plan.md) | **Latest (Dec 28)** — per-channel credential folders (`output/channels/<CHANNEL>/`) + new-channel Setup UI | Implemented; verification & hardening completed in remediation pass. |
+| [`docs/COMPUTE_HUB_GUIDE.md`](../../docs/COMPUTE_HUB_GUIDE.md) | **Implemented (Dec 29, `colab-compute-hub`)** — Dual-budget Free `T4`/`TPU v5e-1` & Pro `L4`/`A100` Hub, 4 boolean route toggles, `compute_hub_fitness.py`, and Phase `M8` Character Voice-Over + auto-canon + director-only camera | Live Drive/Colab + `rclone` activation next. |
+| [`plans/google_colab_compute_hub_plan.md`](../../plans/google_colab_compute_hub_plan.md) | **Initial Hub Architecture (Dec 28, `colab-compute-hub`)** — Superseded in detail by `COMPUTE_HUB_GUIDE.md` | Keep for architecture context. |
+| [`.cursor/plans/new_channel_setup_148d00c9.plan.md`](../../.cursor/plans/new_channel_setup_148d00c9.plan.md) | **Completed (Dec 28)** — per-channel credential folders (`output/channels/<CHANNEL>/`) + new-channel Setup UI | Implemented; verification & hardening completed in remediation pass. |
 | [`.cursor/plans/phase_remediation_program_9daa06f0.plan.md`](../../.cursor/plans/phase_remediation_program_9daa06f0.plan.md) | **Completed (Dec 27)** — Waves 0–9 remediation + `CONTROL_PLANE_UI.md` | Superseded by `phases.json` status. |
 | [`.cursor/plans/phase_remediation_program_c407f0d7.plan.md`](../../.cursor/plans/phase_remediation_program_c407f0d7.plan.md) | **Historical (Dec 27)** — earlier remediation draft | Superseded by `9daa06f0` + `phases.json`. |
 | [`.cursor/plans/studio_media_consolidation_9d707f04.plan.md`](../../.cursor/plans/studio_media_consolidation_9d707f04.plan.md) | **Completed (Dec 27)** — shared `services/studio_media` OpenRouter backends | Code matches (`734972e`). |

@@ -89,6 +89,25 @@ DEFAULT_STATE: Dict[str, Any] = {
         "redis_url": os.getenv("REDIS_URL", "redis://localhost:6379/0"),
         "celery_broker_url": os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0"),
     },
+    "compute_hub": {
+        "enabled": True,
+        "skip_local_ai": True,
+        "failover_to_openrouter": True,
+        "budget_mode": "auto",
+        "tpu_media_policy": "openrouter",
+        "tts_engine": "qwen3_tts",
+        "allow_free_t4_clips": False,
+        "route": {
+            "llm": True,
+            "image": True,
+            "video": True,
+            "voice": True,
+            "transcribe": True,
+        },
+        "heartbeat_stale_sec": 180,
+        "wait_seconds": 180,
+        "hub_dir": os.getenv("COLAB_HUB_DIR", "compute_hub"),
+    },
     "scheduler": {
         "enabled": False,  # Global master kill-switch (disabled by default)
         "channels": {},  # Per-channel full independent profiles

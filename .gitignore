@@ -36,6 +36,7 @@ output/channels/
 output/
 temp/
 logs/
+/compute_hub/
 
 # Voice cache (can be large)
 voices/*.wav

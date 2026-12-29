@@ -101,6 +101,32 @@ def _parse_llm_json(content: str) -> dict | None:
     return None
 
 
+def _resolve_script_model() -> str:
+    env_val = os.getenv("OPENROUTER_SCRIPT_MODEL", "").strip()
+    if env_val:
+        return env_val
+    try:
+        from core.state import state
+
+        st_val = str(state.get("cinema.script_model") or "").strip()
+        if st_val:
+            return st_val
+    except Exception:
+        pass
+    try:
+        from core.config import load_config
+
+        caps = load_config("model_capabilities") or {}
+        budget = (caps.get("budget_defaults") or {}).get("script_model")
+        default = (caps.get("defaults") or {}).get("script_model")
+        chosen = str(budget or default or "").strip()
+        if chosen:
+            return chosen
+    except Exception:
+        pass
+    return "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+
+
 def _request_llm_beat_sheet(
     *,
     premise: str,
@@ -111,9 +137,6 @@ def _request_llm_beat_sheet(
     bible: UniverseBible,
     series_id: str | None,
 ) -> dict | None:
-    api_key = _get_openrouter_api_key()
-    if not api_key:
-        return None
     system, user_tmpl = _load_beat_sheet_prompts()
     user_content = user_tmpl.format(
         premise=premise,
@@ -126,11 +149,34 @@ def _request_llm_beat_sheet(
         scene_count=budget.scene_count,
         words_per_scene=budget.words_per_scene_ceiling,
     )
+    # Try Colab Compute Hub LLM first (GPU Ollama or TPU v5e-1 transformers)
+    try:
+        from services.compute_hub.llm_hook import try_hub_llm
+
+        hub_raw = try_hub_llm(system, user_content, task_label="cinema_beat_sheet", max_tokens=8000)
+        if hub_raw:
+            parsed_hub = _parse_llm_json(hub_raw)
+            if parsed_hub:
+                errs = validate_beat_sheet_payload(parsed_hub, expected_scene_count=budget.scene_count)
+                if not errs:
+                    parsed_hub["source"] = "colab_hub_llm"
+                    return normalize_beat_sheet(
+                        parsed_hub,
+                        premise=premise,
+                        universe_id=universe_id,
+                        series_id=series_id,
+                        characters=characters,
+                        outfits=outfits,
+                        default_aspect_ratio=bible.default_aspect_ratio,
+                    )
+    except Exception as exc:
+        logger.debug("Colab Hub beat sheet skipped: %s", exc)
+
+    api_key = _get_openrouter_api_key()
+    if not api_key:
+        return None
     payload = {
-        "model": os.getenv(
-            "OPENROUTER_SCRIPT_MODEL",
-            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        ),
+        "model": _resolve_script_model(),
         "max_tokens": 8000,
         "messages": [
             {"role": "system", "content": system},

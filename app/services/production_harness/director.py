@@ -294,11 +294,26 @@ class ProductionDirector:
             return
 
         p = self.pipeline
+        reg = UniverseRegistry()
         temp_root = os.path.join("temp", "movies", p.run_id)
         video_cfg = dict(p.config)
         video_cfg.setdefault("aspect_ratio", aspect)
         visual_backend = resolve_visual_backend(plan.effective_backend)
-        char_refs: dict[str, list[str]] = {sheet.id: list(sheet.reference_images or []) for sheet in sheets}
+        uni_base = reg.universe_path(p.universe_id)
+        char_refs: dict[str, list[str]] = {
+            sheet.id: [str(uni_base / r) if not os.path.isabs(r) else r for r in (sheet.reference_images or [])]
+            for sheet in sheets
+        }
+        loc_refs: dict[str, list[str]] = {}
+        try:
+            for loc_id in reg.list_locations(p.universe_id):
+                loc = reg.load_location(p.universe_id, loc_id)
+                loc_refs[loc_id] = [
+                    str(uni_base / r) if not os.path.isabs(r) else r for r in (loc.reference_images or [])
+                ]
+        except Exception:
+            loc_refs = {}
+        char_sheets = {sheet.id: sheet for sheet in sheets}
         final_path = compose_movie_mp4(
             beat_sheet=beat_sheet,
             video_config=video_cfg,
@@ -313,6 +328,10 @@ class ProductionDirector:
             include_music=bool(p.config.get("include_music", False)),
             visual_backend=visual_backend,
             character_refs=char_refs,
+            location_refs=loc_refs,
+            character_sheets=char_sheets,
+            assembly_mode=str(manifest.get("assembly_mode") or "rolling_movie"),
+            default_music_path=bible.default_music_path,
         )
         duration = float(p.config.get("duration_budget_sec", 180))
         budget = compute_budget(duration, p.config)

@@ -595,6 +595,101 @@ def universe_character_add(
     rprint(f"[green]Wrote[/green] {path}")
 
 
+@character_app.command("canon-pack")
+def universe_character_canon_pack(
+    universe_id: str = typer.Argument(...),
+    char_id: str = typer.Argument(...),
+):
+    """Auto-generate multi-angle character reference sheets from text traits (no manual uploads)."""
+    from services.universe.portrait import generate_character_canon_pack
+
+    try:
+        rels = generate_character_canon_pack(universe_id, char_id)
+    except FileNotFoundError as exc:
+        rprint(f"[red]Not found:[/red] {exc}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Generated {len(rels)} canon ref(s):[/green] {', '.join(rels)}")
+
+
+@character_app.command("voice-generate")
+def universe_character_voice_generate(
+    universe_id: str = typer.Argument(...),
+    char_id: str = typer.Argument(...),
+    voice_profile: Optional[str] = typer.Option(None, "--voice-profile", help="Text voice description for Qwen3-TTS VoiceDesign"),
+):
+    """Auto-generate a canonical character voice seed WAV from text description (Qwen3-TTS VoiceDesign)."""
+    from services.universe.registry import UniverseRegistry
+    from services.universe.voice_seed import generate_voice_seed
+
+    reg = UniverseRegistry()
+    if voice_profile:
+        try:
+            reg.set_character_voice(universe_id, char_id, voice_profile=voice_profile)
+        except FileNotFoundError as exc:
+            rprint(f"[red]Not found:[/red] {exc}")
+            raise typer.Exit(code=1)
+    try:
+        rel = generate_voice_seed(universe_id, char_id, registry=reg)
+    except Exception as exc:
+        rprint(f"[red]Voice seed generation failed:[/red] {exc}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Locked voice seed:[/green] {rel}")
+
+
+location_app = typer.Typer(help="Environment / location canon sheets")
+universe_app.add_typer(location_app, name="location")
+
+
+@location_app.command("list")
+def universe_location_list(universe_id: str = typer.Argument(...)):
+    from services.universe.registry import UniverseRegistry
+
+    for loc_id in UniverseRegistry().list_locations(universe_id):
+        rprint(loc_id)
+
+
+@location_app.command("add")
+def universe_location_add(
+    universe_id: str = typer.Argument(...),
+    loc_id: str = typer.Argument(...),
+    display_name: Optional[str] = typer.Option(None, "--display-name"),
+    traits: str = typer.Option("", "--traits"),
+    lighting: str = typer.Option("", "--lighting"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    try:
+        reg.load_bible(universe_id)
+        path = reg.add_location(
+            universe_id,
+            loc_id,
+            display_name=display_name,
+            environment_traits=traits,
+            lighting_default=lighting,
+        )
+    except (FileNotFoundError, FileExistsError) as exc:
+        rprint(f"[red]Location error:[/red] {exc}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Wrote[/green] {path}")
+
+
+@location_app.command("plate")
+def universe_location_plate(
+    universe_id: str = typer.Argument(...),
+    loc_id: str = typer.Argument(...),
+):
+    """Auto-generate a canonical establishing plate for an environment/location."""
+    from services.universe.location_plate import generate_location_plate
+
+    try:
+        rel = generate_location_plate(universe_id, loc_id)
+    except FileNotFoundError as exc:
+        rprint(f"[red]Not found:[/red] {exc}")
+        raise typer.Exit(code=1)
+    rprint(f"[green]Generated location plate:[/green] {rel}")
+
+
 series_app = typer.Typer(help="Series arcs")
 universe_app.add_typer(series_app, name="series")
 
@@ -1076,6 +1171,124 @@ def diagrams_status():
         console.print(table)
     else:
         rprint("[bold red]❌ assets/svg_files directory missing.[/bold red]")
+
+
+hub_app = typer.Typer(help="Zero-tunnel Google Colab Batch Compute Hub queue commands")
+app.add_typer(hub_app, name="hub")
+
+
+@hub_app.command("status")
+def hub_status():
+    """Show Colab Compute Hub heartbeat, routes, capabilities, and queue counts."""
+    from services.compute_hub.client import ComputeHubClient
+
+    summary = ComputeHubClient().status_summary()
+    state_txt = "[green]Online[/green]" if summary["online"] else "[yellow]Offline[/yellow]"
+    rprint(f"Colab Compute Hub: {state_txt} (dir={summary['hub_dir']}, writable={summary['writable']})")
+    if not summary["writable"]:
+        rprint(
+            f"[red]Warning:[/red] Hub folder is not writable (often root-owned by Docker). "
+            f'Run: sudo chown -R "$USER:$USER" {summary["hub_dir"]}'
+        )
+    if summary.get("stop_requested"):
+        rprint("[yellow]STOP sentinel active:[/yellow] Colab worker will exit after the current job.")
+    routes = summary.get("routes") or {}
+    route_txt = " ".join(f"{k}={'hub' if v else 'or'}" for k, v in routes.items())
+    rprint(
+        f"Budget: {summary['budget_mode']} · TPU policy: {summary['tpu_media_policy']} · "
+        f"TTS: {summary['tts_engine']} · Free T4 clips: {summary['allow_free_t4_clips']}"
+    )
+    rprint(f"Routes: {route_txt}")
+    rprint(
+        f"Skip local AI: {summary['skip_local_ai']} · "
+        f"Failover to OpenRouter: {summary['failover_to_openrouter']}"
+    )
+    if summary.get("profile") or summary.get("gpu"):
+        rprint(
+            f"Runtime: {summary.get('profile') or 'legacy'} · GPU: {summary.get('gpu') or '?'} · "
+            f"age={summary.get('age_sec')}s"
+        )
+    if summary.get("capabilities"):
+        rprint(f"Capabilities: {', '.join(summary['capabilities'])}")
+    c = summary["counts"]
+    rprint(
+        f"Queue: pending={c['pending']} running={c['running']} "
+        f"done={c['done']} failed={c['failed']}"
+    )
+
+
+@hub_app.command("clean")
+def hub_clean(
+    yes: bool = typer.Option(False, "--yes", "-y", help="Delete stale pending/*.json manifests without prompting"),
+):
+    """Remove stale pending job manifests from jobs/pending/ (never touches running/)."""
+    from services.compute_hub.client import ComputeHubClient
+
+    client = ComputeHubClient()
+    pending_count = client.status_summary()["counts"]["pending"]
+    if pending_count == 0:
+        rprint("No pending jobs to clean.")
+        return
+    if not yes and not typer.confirm(f"Remove {pending_count} pending manifest(s) from {client.pending_dir}?"):
+        rprint("Cancelled.")
+        return
+    removed = client.clear_pending()
+    rprint(f"[green]Removed {removed} pending manifest(s).[/green]")
+
+
+@hub_app.command("stop")
+def hub_stop():
+    """Write the STOP sentinel so Colab worker and rclone daemon exit cleanly."""
+    from services.compute_hub.client import ComputeHubClient
+
+    path = ComputeHubClient().write_stop_sentinel()
+    rprint(f"[yellow]STOP sentinel written:[/yellow] {path}")
+
+
+@hub_app.command("resume")
+def hub_resume():
+    """Remove the STOP sentinel so Colab worker can run again."""
+    from services.compute_hub.client import ComputeHubClient
+
+    removed = ComputeHubClient().clear_stop_sentinel()
+    rprint("[green]STOP sentinel cleared.[/green]" if removed else "No STOP sentinel present.")
+
+
+@hub_app.command("export")
+def hub_export(
+    task: str = typer.Option(..., "--task", help="Task type (e.g. comfy_still, comfy_clip, xtts_batch, llm_batch, blender_render)"),
+    prompt: str = typer.Option("", "--prompt", help="Prompt text for generation tasks"),
+    job_id: str = typer.Option(..., "--job-id", help="Unique job id"),
+    project: str = typer.Option("clawupload", "--project", help="Project namespace"),
+    gpu_tier: str = typer.Option("T4_light", "--gpu-tier", help="Preferred GPU tier (T4_light, L4_media, A100_heavy)"),
+):
+    """Queue a job manifest into jobs/pending/ (no secrets allowed)."""
+    from services.compute_hub.client import ComputeHubClient
+    from services.compute_hub.models import HubJob
+
+    job = HubJob(
+        job_id=job_id,
+        project=project,
+        task_type=task,
+        preferred_gpu_tier=gpu_tier,
+        inputs={"prompt": prompt} if prompt else {},
+    )
+    target = ComputeHubClient().submit_job(job)
+    rprint(f"[green]Queued:[/green] {target}")
+
+
+@hub_app.command("ingest")
+def hub_ingest(
+    job_id: str = typer.Option(..., "--job-id", help="Completed job id"),
+    dest: str = typer.Option(..., "--dest", help="Local destination folder"),
+    project: str = typer.Option("clawupload", "--project", help="Project namespace"),
+):
+    """Copy completed output files from the compute hub into a local folder."""
+    from services.compute_hub.client import ComputeHubClient
+
+    copied = ComputeHubClient().ingest_job(job_id, dest, project=project)
+    rprint(f"[green]Ingested {len(copied)} file(s)[/green] into {dest}")
+
 
 if __name__ == "__main__":
     app()
