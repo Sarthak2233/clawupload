@@ -138,6 +138,7 @@ def _request_llm_beat_sheet(
     outfits: dict[str, str],
     bible: UniverseBible,
     series_id: str | None,
+    plot_mandates: list[str] | None = None,
 ) -> dict | None:
     system, user_tmpl = _load_beat_sheet_prompts()
     user_content = user_tmpl.format(
@@ -151,6 +152,10 @@ def _request_llm_beat_sheet(
         scene_count=budget.scene_count,
         words_per_scene=budget.words_per_scene_ceiling,
     )
+    if plot_mandates:
+        bullets = "\n".join(f"- {m.strip()}" for m in plot_mandates if m and m.strip())
+        if bullets:
+            user_content += f"\n\nCreator Plot Mandates (MUST honor in the story):\n{bullets}"
     # Try Colab Compute Hub LLM first (GPU Ollama or TPU v5e-1 transformers)
     try:
         from services.compute_hub.llm_hook import try_hub_llm
@@ -276,6 +281,7 @@ def build_beat_sheet(
     outfits: dict[str, str],
     bible: UniverseBible,
     series_id: str | None = None,
+    plot_mandates: list[str] | None = None,
     force_stub: bool = False,
 ) -> dict:
     """Beat sheet via LLM when configured; deterministic stub fallback."""
@@ -288,6 +294,7 @@ def build_beat_sheet(
             outfits=outfits,
             bible=bible,
             series_id=series_id,
+            plot_mandates=plot_mandates,
         )
         if llm_sheet:
             return llm_sheet

@@ -141,6 +141,7 @@ def run(
     render_mode: Optional[str] = typer.Option(None, "--render-mode", help="Movie: hybrid or all_video"),
     duration: Optional[int] = typer.Option(None, "--duration", help="Movie: target duration seconds"),
     premise: Optional[str] = typer.Option(None, "--premise", help="Movie: episode premise"),
+    plot_prompt: Optional[str] = typer.Option(None, "--plot-prompt", help="Movie: optional creator plot mandate / twist injected into script"),
     brief: Optional[str] = typer.Option(None, "--brief", help="Movie: natural-language creative brief (alternative to --premise)"),
     brief_file: Optional[str] = typer.Option(None, "--brief-file", help="Movie: path to brief text file"),
     review_only: bool = typer.Option(False, "--review-only", help="Movie: stop after beat/shot JSON"),
@@ -344,6 +345,7 @@ def run(
             review_only=review_only,
             dry_run=dry_run,
             profile=movie_profile or "movie_16x9",
+            plot_prompt=plot_prompt,
         ).run()
         return
 
@@ -844,6 +846,125 @@ def universe_series_add(
     rprint(f"[green]Wrote[/green] {path}")
 
 
+cast_app = typer.Typer(help="Two-way Casting Director, lifecycle & auto_cast_policy (M10)")
+universe_app.add_typer(cast_app, name="cast")
+
+
+@cast_app.command("list")
+def universe_cast_list(universe_id: str = typer.Argument(...)):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    bible = reg.load_bible(universe_id)
+    rprint(f"[cyan]{bible.id}[/cyan] auto_cast_policy=[green]{bible.auto_cast_policy}[/green]")
+    for cid in reg.list_characters(universe_id):
+        c = reg.load_character(universe_id, cid)
+        pin = " [yellow]pinned[/yellow]" if c.pinned else ""
+        rprint(
+            f"  {c.id} ({c.display_name}) · role={c.role} · status={c.cast_status} · "
+            f"authority={c.authority} · model={c.canon_approval_status}{pin}"
+        )
+
+
+@cast_app.command("policy")
+def universe_cast_policy(
+    universe_id: str = typer.Argument(...),
+    mode: str = typer.Option(..., "--mode", help="confirm_all | auto_minor_only | auto_all"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    saved = UniverseRegistry().set_auto_cast_policy(universe_id, mode)
+    rprint(f"[green]Updated auto_cast_policy for {universe_id}:[/green] {saved}")
+
+
+@cast_app.command("retire")
+def universe_cast_retire(
+    universe_id: str = typer.Argument(...),
+    char_id: str = typer.Argument(...),
+    status: str = typer.Option("dormant", "--status", help="active|dormant|departed|deceased|flashback_only"),
+    episode: Optional[str] = typer.Option(None, "--in", help="Episode/run reference"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    sheet = reg.set_character_lifecycle(
+        universe_id,
+        char_id,
+        cast_status=status,
+        departed_in=episode if status in ("departed", "deceased") else None,
+    )
+    reg.append_casting_event(
+        universe_id,
+        {"action": "status_changed", "target_id": char_id, "locked_by": "creator", "cast_status": sheet.cast_status, "episode_ref": episode},
+    )
+    rprint(f"[green]{char_id} -> {sheet.cast_status}[/green] (YAML retained)")
+
+
+@cast_app.command("chat")
+def universe_cast_chat(
+    universe_id: str = typer.Argument(...),
+    message: str = typer.Option(..., "--message", "-m"),
+    session: str = typer.Option("default", "--session", "-s"),
+):
+    """Send a single read-only message to the Casting Director (never mutates YAML)."""
+    from services.cinema.casting_director import send_casting_message
+
+    res = send_casting_message(universe_id, session_id=session, user_message=message)
+    rprint(f"[cyan]Casting Director:[/cyan] {res['reply']}")
+    for idx, p in enumerate(res.get("proposals") or [], 1):
+        rprint(f"  [yellow]Proposal {idx}:[/yellow] {p}")
+
+
+@cast_app.command("lock")
+def universe_cast_lock(
+    universe_id: str = typer.Argument(...),
+    proposal_file: str = typer.Option(..., "--proposal", help="Path to JSON proposal file"),
+    generate_assets: bool = typer.Option(False, "--generate-assets", help="Also generate canon pack & voice seed"),
+):
+    import json as _json
+    from services.cinema.casting_director import lock_proposal
+
+    prop = _json.loads(Path(proposal_file).read_text(encoding="utf-8"))
+    res = lock_proposal(universe_id, prop, locked_by="creator", generate_assets=generate_assets)
+    rprint(f"[green]Locked {res['action']} -> {res['target_id']}[/green]")
+
+
+plot_app = typer.Typer(help="Creator plot mandates / twists injected into movie scripts")
+universe_app.add_typer(plot_app, name="plot")
+
+
+@plot_app.command("list")
+def universe_plot_list(universe_id: str = typer.Argument(...)):
+    from services.universe.registry import UniverseRegistry
+
+    for m in UniverseRegistry().list_plot_mandates(universe_id):
+        rprint(f"  [{m.status}] {m.id} ({m.scope}): {m.summary}")
+
+
+@plot_app.command("add")
+def universe_plot_add(
+    universe_id: str = typer.Argument(...),
+    summary: str = typer.Option(..., "--summary", "-s"),
+    scope: str = typer.Option("next_episode", "--scope", help="next_episode | series_arc | universe"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    m = UniverseRegistry().add_plot_mandate(universe_id, summary=summary, scope=scope, authority="creator")
+    rprint(f"[green]Added plot mandate {m.id}:[/green] {m.summary}")
+
+
+@plot_app.command("resolve")
+def universe_plot_resolve(
+    universe_id: str = typer.Argument(...),
+    mandate_id: str = typer.Argument(...),
+    status: str = typer.Option("fulfilled", "--status", help="active | fulfilled | archived"),
+):
+    from services.universe.registry import UniverseRegistry
+
+    m = UniverseRegistry().update_plot_mandate_status(universe_id, mandate_id, status)
+    rprint(f"[green]Plot mandate {m.id} -> {m.status}[/green]")
+
+
 topics_app = typer.Typer(help="Shorts topic queue audit and CRUD")
 app.add_typer(topics_app, name="topics")
 
@@ -937,6 +1058,47 @@ def topics_unmark(
         rprint(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
     rprint("[green]Cleared processed row; topic can run again[/green]")
+
+
+@topics_app.command("long-list")
+def topics_long_list(niche: str = typer.Option(..., "--niche", "-n")):
+    """List pending and processed educational Long-form topics (topics/long_<NICHE>.txt)."""
+    from services.content.topic_store import list_long_topics_audit
+
+    audit = list_long_topics_audit(niche)
+    table = Table(title=f"Long Topics ({audit['niche']})")
+    table.add_column("State")
+    table.add_column("Topic")
+    table.add_column("Hash", overflow="fold")
+    for row in audit["pending"]:
+        table.add_row("pending", row["topic_text"], row["topic_hash"][:16] + "…")
+    for row in audit["processed"]:
+        table.add_row("processed", str(row.get("topic_text", "")), str(row.get("topic_hash", ""))[:16] + "…")
+    console.print(table)
+
+
+@topics_app.command("long-add")
+def topics_long_add(
+    niche: str = typer.Option(..., "--niche", "-n"),
+    text: str = typer.Option(..., "--text", "-t"),
+):
+    from services.content.topic_store import add_long_topic
+
+    path = add_long_topic(niche, text)
+    rprint(f"[green]Appended Long topic to[/green] {path}")
+
+
+@topics_app.command("long-curate")
+def topics_long_curate(
+    niche: str = typer.Option(..., "--niche", "-n"),
+    count: int = typer.Option(5, "--count"),
+    duration_minutes: int = typer.Option(8, "--minutes"),
+):
+    """Upstream editorial curator agent: drafts Long topics into queue without rendering."""
+    from services.content.topic_curator import curate_long_topics
+
+    added = curate_long_topics(niche, count=count, duration_minutes=duration_minutes)
+    rprint(f"[green]Curated {len(added)} draft Long topic(s) for {niche}.[/green]")
 
 
 channels_app = typer.Typer(help="Discover and activate YouTube channels (per-channel folders + .env)")

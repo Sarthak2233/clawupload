@@ -274,6 +274,14 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "scope": "global",
         "help": "Optional override when T4 MuseTalk is offline (blank picks happywan @ 480p / gemini-omni-1.2-flash @ 720p).",
     },
+    {
+        "key": "cinema.use_langgraph_crew",
+        "label": "Use checkpointed Cinema Crew Graph (M9)",
+        "group": "Cinema & Models",
+        "kind": "bool",
+        "scope": "global",
+        "help": "Experimental M9 planning graph with SQLite checkpoints and Vision Critic repair loop.",
+    },
     # Infrastructure (global)
     {
         "key": "infrastructure.redis_url",

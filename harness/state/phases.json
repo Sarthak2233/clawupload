@@ -1,6 +1,6 @@
 {
-  "version": "1.11.0",
-  "updated": "2026-12-30",
+  "version": "1.13.1",
+  "updated": "2026-12-31",
   "documentation_sources": [
     "harness/state/phases.json",
     "harness/state/PLAN_INDEX.md",
@@ -18,7 +18,7 @@
       "active_next": "P6"
     },
     "cinema_studio": {
-      "summary": "Studio catalog, universe YAML, movie pipeline, VCE harness, and M8 character voice-over/canon packs (phases M0\u2013M8).",
+      "summary": "Studio catalog, universe YAML, movie pipeline, VCE harness, M8 character voice-over/canon packs, M9 LangGraph 6-agent crew, and M10 conversational Casting Director plane (phases M0\u2013M10).",
       "north_star": "Parallel track; does not block P1 unless a phase explicitly depends on an M phase.",
       "active_next": "M3"
     }
@@ -112,6 +112,81 @@
       "secret_redaction": true,
       "base64_redaction": true,
       "retention_days_default": 30
+    },
+    "vertical_differentiation": {
+      "shorts": {
+        "purpose": "fast_idea_discovery",
+        "aspect_ratio": "9:16",
+        "burn_subtitles": true,
+        "default_zoom_ratio": 0.02,
+        "lipsync": false,
+        "last_frame_i2v_chain": false,
+        "execution_model": "deterministic_pipeline"
+      },
+      "long": {
+        "purpose": "educational_thought_provoking_essay",
+        "aspect_ratio": "16:9",
+        "burn_subtitles": false,
+        "default_zoom_ratio": 0.02,
+        "voice_style": "single_consistent_narrator",
+        "lipsync": false,
+        "last_frame_i2v_chain": false,
+        "execution_model": "deterministic_pipeline",
+        "topic_queue_planned": "P10"
+      },
+      "movie": {
+        "purpose": "serialized_universe_and_recurring_cast",
+        "default_zoom_ratio": 0.0,
+        "lipsync": "talking_closeups_only",
+        "last_frame_i2v_chain": true,
+        "execution_model": "deterministic_render_with_planned_langgraph_planning_loop",
+        "channel_vs_universe_decoupled": true
+      }
+    },
+    "agentic_architecture": {
+      "shorts_and_long_render_loop": "deterministic_no_agent_loop",
+      "upstream_editorial_agent": "optional_topic_curator_writes_queue_only",
+      "cinema_planning_loop": "langgraph_subgraph_only",
+      "cinema_ai_agents": [
+        "showrunner",
+        "screenwriter",
+        "director_storyboarder",
+        "script_supervisor_and_vision_critic",
+        "master_qa_reviewer",
+        "casting_director_conversational"
+      ],
+      "cinema_deterministic_tool_nodes": 8,
+      "cinema_human_gates": [
+        "story_and_budget_approval",
+        "picture_keyframe_approval"
+      ],
+      "casting_mutation_policy": "two_way_creator_mandates_and_opt_in_auto_cast_policy_chat_read_only",
+      "auto_cast_policies": [
+        "confirm_all",
+        "auto_minor_only",
+        "auto_all"
+      ],
+      "auto_cast_policy_default": "confirm_all",
+      "character_authority_levels": [
+        "creator",
+        "ai_auto"
+      ],
+      "character_removal_rule": "soft_retire_never_delete_yaml",
+      "character_lifecycle_states": [
+        "active",
+        "dormant",
+        "departed",
+        "deceased",
+        "flashback_only"
+      ],
+      "otel_strategy": "exporter_adapter_inside_run_trace_keep_jsonl_primary",
+      "candidate_script_and_vision_model": {
+        "model": "thinkingmachines/inkling-2-mini",
+        "role": "openrouter_api_writer_and_vision_critic_only",
+        "self_host_on_free_t4": false,
+        "generates_media": false,
+        "status": "evaluate_live_before_locking"
+      }
     },
     "episode_standards": {
       "movie_16x9": {
@@ -942,6 +1017,116 @@
       "completion_pct": 85
     },
     {
+      "id": "M9",
+      "name": "Agentic Cinema Crew (M9a LangGraph Core + M9b Vision Critic & OTel)",
+      "status": "partial",
+      "goal": "Orchestrate the 5 core Cinema AI crew roles (Showrunner, Screenwriter, Director/DP, Script Supervisor + Vision Critic, Master QA) alongside 8 deterministic Python tool nodes in a LangGraph SQLite-checkpointed graph with human interrupt() gates, bounded max-2 repairs, live OpenRouter evaluation of thinkingmachines/inkling-2-mini, and an opt-in OpenTelemetry exporter adapter inside run_trace.py.",
+      "depends_on": [
+        "M7",
+        "M8"
+      ],
+      "microcontrollers": [
+        "continuity_capabilities",
+        "cinema_approvals",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "M9a: LangGraph crew subgraph (output/cinema_graph.db) with Showrunner -> Screenwriter -> uncast_check -> Director/DP -> Script Supervisor -> Cost Gate -> Gate A interrupt()",
+        "M9a: Opt-in OpenTelemetry span exporter sink inside app/services/observability/run_trace.py (gen_ai.* attributes, events.jsonl stays primary)",
+        "M9b: Live OpenRouter evaluation of thinkingmachines/inkling-2-mini (1M context writer & image+text continuity critic)",
+        "M9b: Vision Continuity Critic + bounded ShotRepairNode (max 2 retries) + Gate B picture interrupt() before paid video clips"
+      ],
+      "touches": [
+        "app/services/production_harness/",
+        "app/services/observability/run_trace.py",
+        "app/configs/model_capabilities.yaml",
+        "tests/"
+      ],
+      "acceptance": [
+        "Shorts and Long render pipelines remain deterministic (no LangGraph loop inside rendering)",
+        "Approval pause resumes cleanly from LangGraph checkpoint without regenerating approved stages",
+        "ShotRepairNode stops strictly after max 2 retries",
+        "OTel exporter is strictly opt-in via env and leaves events.jsonl intact when disabled",
+        "Live model slug/pricing verified on OpenRouter before locking thinkingmachines/inkling-2-mini",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Self-hosting Inkling models on Free Colab T4",
+        "Rewriting Shorts/Long rendering control flow into agents",
+        "Replacing events.jsonl with a mandatory external observability server"
+      ],
+      "completion_pct": 85,
+      "acceptance_met": [
+        "Real LangGraph StateGraph + SqliteSaver + interrupt()/Command(resume=...) in output/cinema_graph.db pausing at Gate A & resuming without re-running Screenwriter",
+        "langgraph==1.3.6, langgraph-checkpoint-sqlite==3.2.0, opentelemetry-api/sdk/exporter-otlp-proto-http==1.46.2 pinned in requirements.txt",
+        "Vision Critic (vision_critic.py) + bounded max-2 shot repair loop (run_keyframe_critic_loop)",
+        "Opt-in OpenTelemetry span exporter sink inside run_trace.py (gen_ai.* attributes, JSONL stays primary)",
+        "continuity_supervisor warnings for departed/deceased outside flashbacks, missing pinned cast, and omitted plot mandates",
+        "Shorts and Long render pipelines remain strictly deterministic"
+      ],
+      "acceptance_remaining": [
+        "Live OpenRouter verification of thinkingmachines/inkling-2-mini slug, vision support, and pricing before locking",
+        "Live OTLP collector endpoint check with CLAWUPLOAD_OTEL_ENDPOINT"
+      ]
+    },
+    {
+      "id": "M10",
+      "name": "Conversational Casting Director Plane & Character Lifecycle Ledger",
+      "status": "partial",
+      "goal": "Support two-way Creator-Driven and Crew-Driven casting: creators can chat/lock characters or pin mandates that steer the script (authority=creator), while the crew can auto-invent needed characters and soft-retire unused ai_auto characters per universe auto_cast_policy (confirm_all | auto_minor_only | auto_all) without deleting YAMLs or overriding creator-locked cast.",
+      "depends_on": [
+        "M2",
+        "M8"
+      ],
+      "microcontrollers": [
+        "universe_registry",
+        "cinema_approvals",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "UniverseBible auto_cast_policy (confirm_all | auto_minor_only | auto_all) + backward-compatible CharacterSheet fields (role, cast_status, authority, pinned, introduced_in, last_seen_in, departed_in, personality_notes, relationships)",
+        "Immutable append-only universes/<id>/casting_ledger.yaml and atomic lock/soft-retire helpers in UniverseRegistry",
+        "app/services/cinema/casting_director.py (read-only chat -> CastingProposal + reconcile_script_cast() respecting auto_cast_policy & creator authority)",
+        "Control API routes (/v1/cinema/universes/{id}/casting/*), CLI studio universe cast commands, and Cinema PWA Casting Room tab",
+        "Script Supervisor continuity warning when departed/deceased appear outside flashbacks or when a pinned creator mandate is omitted"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "app/services/cinema/",
+        "app/services/production_harness/",
+        "app/control_api/main.py",
+        "app/cli/main.py",
+        "client/src/screens/CinemaScreen.tsx",
+        "tests/"
+      ],
+      "acceptance": [
+        "Chat turns NEVER mutate universes/ YAML or catalog until explicit lock/confirm",
+        "Episode reconcile_script_cast() respects confirm_all / auto_minor_only / auto_all and never overrides authority=creator or pinned mandates",
+        "Soft-retirement transitions active -> dormant/departed/deceased/flashback_only without ever deleting character YAML files",
+        "Explicit lock or auto-cast writes YAML atomically, appends casting_ledger.yaml (locked_by=creator|ai_auto), and keeps paid canon/voice generation opt-in",
+        "Departed/deceased character outside flashback and missing pinned mandate trigger continuity warnings",
+        "Auto-pause on uncast character resumes cleanly from LangGraph checkpoint after lock (when M9a active)",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Hard-deleting character YAML history",
+        "Silently overriding authority=creator or pinned characters",
+        "Silent auto-mutation during conversational chat turns",
+        "Sharing casting state across unrelated universes or Shorts/Long verticals"
+      ],
+      "completion_pct": 85,
+      "acceptance_met": [
+        "UniverseBible auto_cast_policy + CharacterSheet lifecycle, authority, pinned & canon_approval_status fields",
+        "Immutable casting_ledger.yaml + plot_mandates.yaml atomic helpers",
+        "casting_director.py read-only REST chat -> CastingProposal -> lock_proposal() & reconcile_script_cast()",
+        "Bearer-protected portrait asset preview route + POST .../model/approve endpoint",
+        "Control API routes, CLI universe cast/plot commands, --plot-prompt, and CinemaScreen Casting Room tab"
+      ],
+      "acceptance_remaining": [
+        "Live LLM Casting Room session & portrait approval test on a real universe"
+      ]
+    },
+    {
       "id": "P1",
       "name": "Topic audit + CRUD core",
       "status": "done",
@@ -1387,6 +1572,48 @@
         "App Store submission"
       ],
       "completion_pct": 5
+    },
+    {
+      "id": "P10",
+      "name": "Educational Long-Form Topic Queue & Upstream Topic-Curator Agent",
+      "status": "partial",
+      "goal": "Give the educational/thought-provoking Long-form vertical a dedicated editorial topic queue file (mirroring topics/shorts_<CHANNEL>.txt) and an optional upstream agent that researches angles and proposes topics into the queue for human review\u2014keeping Long rendering strictly deterministic without lip-sync or last-frame I2V chaining.",
+      "depends_on": [
+        "P8"
+      ],
+      "microcontrollers": [
+        "topics",
+        "produce"
+      ],
+      "deliverables": [
+        "topics/long_<NICHE>.txt queue support + audit/CRUD parity in topic_store",
+        "Per-niche visual style identity preset for educational essays (consistent mood/art style without character lip-sync)",
+        "Optional upstream topic-curator agent that writes draft ideas to queue without auto-rendering"
+      ],
+      "touches": [
+        "app/services/content/topic_store.py",
+        "app/configs/playlists.yaml",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Long runs keep deterministic rendering, single narrator, zoom_ratio=0.02, burn_subtitles=false, no lip-sync, no last-frame I2V chain",
+        "Operator can inspect/edit/approve queued Long topics before running",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Lip-sync or shot-to-shot last-frame I2V chaining for Shorts or Long",
+        "Auto-publishing unreviewed agent-generated topics"
+      ],
+      "completion_pct": 75,
+      "acceptance_met": [
+        "Isolated topics/long_<NICHE>.txt CRUD & audit helpers in topic_store.py (Shorts untouched)",
+        "topic_curator.py upstream agent appends draft topics without rendering",
+        "GET/POST /v1/topics/long + /curate routes and CLI topics long-list|long-add|long-curate"
+      ],
+      "acceptance_remaining": [
+        "Live curated educational batch and optional --from-file hook on LongVideoPipeline"
+      ]
     }
   ]
 }

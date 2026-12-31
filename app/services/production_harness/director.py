@@ -133,6 +133,12 @@ class ProductionDirector:
         out_dir = self.out_dir
         os.makedirs(out_dir, exist_ok=True)
 
+        # Gather active creator plot mandates + optional episode plot_prompt
+        mandates = [m.summary for m in reg.list_plot_mandates(p.universe_id, status="active")]
+        ep_plot = getattr(p, "plot_prompt", None) or p.config.get("plot_prompt")
+        if ep_plot and str(ep_plot).strip():
+            mandates.append(str(ep_plot).strip())
+
         beat_sheet = build_beat_sheet(
             premise=p.premise,
             budget=budget,
@@ -141,9 +147,19 @@ class ProductionDirector:
             outfits=p.outfits,
             bible=bible,
             series_id=p.series_id,
+            plot_mandates=mandates or None,
         )
         shot_list = build_shot_list(budget, beat_sheet)
-        continuity = audit_continuity(beat_sheet=beat_sheet, shot_list=shot_list, outfits=p.outfits)
+        char_statuses = {sheet.id: sheet.cast_status for sheet in sheets}
+        pinned_chars = [sheet.id for sheet in sheets if sheet.pinned and sheet.authority == "creator"]
+        continuity = audit_continuity(
+            beat_sheet=beat_sheet,
+            shot_list=shot_list,
+            outfits=p.outfits,
+            character_statuses=char_statuses,
+            pinned_characters=pinned_chars,
+            plot_mandates=mandates or None,
+        )
         shot_review = review_shot_plan(shot_list)
         qc_report = run_planning_qc(
             budget=budget, beat_sheet=beat_sheet, shot_list=shot_list, continuity=continuity
@@ -172,6 +188,8 @@ class ProductionDirector:
             "fallback_reason": voice_plan.fallback_reason,
             "assembly_mode": assembly,
             "continuity_status": continuity["status"],
+            "continuity_warnings": continuity.get("warnings") or [],
+            "plot_mandates_applied": mandates,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
 

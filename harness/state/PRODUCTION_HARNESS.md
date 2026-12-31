@@ -36,6 +36,7 @@ CLI: `movie approve --universe U --run-id ID --stage Story`. Resume render: `mov
 | Continuity | `continuity_supervisor` | `continuity_report.json` |
 | Sound | `dialogue_audio.py` + `voice_seed.py` (`M8`) | Per-character dialogue WAV timeline or narrator fallback |
 | Editor | shared `composer` (`director_camera_mode`) | `final.mp4` (`zoom_ratio=0.0` default; motion only if shot demands) |
+| **Casting Director** *(planned `M10`)* | Conversational `casting_director.py` | Read-only chat + structured `CastingProposal` → **explicit lock** injects YAML + `casting_ledger.yaml` |
 
 ## Visual backends (`services/studio_media`)
 
@@ -93,5 +94,16 @@ Examples:
 | M3.5 | `episode_standards`, watchability acceptance strings |
 | M6 | This harness (brief, manifest, QC, repair, router) — **partial** in repo |
 | M8 | Character Voice-Over (`Qwen3-TTS VoiceDesign` Apache 2.0), auto-generated Character/Location canon packs, director-explicit camera motion — **partial** in repo |
+| M9 | Agentic Cinema Crew — `M9a` LangGraph core (5 core AI roles + 8 Python tool nodes + Gate A `interrupt()` + opt-in OTel exporter) & `M9b` Inkling 2 Mini live eval + Vision Critic + max-2 `ShotRepairNode` + Gate B — **pending** |
+| M10 | Conversational Casting Director Plane — persistent Writers' Room chat, character lifecycle (`active`/`departed`/`deceased`/`flashback_only`), `casting_ledger.yaml`, strict `Propose → Confirm → Lock` injection — **pending** |
+| P10 | Educational Long-form topic queue (`topics/long_<NICHE>.txt`) + optional upstream topic-curator agent (no lip-sync / no I2V chaining) — **pending** |
+
+## Vertical Scope & Agentic Boundaries (`M9` / `M10` / `P10`)
+
+- **Shorts & Long stay deterministic:** Do **not** wrap Shorts or Long rendering inside LangGraph loops, and do **not** add lip-sync or last-frame I2V chaining to them. Educational Long videos rely on cohesive art style, strong structure, and a warm single narrator (`P10` adds an optional topic queue + upstream curator agent that only proposes ideas for review).
+- **LangGraph belongs strictly inside Cinema (`M9`):** 5 core AI crew roles (`Showrunner`, `Screenwriter`, `Director/DP`, `Script Supervisor + Vision Critic`, `Master QA`) + 8 deterministic Python tool nodes + human `interrupt()` approval gates + max-2 bounded retries.
+- **Two-way Casting Director rules (`M10`):** Chat turns stay **strictly read-only** (`Propose → Confirm → Lock`). During episode planning, `reconcile_script_cast()` supports both **Creator-Driven** mandates (`authority: "creator"`, `pinned: true` — script writes around them, AI cannot kill/overwrite) and **Crew-Driven** evolution per `auto_cast_policy` (`confirm_all` default \| `auto_minor_only` \| `auto_all`). Removals are **soft-retirements only** (`active | dormant | departed | deceased | flashback_only` — never delete character YAML), and YAML injection (\$0) stays separate from paid canon/voice WAV generation.
+- **OpenTelemetry (`M9a`) is an opt-in exporter, not a replacement:** `output/traces/<pipeline>/<run_id>/events.jsonl` stays the offline-safe primary trace store; an optional OTel sink adapter inside `run_trace.py` mirrors events to `gen_ai.*` spans without touching all 15 instrumented services.
+- **Candidate writer / vision critic (`M9b`):** `thinkingmachines/inkling-2-mini` (via OpenRouter API — **not** self-hosted on Free Colab `T4`, and **not** an image/video generator). Verify live OpenRouter slug and pricing before locking it in `model_capabilities.yaml`.
 
 Do not mark M3/M6 `done` until `acceptance_remaining` in `phases.json` is empty.

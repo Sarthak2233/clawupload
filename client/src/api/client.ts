@@ -270,6 +270,53 @@ export type TraceEvent = {
   [k: string]: unknown;
 };
 
+export type CastingProposal = {
+  action: "add_character" | "add_outfit" | "update_voice" | "change_status" | "add_location" | "add_plot_mandate" | string;
+  target_id?: string;
+  display_name?: string;
+  role?: string;
+  cast_status?: string;
+  immutable_traits?: string;
+  outfits?: Record<string, string>;
+  voice_profile?: string;
+  personality_notes?: string;
+  relationships?: Record<string, string>;
+  summary?: string;
+  scope?: string;
+  episode_ref?: string;
+  arc_note?: string;
+  [k: string]: unknown;
+};
+
+export type CastingMessage = {
+  role: "user" | "assistant" | string;
+  content: string;
+  proposals?: CastingProposal[];
+  ts?: string;
+};
+
+export type PlotMandate = {
+  id: string;
+  summary: string;
+  scope: string;
+  status: string;
+  authority: string;
+  episode_ref?: string | null;
+  created_at?: string;
+};
+
+export type CastingLedgerEvent = {
+  event_id: string;
+  ts: string;
+  action: string;
+  target_id: string;
+  locked_by: string;
+  episode_ref?: string | null;
+  cast_status?: string | null;
+  role?: string | null;
+  note?: string;
+};
+
 export type RunTrace = {
   run_id: string;
   pipeline: string;
@@ -476,6 +523,7 @@ export const api = {
       display_name: string;
       default_aspect_ratio: string;
       style_prefix: string;
+      auto_cast_policy?: "confirm_all" | "auto_minor_only" | "auto_all";
       characters: {
         id: string;
         display_name: string;
@@ -486,6 +534,17 @@ export const api = {
         has_voice_seed?: boolean;
         reference_images: string[];
         outfits: Record<string, string>;
+        role?: string;
+        cast_status?: string;
+        authority?: string;
+        pinned?: boolean;
+        canon_approval_status?: "pending" | "approved" | "rejected";
+        canon_approval_note?: string;
+        introduced_in?: string | null;
+        last_seen_in?: string | null;
+        departed_in?: string | null;
+        personality_notes?: string;
+        relationships?: Record<string, string>;
       }[];
       locations?: {
         id: string;
@@ -494,7 +553,103 @@ export const api = {
         lighting_default: string;
         reference_images: string[];
       }[];
+      plot_mandates?: PlotMandate[];
     }>(`/v1/cinema/universes/${encodeURIComponent(id)}`),
+  getCastingLedger: (universeId: string) =>
+    request<{ universe_id: string; auto_cast_policy: string; events: CastingLedgerEvent[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/ledger`,
+    ),
+  setAutoCastPolicy: (universeId: string, policy: "confirm_all" | "auto_minor_only" | "auto_all") =>
+    request<{ universe_id: string; auto_cast_policy: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/policy`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ policy }),
+      },
+    ),
+  getCastingSession: (universeId: string, sessionId: string) =>
+    request<{ universe_id: string; session_id: string; messages: CastingMessage[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/sessions/${encodeURIComponent(sessionId)}`,
+    ),
+  sendCastingMessage: (universeId: string, sessionId: string, message: string) =>
+    request<{
+      universe_id: string;
+      session_id: string;
+      reply: string;
+      proposals: CastingProposal[];
+      messages: CastingMessage[];
+    }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/sessions/${encodeURIComponent(sessionId)}/message`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      },
+    ),
+  lockCastingProposal: (universeId: string, proposal: CastingProposal, generate_assets = false) =>
+    request<{ status: string; action: string; target_id: string; assets_generated: string[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/lock`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposal, generate_assets }),
+      },
+    ),
+  updateCharacterLifecycle: (
+    universeId: string,
+    charId: string,
+    body: { cast_status?: string; role?: string; authority?: string; pinned?: boolean; departed_in?: string },
+  ) =>
+    request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  approveCharacterModel: (universeId: string, charId: string, approved: boolean, note = "") =>
+    request<{ id: string; canon_approval_status: string; canon_approval_note: string }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/model/approve`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved, note }),
+      },
+    ),
+  fetchCharacterAssetBlob: async (universeId: string, charId: string, filename: string): Promise<string> => {
+    const base = getApiBase();
+    const token = getBearerToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(
+      `${base}/v1/cinema/universes/${encodeURIComponent(universeId)}/characters/${encodeURIComponent(charId)}/assets/${encodeURIComponent(filename)}`,
+      { headers },
+    );
+    if (!res.ok) throw new ApiError(`API ${res.status}`, res.status);
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
+  listPlotMandates: (universeId: string) =>
+    request<{ mandates: PlotMandate[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/plot-mandates`,
+    ),
+  addPlotMandate: (universeId: string, summary: string, scope = "next_episode", episode_ref?: string) =>
+    request<{ mandates: PlotMandate[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/plot-mandates`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ summary, scope, episode_ref }),
+      },
+    ),
+  updatePlotMandate: (universeId: string, mandateId: string, status: "active" | "fulfilled" | "archived") =>
+    request<{ mandates: PlotMandate[] }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/plot-mandates/${encodeURIComponent(mandateId)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      },
+    ),
   createCinemaUniverse: (body: {
     id: string;
     display_name?: string;

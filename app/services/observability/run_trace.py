@@ -38,6 +38,48 @@ _SECRET_DICT_KEY_RE = re.compile(
 
 _LOCK = threading.Lock()
 _MAX_PREVIEW_CHARS = 2000
+_OTEL_TRACER: Any = None
+_OTEL_INIT_DONE = False
+
+
+def _get_otel_tracer() -> Any:
+    """Lazy opt-in OpenTelemetry tracer; returns None unless CLAWUPLOAD_OTEL_ENDPOINT is set."""
+    global _OTEL_TRACER, _OTEL_INIT_DONE
+    endpoint = os.getenv("CLAWUPLOAD_OTEL_ENDPOINT", "").strip()
+    if not endpoint:
+        return None
+    if _OTEL_INIT_DONE:
+        return _OTEL_TRACER
+    _OTEL_INIT_DONE = True
+    try:
+        from opentelemetry import trace as otel_trace
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+            OTLPSpanExporter,
+        )
+        from opentelemetry.sdk.resources import Resource
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+        provider = TracerProvider(resource=Resource.create({"service.name": "clawupload"}))
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+        otel_trace.set_tracer_provider(provider)
+        _OTEL_TRACER = otel_trace.get_tracer("clawupload.run_trace")
+    except Exception:
+        _OTEL_TRACER = None
+    return _OTEL_TRACER
+
+
+def _mirror_otel_span(name: str, attributes: dict[str, Any]) -> None:
+    tracer = _get_otel_tracer()
+    if tracer is None:
+        return
+    try:
+        with tracer.start_as_current_span(name) as span:
+            for k, v in attributes.items():
+                if v is not None:
+                    span.set_attribute(k, v if isinstance(v, (str, int, float, bool)) else str(v))
+    except Exception:
+        return
 
 
 @dataclass
@@ -235,6 +277,19 @@ def emit_model_io(
     if full_path:
         data["full_prompt_path"] = full_path
     emit_event("model_io", data)
+    _mirror_otel_span(
+        f"model_io.{provider}",
+        {
+            "gen_ai.system": provider,
+            "gen_ai.request.model": model,
+            "gen_ai.usage.input_tokens": tokens_in,
+            "gen_ai.usage.output_tokens": tokens_out,
+            "clawupload.run_id": trace.run_id,
+            "clawupload.pipeline": trace.pipeline,
+            "clawupload.estimated_usd": data["estimated_usd"],
+            "clawupload.status": status,
+        },
+    )
 
 
 def emit_frame_chain(

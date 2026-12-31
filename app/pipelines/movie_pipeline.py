@@ -23,6 +23,7 @@ class MoviePipeline(BasePipeline):
         dry_run: bool = False,
         profile: str | None = None,
         run_id: str | None = None,
+        plot_prompt: str | None = None,
     ):
         super().__init__(config)
         self.universe_id = universe_id
@@ -35,6 +36,7 @@ class MoviePipeline(BasePipeline):
         self.dry_run = dry_run
         self.profile = profile or config.get("profile_id", "movie_16x9")
         self.run_id = run_id or str(uuid.uuid4())
+        self.plot_prompt = plot_prompt
 
     def run(self, *, resume: bool = False) -> None:
         from services.production_harness.director import ProductionDirector

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, formatApiError, type MovieCostEstimate } from "../api/client";
+import { CastingRoomPanel } from "../components/CastingRoomPanel";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Switch } from "../components/Switch";
 import { TraceDrawer } from "../components/TraceDrawer";
@@ -29,7 +30,8 @@ type UniverseDetail = Awaited<ReturnType<typeof api.getCinemaUniverse>>;
 export function CinemaScreen() {
   const { active } = useChannel();
   const { push } = useToast();
-  const [tab, setTab] = useState<"universes" | "runs">("universes");
+  const [tab, setTab] = useState<"universes" | "casting" | "runs">("universes");
+  const [plotPrompt, setPlotPrompt] = useState("");
   const [universes, setUniverses] = useState<string[]>([]);
   const [universe, setUniverse] = useState("");
   const [detail, setDetail] = useState<UniverseDetail | null>(null);
@@ -319,6 +321,7 @@ export function CinemaScreen() {
         duration: Math.max(15, Number(duration || 120)),
         review_only: reviewOnly,
         async_run: true,
+        plot_prompt: plotPrompt.trim() || undefined,
       });
       push(reviewOnly ? "Planning run started" : "Movie run started", "ok");
       setTab("runs");
@@ -378,6 +381,7 @@ export function CinemaScreen() {
             ariaLabel="Cinema section"
             options={[
               { value: "universes", label: `Universes (${universes.length})` },
+              { value: "casting", label: "Casting Room" },
               { value: "runs", label: `Runs (${runs.length})` },
             ]}
             value={tab}
@@ -590,6 +594,15 @@ export function CinemaScreen() {
                   placeholder="Describe the story premise…"
                 />
               </label>
+              <label className="field">
+                Plot mandate / twist inject (optional)
+                <textarea
+                  value={plotPrompt}
+                  onChange={(e) => setPlotPrompt(e.target.value)}
+                  rows={2}
+                  placeholder="e.g. Reveal Marcus is working for the syndicate in Act 3…"
+                />
+              </label>
               <div className="row-actions">
                 <button
                   type="button"
@@ -774,6 +787,21 @@ export function CinemaScreen() {
             </div>
           </details>
         </>
+      )}
+
+      {tab === "casting" && universe && detail && (
+        <CastingRoomPanel
+          universe={universe}
+          autoCastPolicy={detail.auto_cast_policy ?? "confirm_all"}
+          characters={detail.characters}
+          onRefreshUniverse={() => loadDetail(universe)}
+        />
+      )}
+
+      {tab === "casting" && !universe && (
+        <div className="panel">
+          <p className="muted">Create or pick a universe first in the Universes tab.</p>
+        </div>
       )}
 
       {tab === "runs" && (

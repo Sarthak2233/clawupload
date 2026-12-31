@@ -83,6 +83,7 @@ DEFAULT_STATE: Dict[str, Any] = {
         "max_movie_cost_usd": 20.0,
         "allow_t2v_fallback": False,
         "lipsync_failover_model": "",
+        "use_langgraph_crew": False,
     },
     "runtime_overrides": {
         "pause_all_uploads": False,

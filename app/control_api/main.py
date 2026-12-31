@@ -55,6 +55,7 @@ CONFIG_ALLOWLIST = [
     "cinema.max_movie_cost_usd",
     "cinema.allow_t2v_fallback",
     "cinema.lipsync_failover_model",
+    "cinema.use_langgraph_crew",
     "runtime_overrides.pause_all_uploads",
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
@@ -92,6 +93,7 @@ GLOBAL_CONFIG_KEYS = {
     "cinema.max_movie_cost_usd",
     "cinema.allow_t2v_fallback",
     "cinema.lipsync_failover_model",
+    "cinema.use_langgraph_crew",
     "infrastructure.redis_url",
     "infrastructure.celery_broker_url",
     "compute_hub.enabled",
@@ -141,6 +143,7 @@ class MovieRunRequest(BaseModel):
     review_only: bool = False
     async_run: bool = True
     render_mode: str | None = None
+    plot_prompt: str | None = None
 
 
 class ProduceRunRequest(BaseModel):
@@ -259,6 +262,53 @@ class LocationCreate(BaseModel):
     display_name: str | None = None
     environment_traits: str = ""
     lighting_default: str = ""
+
+
+class CastingMessageBody(BaseModel):
+    message: str
+
+
+class CastingLockBody(BaseModel):
+    proposal: dict[str, Any]
+    generate_assets: bool = False
+
+
+class CastPolicyBody(BaseModel):
+    policy: str = Field(..., pattern="^(confirm_all|auto_minor_only|auto_all)$")
+
+
+class CharacterLifecycleBody(BaseModel):
+    cast_status: str | None = None
+    role: str | None = None
+    authority: str | None = None
+    pinned: bool | None = None
+    departed_in: str | None = None
+
+
+class ModelApprovalBody(BaseModel):
+    approved: bool
+    note: str = ""
+
+
+class PlotMandateCreate(BaseModel):
+    summary: str
+    scope: str = "next_episode"
+    episode_ref: str | None = None
+
+
+class PlotMandateUpdate(BaseModel):
+    status: str = Field(..., pattern="^(active|fulfilled|archived)$")
+
+
+class LongTopicCreate(BaseModel):
+    niche: str
+    topic_text: str
+
+
+class LongTopicCurate(BaseModel):
+    niche: str
+    count: int = Field(5, ge=1, le=20)
+    duration_minutes: int = Field(8, ge=3, le=30)
 
 
 _SAFE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
@@ -401,6 +451,17 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
                 "has_voice_seed": bool(sheet.speaker_wav and os.path.isfile(sheet.speaker_wav)),
                 "reference_images": sheet.reference_images,
                 "outfits": {k: v.description for k, v in sheet.outfits.items()},
+                "role": sheet.role,
+                "cast_status": sheet.cast_status,
+                "authority": sheet.authority,
+                "pinned": sheet.pinned,
+                "canon_approval_status": sheet.canon_approval_status,
+                "canon_approval_note": sheet.canon_approval_note,
+                "introduced_in": sheet.introduced_in,
+                "last_seen_in": sheet.last_seen_in,
+                "departed_in": sheet.departed_in,
+                "personality_notes": sheet.personality_notes,
+                "relationships": sheet.relationships,
             }
         )
     locations = []
@@ -415,13 +476,26 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
                 "reference_images": loc.reference_images,
             }
         )
+    mandates = [
+        {
+            "id": m.id,
+            "summary": m.summary,
+            "scope": m.scope,
+            "status": m.status,
+            "authority": m.authority,
+            "episode_ref": m.episode_ref,
+        }
+        for m in reg.list_plot_mandates(universe_id)
+    ]
     return {
         "id": bible.id,
         "display_name": bible.display_name,
         "default_aspect_ratio": bible.default_aspect_ratio,
         "style_prefix": bible.style_prefix,
+        "auto_cast_policy": bible.auto_cast_policy,
         "characters": characters,
         "locations": locations,
+        "plot_mandates": mandates,
     }
 
 
@@ -597,6 +671,257 @@ def create_location_plate(universe_id: str, loc_id: str) -> dict[str, Any]:
     return {"universe_id": universe_id, "location_id": loc_id, "reference_image": rel}
 
 
+# ── Casting Director & Story Mandate Plane (Phase M10) ──────────────────────
+
+
+@app.get("/v1/cinema/universes/{universe_id}/casting/ledger", dependencies=[Depends(require_bearer)])
+def get_casting_ledger(universe_id: str) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    reg = UniverseRegistry()
+    try:
+        bible = reg.load_bible(universe_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    return {
+        "universe_id": universe_id,
+        "auto_cast_policy": bible.auto_cast_policy,
+        "events": reg.read_casting_ledger(universe_id),
+    }
+
+
+@app.put("/v1/cinema/universes/{universe_id}/casting/policy", dependencies=[Depends(require_bearer)])
+def put_casting_policy(universe_id: str, body: CastPolicyBody) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    reg = UniverseRegistry()
+    try:
+        saved = reg.set_auto_cast_policy(universe_id, body.policy)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"universe_id": universe_id, "auto_cast_policy": saved}
+
+
+@app.get("/v1/cinema/universes/{universe_id}/casting/sessions", dependencies=[Depends(require_bearer)])
+def list_casting_sessions_route(universe_id: str) -> dict[str, Any]:
+    from services.cinema.casting_director import list_casting_sessions
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    return {"sessions": list_casting_sessions(universe_id)}
+
+
+@app.get(
+    "/v1/cinema/universes/{universe_id}/casting/sessions/{session_id}",
+    dependencies=[Depends(require_bearer)],
+)
+def get_casting_session_route(universe_id: str, session_id: str) -> dict[str, Any]:
+    from services.cinema.casting_director import load_casting_session
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    session_id = _require_safe_id(session_id, kind="session")
+    return load_casting_session(universe_id, session_id)
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/casting/sessions/{session_id}/message",
+    dependencies=[Depends(require_bearer)],
+)
+def post_casting_message_route(universe_id: str, session_id: str, body: CastingMessageBody) -> dict[str, Any]:
+    from services.cinema.casting_director import send_casting_message
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    session_id = _require_safe_id(session_id, kind="session")
+    try:
+        return send_casting_message(universe_id, session_id=session_id, user_message=body.message)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+
+
+@app.post("/v1/cinema/universes/{universe_id}/casting/lock", dependencies=[Depends(require_bearer)])
+def post_casting_lock_route(universe_id: str, body: CastingLockBody) -> dict[str, Any]:
+    from services.cinema.casting_director import lock_proposal
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    try:
+        return lock_proposal(
+            universe_id,
+            body.proposal,
+            locked_by="creator",
+            generate_assets=body.generate_assets,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.patch(
+    "/v1/cinema/universes/{universe_id}/characters/{char_id}/status",
+    dependencies=[Depends(require_bearer)],
+)
+def patch_character_lifecycle(universe_id: str, char_id: str, body: CharacterLifecycleBody) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    char_id = _require_safe_id(char_id, kind="character")
+    reg = UniverseRegistry()
+    try:
+        sheet = reg.set_character_lifecycle(
+            universe_id,
+            char_id,
+            cast_status=body.cast_status,
+            role=body.role,
+            authority=body.authority,
+            pinned=body.pinned,
+            departed_in=body.departed_in,
+        )
+        reg.append_casting_event(
+            universe_id,
+            {
+                "action": "status_changed",
+                "target_id": char_id,
+                "locked_by": "creator",
+                "cast_status": sheet.cast_status,
+                "role": sheet.role,
+                "episode_ref": body.departed_in,
+                "note": f"pinned={sheet.pinned} authority={sheet.authority}",
+            },
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "id": sheet.id,
+        "cast_status": sheet.cast_status,
+        "role": sheet.role,
+        "authority": sheet.authority,
+        "pinned": sheet.pinned,
+    }
+
+
+@app.post(
+    "/v1/cinema/universes/{universe_id}/characters/{char_id}/model/approve",
+    dependencies=[Depends(require_bearer)],
+)
+def approve_character_model(universe_id: str, char_id: str, body: ModelApprovalBody) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    char_id = _require_safe_id(char_id, kind="character")
+    reg = UniverseRegistry()
+    try:
+        sheet = reg.set_character_model_approval(
+            universe_id, char_id, approved=body.approved, note=body.note
+        )
+        reg.append_casting_event(
+            universe_id,
+            {
+                "action": "model_approved" if body.approved else "model_rejected",
+                "target_id": char_id,
+                "locked_by": "creator",
+                "note": body.note,
+            },
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {
+        "id": sheet.id,
+        "canon_approval_status": sheet.canon_approval_status,
+        "canon_approval_note": sheet.canon_approval_note,
+    }
+
+
+@app.get(
+    "/v1/cinema/universes/{universe_id}/characters/{char_id}/assets/{filename}",
+    dependencies=[Depends(require_bearer)],
+)
+def get_character_asset(universe_id: str, char_id: str, filename: str) -> FileResponse:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    _require_safe_id(char_id, kind="character")
+    if "/" in filename or "\\" in filename or ".." in filename or filename.startswith("."):
+        raise HTTPException(400, "invalid asset filename")
+    if Path(filename).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise HTTPException(400, "unsupported image asset extension")
+    reg = UniverseRegistry()
+    refs_dir = (reg.universe_path(universe_id) / "characters" / "refs").resolve()
+    candidate = (refs_dir / filename).resolve()
+    try:
+        candidate.relative_to(refs_dir)
+    except ValueError as exc:
+        raise HTTPException(400, "invalid asset path") from exc
+    if not candidate.is_file():
+        raise HTTPException(404, "asset not found")
+    return FileResponse(candidate)
+
+
+@app.get("/v1/cinema/universes/{universe_id}/plot-mandates", dependencies=[Depends(require_bearer)])
+def list_plot_mandates_route(universe_id: str) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    mandates = UniverseRegistry().list_plot_mandates(universe_id)
+    return {
+        "mandates": [
+            {
+                "id": m.id,
+                "summary": m.summary,
+                "scope": m.scope,
+                "status": m.status,
+                "authority": m.authority,
+                "episode_ref": m.episode_ref,
+                "created_at": m.created_at,
+            }
+            for m in mandates
+        ]
+    }
+
+
+@app.post("/v1/cinema/universes/{universe_id}/plot-mandates", dependencies=[Depends(require_bearer)])
+def create_plot_mandate_route(universe_id: str, body: PlotMandateCreate) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    reg = UniverseRegistry()
+    try:
+        reg.load_bible(universe_id)
+        reg.add_plot_mandate(
+            universe_id,
+            summary=body.summary,
+            scope=body.scope,
+            authority="creator",
+            episode_ref=body.episode_ref,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return list_plot_mandates_route(universe_id)
+
+
+@app.patch(
+    "/v1/cinema/universes/{universe_id}/plot-mandates/{mandate_id}",
+    dependencies=[Depends(require_bearer)],
+)
+def patch_plot_mandate_route(universe_id: str, mandate_id: str, body: PlotMandateUpdate) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    try:
+        UniverseRegistry().update_plot_mandate_status(universe_id, mandate_id, body.status)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return list_plot_mandates_route(universe_id)
+
+
 @app.get("/v1/channels", dependencies=[Depends(require_bearer)])
 def list_channels() -> dict[str, Any]:
     return {
@@ -697,6 +1022,31 @@ def topics_audit(channel: str) -> dict[str, Any]:
         "processed_count": data["processed_count"],
         "exhausted": data["exhausted"],
     }
+
+
+@app.get("/v1/topics/long", dependencies=[Depends(require_bearer)])
+def list_long_topics_route(niche: str) -> dict[str, Any]:
+    from services.content.topic_store import list_long_topics_audit
+
+    return list_long_topics_audit(niche)
+
+
+@app.post("/v1/topics/long", dependencies=[Depends(require_bearer)])
+def create_long_topic_route(body: LongTopicCreate) -> dict[str, Any]:
+    from services.content.topic_store import add_long_topic, list_long_topics_audit
+
+    add_long_topic(body.niche, body.topic_text)
+    return list_long_topics_audit(body.niche)
+
+
+@app.post("/v1/topics/long/curate", dependencies=[Depends(require_bearer)])
+def curate_long_topics_route(body: LongTopicCurate) -> dict[str, Any]:
+    from services.content.topic_curator import curate_long_topics
+    from services.content.topic_store import list_long_topics_audit
+
+    added = curate_long_topics(body.niche, count=body.count, duration_minutes=body.duration_minutes)
+    audit = list_long_topics_audit(body.niche)
+    return {"added": added, **audit}
 
 
 @app.post("/v1/topics", dependencies=[Depends(require_bearer)])
@@ -1265,6 +1615,7 @@ def create_movie_run(body: MovieRunRequest) -> dict[str, Any]:
         series_id=body.series,
         review_only=body.review_only,
         profile=body.profile,
+        plot_prompt=body.plot_prompt,
     )
     rec = create_run("movie", channel=body.channel)
     rec_id = rec.run_id
