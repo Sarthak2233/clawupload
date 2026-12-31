@@ -12,6 +12,13 @@ const ROWS: { key: string; label: string }[] = [
   { key: "cinema_visual_backend", label: "Cinema Visual Backend" },
 ];
 
+function backendLabel(backend: string): string {
+  if (backend === "colab_hub") return "Colab Hub";
+  if (backend === "openrouter") return "OpenRouter";
+  if (backend === "gtts") return "Free CPU";
+  return backend;
+}
+
 export function EffectiveModelMap({
   data,
   compact = false,
@@ -71,6 +78,7 @@ export function EffectiveModelMap({
               <th>Task</th>
               <th>Backend</th>
               <th>Effective Model / Engine</th>
+              <th>Unit Price</th>
               <th>Source</th>
             </tr>
           </thead>
@@ -83,16 +91,31 @@ export function EffectiveModelMap({
                   ? "badge--ok"
                   : entry.backend === "placeholder"
                     ? "badge--warn"
-                    : "badge--info";
+                    : entry.backend === "openrouter"
+                      ? "badge--info"
+                      : "";
               const sourceTone = entry.source === "env" ? "badge--brand" : "";
+              const priceTone =
+                entry.pricing_source === "live"
+                  ? "badge--ok"
+                  : entry.pricing_source === "yaml_fallback"
+                    ? "badge--warn"
+                    : "";
               return (
                 <tr key={key}>
                   <th>{label}</th>
                   <td data-label="Backend">
-                    <span className={`badge ${backendTone}`}>{entry.backend}</span>
+                    <span className={`badge ${backendTone}`}>{backendLabel(entry.backend)}</span>
                   </td>
                   <td data-label="Model / Engine">
                     <code className="mono">{entry.model}</code>
+                  </td>
+                  <td data-label="Unit Price" className="tabular">
+                    {entry.unit_price_label ? (
+                      <span className={`badge ${priceTone}`}>{entry.unit_price_label}</span>
+                    ) : (
+                      <span className="hint">—</span>
+                    )}
                   </td>
                   <td data-label="Source">
                     <span className={`badge ${sourceTone}`}>{entry.source}</span>

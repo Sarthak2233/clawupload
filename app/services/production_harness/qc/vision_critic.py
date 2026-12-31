@@ -70,7 +70,7 @@ def review_keyframe_against_canon(
     chosen_model = (
         (model or "").strip()
         or os.getenv("CLAWUPLOAD_CONTINUITY_VISION_MODEL", "").strip()
-        or "google/gemini-2.5-flash"
+        or "google/gemini-3.1-flash-lite"
     )
     content: list[dict[str, Any]] = [
         {

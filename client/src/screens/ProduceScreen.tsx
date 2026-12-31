@@ -18,6 +18,7 @@ import {
   type RunRecord,
   type StudioStatus,
 } from "../api/client";
+import { CostBreakdownCard } from "../components/CostBreakdownCard";
 import { runStatusBadge } from "../components/statusHelpers";
 import { Switch } from "../components/Switch";
 import { TraceDrawer } from "../components/TraceDrawer";
@@ -89,6 +90,18 @@ export function ProduceScreen() {
             ? defaultNiche
             : n.niches[0] || "",
       );
+      const pipeScenes =
+        pipeline === "long"
+          ? eff?.values["active_configurations.long.num_scenes"] ?? 22
+          : eff?.values["active_configurations.shorts.default_num_scenes"] ?? 6;
+      const pipeImages =
+        pipeline === "long"
+          ? eff?.values["active_configurations.long.num_images"] ?? 15
+          : eff?.values["active_configurations.shorts.default_num_images"] ?? 4;
+      const parsedScenes = Number(pipeScenes);
+      const parsedImages = Number(pipeImages);
+      setNumScenes(String(Number.isFinite(parsedScenes) && parsedScenes > 0 ? parsedScenes : pipeline === "long" ? 22 : 6));
+      setNumImages(String(Number.isFinite(parsedImages) && parsedImages >= 0 ? parsedImages : pipeline === "long" ? 15 : 4));
       setIncludeMusic(
         typeof eff?.values["audio.include_music"] === "boolean"
           ? eff.values["audio.include_music"]
@@ -100,7 +113,7 @@ export function ProduceScreen() {
     } catch (e) {
       setError(formatApiError(e));
     }
-  }, [active]);
+  }, [active, pipeline]);
 
   useEffect(() => {
     void refresh();
@@ -162,7 +175,8 @@ export function ProduceScreen() {
     const stillsRaw = numImages.trim() ? Number(numImages) : configuredDefaults.stills;
     const stills = Math.max(0, Math.min(scenes, Number.isFinite(stillsRaw) ? stillsRaw : 0));
     const motion = Math.max(0, scenes - stills);
-    const isDefault = !numScenes.trim() && !numImages.trim();
+    const isDefault =
+      scenes === configuredDefaults.scenes && stills === configuredDefaults.stills;
     return {
       scenes,
       stills,
@@ -229,7 +243,7 @@ export function ProduceScreen() {
   };
 
   const musicEnvLocked = effCfg?.sources["audio.include_music"]?.source === "env";
-  const videoModelLabel = effCfg?.model_map.video?.model ?? "bytedance/seedance-1-5-pro";
+  const videoModelLabel = effCfg?.model_map.video?.model ?? "bytedance/seedance-2.5-flash";
   const voiceLabel = effCfg?.voice_effective ?? status?.infra.effective_voice_provider ?? "gtts";
 
   return (
@@ -362,7 +376,20 @@ export function ProduceScreen() {
                   Defaults synced from Settings for <strong>{active || "global"}</strong>.
                 </p>
               </div>
-              {mediaMix.isDefault && <span className="badge">Settings Defaults</span>}
+              {mediaMix.isDefault ? (
+                <span className="badge">Settings Defaults</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={() => {
+                    setNumScenes(String(configuredDefaults.scenes));
+                    setNumImages(String(configuredDefaults.stills));
+                  }}
+                >
+                  Reset Defaults
+                </button>
+              )}
             </div>
 
             <div className="field-grid">
@@ -481,6 +508,15 @@ export function ProduceScreen() {
                 </span>
               </div>
             </div>
+
+            <CostBreakdownCard
+              pipeline={pipeline}
+              channel={active || undefined}
+              numScenes={mediaMix.scenes}
+              numImages={mediaMix.stills}
+              promptChars={promptOverride.trim().length > 0 ? promptOverride.trim().length : undefined}
+              title={`Estimated ${pipeline === "shorts" ? "Short" : "Long Video"} Cost`}
+            />
 
             {status?.readiness?.uploads_paused && (
               <p className="badge badge--info badge--wrap">

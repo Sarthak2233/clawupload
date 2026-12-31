@@ -115,7 +115,7 @@ export function FarmerTimerPanel() {
     try {
       const ka: KeepAlive = { mode: draft.keep_alive.mode };
       if (ka.mode === "duration") {
-        ka.duration_hours = Number(draft.keep_alive.duration_hours || 2);
+        ka.duration_hours = Number(draft.keep_alive.duration_hours || 4);
       } else if (ka.mode === "until") {
         ka.expires_at = untilLocal ? new Date(untilLocal).toISOString() : null;
       }

@@ -1,50 +1,113 @@
-"""
-XTTS-based voice generator for scene-level narration.
+"""Unified voice generator for Shorts, Long, and Movie narration & dialogue.
 
-Supports:
-- XTTS v2 via self-hosted service (primary)
-- gTTS fallback for simple cases
-- Scene-by-scene synthesis with emotion/pace metadata
-- Content-hash based caching to avoid re-synthesis
+Single canonical engine ID (stored in ``voice.provider``):
+- ``colab_hub:<engine>``  (``qwen3_tts`` | ``kokoro`` | ``zonos`` | ``xtts_v2``)
+  → runs on Colab Hub first; on offline/fail, falls back to OpenRouter TTS (if enabled
+    and key set), then ``gTTS``.
+- ``openrouter:<slug>``   (e.g. ``openrouter:inworld/tts-2-flash``)
+  → runs OpenRouter ``POST /api/v1/audio/speech`` directly; falls back to ``gTTS``.
+- ``gtts``                → runs free CPU ``gTTS`` directly.
+
+Local laptop XTTS server probing has been removed; ``xtts_v2`` lives strictly inside
+the zero-tunnel Google Colab Compute Hub (CPML non-commercial).
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
-import requests
 from gtts import gTTS
 from pydub import AudioSegment
 
 from core.logger import get_logger
 from services.audio.voice_cache import CACHE_DIR, clear_voice_cache, ensure_cache_dir
 from services.observability.run_trace import emit_route_decision
+from utils.openrouter import get_openrouter_api_key
 
 logger = get_logger(__name__)
 
-Provider = Literal["xtts", "gtts"]
+COLAB_TTS_ENGINES = ("qwen3_tts", "kokoro", "zonos", "xtts_v2")
+DEFAULT_VOICE_ENGINE = "colab_hub:qwen3_tts"
+DEFAULT_OPENROUTER_TTS_MODEL = "inworld/tts-2-flash"
 
 # Re-export for existing callers / tests
-__all__ = ["clear_voice_cache", "CACHE_DIR"]
+__all__ = [
+    "CACHE_DIR",
+    "COLAB_TTS_ENGINES",
+    "DEFAULT_OPENROUTER_TTS_MODEL",
+    "DEFAULT_VOICE_ENGINE",
+    "VoiceConfig",
+    "clear_voice_cache",
+    "generate_all_scene_voices",
+    "generate_scene_voice",
+    "get_voice_config_from_pipeline",
+    "normalize_voice_engine",
+    "parse_voice_engine",
+]
+
+
+def normalize_voice_engine(raw: str | None) -> str:
+    """Normalize canonical or legacy voice provider strings to ``colab_hub:* | openrouter:* | gtts``."""
+    val = str(raw or "").strip()
+    if not val:
+        return DEFAULT_VOICE_ENGINE
+    low = val.lower()
+    if low in ("gtts", "gtts_fallback"):
+        return "gtts"
+    if low.startswith("colab_hub:"):
+        engine = low.removeprefix("colab_hub:").strip()
+        if engine == "xtts":
+            engine = "xtts_v2"
+        return f"colab_hub:{engine if engine in COLAB_TTS_ENGINES else 'qwen3_tts'}"
+    if low.startswith("colab_hub_"):
+        engine = low.removeprefix("colab_hub_").strip()
+        if engine == "xtts":
+            engine = "xtts_v2"
+        return f"colab_hub:{engine if engine in COLAB_TTS_ENGINES else 'qwen3_tts'}"
+    if low.startswith("openrouter:"):
+        slug = val[len("openrouter:"):].strip()
+        return f"openrouter:{slug}" if slug else f"openrouter:{DEFAULT_OPENROUTER_TTS_MODEL}"
+    if low in COLAB_TTS_ENGINES:
+        return f"colab_hub:{low}"
+    if low == "xtts":
+        return "colab_hub:xtts_v2"
+    if "/" in val:
+        return f"openrouter:{val}"
+    return DEFAULT_VOICE_ENGINE
+
+
+def parse_voice_engine(raw: str | None) -> tuple[str, str]:
+    """Return ``(backend, engine_or_slug)`` where backend is ``colab_hub | openrouter | gtts``."""
+    norm = normalize_voice_engine(raw)
+    if norm == "gtts":
+        return "gtts", "gtts"
+    if norm.startswith("openrouter:"):
+        return "openrouter", norm.removeprefix("openrouter:")
+    return "colab_hub", norm.removeprefix("colab_hub:")
 
 
 @dataclass
 class VoiceConfig:
-    """Configuration for voice generation."""
-    provider: Provider = "xtts"
+    """Configuration for unified voice generation."""
+
+    provider: str = DEFAULT_VOICE_ENGINE
     speaker_wav: str | None = None
+    voice_preset: str | None = None
     language: str = "en"
     base_speed: float = 1.0
-    xtts_service_url: str = "http://localhost:8020"
-    
+    openrouter_fallback_enabled: bool = True
+    openrouter_tts_model: str = DEFAULT_OPENROUTER_TTS_MODEL
+    openrouter_voice: str = ""
+
     emotion_speed_modifiers: dict | None = None
     pace_speed_modifiers: dict | None = None
-    
-    def __post_init__(self):
+
+    def __post_init__(self) -> None:
+        self.provider = normalize_voice_engine(self.provider)
         if self.emotion_speed_modifiers is None:
             self.emotion_speed_modifiers = {
                 "calm": 0.9,
@@ -61,6 +124,13 @@ class VoiceConfig:
             }
 
 
+def _effective_speed(config: VoiceConfig, emotion: str, pace: str) -> float:
+    speed = float(config.base_speed or 1.0)
+    speed *= float((config.emotion_speed_modifiers or {}).get(emotion, 1.0))
+    speed *= float((config.pace_speed_modifiers or {}).get(pace, 1.0))
+    return max(0.5, min(2.0, speed))
+
+
 def _content_hash(
     text: str,
     emotion: str,
@@ -69,8 +139,10 @@ def _content_hash(
     *,
     language: str = "en",
     speaker_wav: str | None = None,
+    voice_preset: str | None = None,
+    openrouter_voice: str = "",
 ) -> str:
-    """Generate a hash for caching based on content, voice engine, language, and speaker ref."""
+    """Generate a hash for caching based on content, engine, language, speaker ref, and preset."""
     speaker_sig = ""
     if speaker_wav:
         try:
@@ -81,12 +153,12 @@ def _content_hash(
                 speaker_sig = str(speaker_wav)
         except OSError:
             speaker_sig = str(speaker_wav)
-    content = f"{text}|{emotion}|{pace}|{provider}|{language}|{speaker_sig}"
+    voice_sig = (voice_preset or openrouter_voice or "").strip()
+    content = f"{text}|{emotion}|{pace}|{provider}|{language}|{speaker_sig}|{voice_sig}"
     return hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
 
 
 def _get_cached_path(cache_key: str) -> str | None:
-    """Check if cached audio exists."""
     ensure_cache_dir()
     cached = os.path.join(CACHE_DIR, f"{cache_key}.wav")
     if os.path.exists(cached):
@@ -95,195 +167,101 @@ def _get_cached_path(cache_key: str) -> str | None:
 
 
 def _save_to_cache(audio_path: str, cache_key: str) -> str:
-    """Copy/move generated audio to cache."""
     ensure_cache_dir()
     cached_path = os.path.join(CACHE_DIR, f"{cache_key}.wav")
-    
     audio = AudioSegment.from_file(audio_path)
     audio.export(cached_path, format="wav")
-    
     return cached_path
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# XTTS SERVICE CLIENT
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-def _check_xtts_service(base_url: str) -> bool:
-    """Check if XTTS service is available."""
-    try:
-        resp = requests.get(f"{base_url}/health", timeout=5)
-        return resp.status_code == 200
-    except Exception:
-        return False
-
-
-def _ensure_voice_cloning_setup(config: VoiceConfig):
-    """
-    Ensure the speaker reference file is ready.
-    If my_voice.mp3 exists but my_voice.wav doesn't, convert it.
-    """
-    if not config.speaker_wav:
-        return
-
-    wav_path = Path(config.speaker_wav)
-    mp3_path = wav_path.with_suffix(".mp3")
-
-    if not wav_path.exists() and mp3_path.exists():
-        logger.info("Found %s but no .wav. Automatically converting for XTTS...", mp3_path.name)
-        try:
-            audio = AudioSegment.from_mp3(str(mp3_path))
-            audio.export(str(wav_path), format="wav")
-            logger.info("Successfully converted %s to %s", mp3_path.name, wav_path.name)
-        except Exception as e:
-            logger.error("Failed to convert %s to WAV: %s", mp3_path.name, e)
-
-
-def _generate_xtts(
-    text: str,
-    output_path: str,
-    config: VoiceConfig,
-    emotion: str = "neutral",
-    pace: str = "medium",
-) -> bool:
-    """
-    Generate audio via XTTS service.
-    """
-    _ensure_voice_cloning_setup(config)
-    
-    base_url = config.xtts_service_url.rstrip("/")
-    
-    speed = config.base_speed
-    speed *= (config.emotion_speed_modifiers or {}).get(emotion, 1.0)
-    speed *= (config.pace_speed_modifiers or {}).get(pace, 1.0)
-    
-    payload = {
-        "text": text,
-        "language": config.language,
-        "speed": speed,
-    }
-    
-    if config.speaker_wav:
-        if not Path(config.speaker_wav).exists():
-            logger.error("CRITICAL: Speaker reference WAV missing at %s. Cloning will fail.", config.speaker_wav)
-            return False
-        payload["speaker_wav"] = config.speaker_wav
-    else:
-        logger.warning("No speaker_wav provided for XTTS. Falling back to default system voice.")
-        payload["speaker"] = "Ana-Maria-Lucia"
-    
-    try:
-        resp = requests.post(
-            f"{base_url}/tts_to_file",
-            json=payload,
-            timeout=120,
-        )
-        
-        if resp.status_code != 200:
-            logger.warning("XTTS service returned %d: %s", resp.status_code, resp.text)
-            return False
-        
-        with open(output_path, "wb") as f:
-            f.write(resp.content)
-        
-        return True
-        
-    except requests.exceptions.ConnectionError:
-        logger.warning("Cannot connect to XTTS service at %s", base_url)
-        return False
-    except Exception as exc:
-        logger.error("XTTS generation failed: %s", exc)
-        return False
-
-
-def _generate_xtts_streaming(
-    text: str,
-    output_path: str,
-    config: VoiceConfig,
-    emotion: str = "neutral",
-    pace: str = "medium",
-) -> bool:
-    """
-    Generate audio via XTTS streaming API for longer texts.
-    """
-    _ensure_voice_cloning_setup(config)
-    
-    base_url = config.xtts_service_url.rstrip("/")
-    
-    speed = config.base_speed
-    speed *= (config.emotion_speed_modifiers or {}).get(emotion, 1.0)
-    speed *= (config.pace_speed_modifiers or {}).get(pace, 1.0)
-    
-    payload = {
-        "text": text,
-        "language": config.language,
-        "speed": speed,
-        "stream_chunk_size": 20,
-    }
-    
-    if config.speaker_wav:
-        if not Path(config.speaker_wav).exists():
-            logger.error("CRITICAL: Speaker reference WAV missing at %s. Cloning will fail.", config.speaker_wav)
-            return False
-        payload["speaker_wav"] = config.speaker_wav
-    else:
-        payload["speaker"] = "Ana-Maria-Lucia"
-    
-    try:
-        with requests.post(
-            f"{base_url}/tts_stream",
-            json=payload,
-            stream=True,
-            timeout=180,
-        ) as resp:
-            if resp.status_code != 200:
-                logger.warning("XTTS stream returned %d", resp.status_code)
-                return False
-            
-            with open(output_path, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
-        
-        return True
-        
-    except Exception as exc:
-        logger.error("XTTS streaming failed: %s", exc)
-        return False
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# gTTS FALLBACK
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-def _generate_gtts(
-    text: str,
-    output_path: str,
-    language: str = "en",
-) -> bool:
-    """Generate audio via gTTS (fallback)."""
+def _generate_gtts(text: str, output_path: str, language: str = "en") -> bool:
+    """Generate audio via gTTS (free CPU engine / final safety net)."""
     try:
         tts = gTTS(text=text, lang=language, slow=False)
-        
         mp3_path = output_path.replace(".wav", ".mp3")
         tts.save(mp3_path)
-        
         audio = AudioSegment.from_mp3(mp3_path)
         audio.export(output_path, format="wav")
-        
         os.remove(mp3_path)
-        
         return True
     except Exception as exc:
         logger.error("gTTS generation failed: %s", exc)
         return False
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# PUBLIC API
-# ─────────────────────────────────────────────────────────────────────────────
+def _try_colab_hub_tts(
+    *,
+    text: str,
+    output_path: str,
+    cache_key: str,
+    config: VoiceConfig,
+    engine: str,
+    emotion: str,
+    pace: str,
+) -> bool:
+    try:
+        from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+        from services.compute_hub.models import HubJob
+
+        if not should_route_to_hub("tts_batch"):
+            return False
+        client = ComputeHubClient()
+        inputs: dict[str, object] = {
+            "text": text,
+            "emotion": emotion,
+            "pace": pace,
+            "language": config.language,
+            "engine": engine,
+        }
+        if config.voice_preset:
+            inputs["voice_preset"] = config.voice_preset
+        hub_job = HubJob(
+            job_id=f"voice_{cache_key}",
+            project="clawupload",
+            task_type="tts_batch",
+            preferred_gpu_tier="T4_light",
+            inputs=inputs,
+        )
+        hb = client.read_heartbeat()
+        if hb.online and config.speaker_wav and os.path.isfile(config.speaker_wav):
+            try:
+                hub_job.inputs["speaker_ref"] = client.stage_input_file(
+                    hub_job, config.speaker_wav, "speaker.wav"
+                )
+            except Exception as stage_exc:
+                logger.debug("Skipping speaker_wav staging: %s", stage_exc)
+        hub_res = client.request_and_wait(hub_job, enqueue_if_offline=False)
+        if hub_res.status == "hit" and hub_res.paths:
+            wavs = [p for p in hub_res.paths if p.suffix.lower() in (".wav", ".mp3")]
+            if wavs:
+                shutil.copy2(wavs[0], output_path)
+                return True
+        return False
+    except Exception as exc:
+        logger.debug("Colab Hub TTS skipped (%s)", exc)
+        return False
+
+
+def _try_openrouter_tts(
+    *,
+    text: str,
+    output_path: str,
+    model_slug: str,
+    config: VoiceConfig,
+    emotion: str,
+    pace: str,
+) -> bool:
+    from services.audio.openrouter_tts import synthesize_openrouter_tts
+
+    voice_id = (config.voice_preset or config.openrouter_voice or "").strip() or None
+    speed = _effective_speed(config, emotion, pace)
+    return synthesize_openrouter_tts(
+        text,
+        output_path,
+        model=model_slug,
+        voice=voice_id,
+        speed=speed,
+    )
 
 
 def generate_scene_voice(
@@ -295,31 +273,20 @@ def generate_scene_voice(
     pace: str = "medium",
     use_cache: bool = True,
 ) -> str | None:
-    """
-    Generate voice audio for a single scene.
-    
-    Args:
-        text: Scene narration text.
-        scene_index: Index for output filename.
-        output_dir: Directory to save output.
-        config: Voice generation configuration.
-        emotion: Scene emotion for speed modulation.
-        pace: Scene pace for speed modulation.
-        use_cache: Whether to use content-hash caching.
-    
-    Returns:
-        Path to generated WAV file, or None on failure.
-    """
+    """Generate voice audio for a single scene using the user's selected main voice engine."""
     config = config or VoiceConfig()
     os.makedirs(output_dir, exist_ok=True)
-    
+    backend, engine = parse_voice_engine(config.provider)
+
     cache_key = _content_hash(
         text,
         emotion,
         pace,
-        config.provider,
+        normalize_voice_engine(config.provider),
         language=config.language,
         speaker_wav=config.speaker_wav,
+        voice_preset=config.voice_preset,
+        openrouter_voice=config.openrouter_voice,
     )
     if use_cache:
         cached = _get_cached_path(cache_key)
@@ -332,99 +299,104 @@ def generate_scene_voice(
             )
             logger.info("Scene %d: using cached voice (%s)", scene_index, cache_key[:8])
             return cached
-    
+
     output_path = os.path.join(output_dir, f"scene_{scene_index:03d}_voice.wav")
-    
     success = False
+    chosen_backend = "gtts"
+    chosen_reason = "selected_main"
 
-    # Opt-in Colab Compute Hub batch TTS check (default Qwen3-TTS Apache 2.0; falls through to gTTS)
-    try:
-        from services.compute_hub.client import (
-            ComputeHubClient,
-            should_route_to_hub,
-            skip_local_ai as _skip_local,
-            tts_engine as _tts_engine,
-        )
-        from services.compute_hub.models import HubJob
-
-        if should_route_to_hub("tts_batch"):
-            client = ComputeHubClient()
-            engine_name = (
-                config.provider
-                if config.provider in ("qwen3_tts", "kokoro", "zonos")
-                else _tts_engine()
-            )
-            hub_job = HubJob(
-                job_id=f"voice_{cache_key}",
-                project="clawupload",
-                task_type="tts_batch",
-                preferred_gpu_tier="T4_light",
-                inputs={
-                    "text": text,
-                    "emotion": emotion,
-                    "pace": pace,
-                    "language": config.language,
-                    "engine": engine_name,
-                },
-            )
-            hb = client.read_heartbeat()
-            if hb.online and config.speaker_wav and os.path.isfile(config.speaker_wav):
-                try:
-                    hub_job.inputs["speaker_ref"] = client.stage_input_file(
-                        hub_job, config.speaker_wav, "speaker.wav"
-                    )
-                except Exception as stage_exc:
-                    logger.debug("Skipping speaker_wav staging: %s", stage_exc)
-            hub_res = client.request_and_wait(hub_job, enqueue_if_offline=False)
-            if hub_res.status == "hit" and hub_res.paths:
-                import shutil
-
-                wavs = [p for p in hub_res.paths if p.suffix.lower() in (".wav", ".mp3")]
-                if wavs:
-                    shutil.copy2(wavs[0], output_path)
-                    success = True
-        skip_local = _skip_local()
-    except Exception:
-        skip_local = False
-
-    if not success and config.provider == "xtts" and not skip_local:
-        if _check_xtts_service(config.xtts_service_url):
-            if len(text) > 500:
-                success = _generate_xtts_streaming(
-                    text, output_path, config, emotion, pace
-                )
-            else:
-                success = _generate_xtts(
-                    text, output_path, config, emotion, pace
-                )
+    if backend == "openrouter":
+        if _try_openrouter_tts(
+            text=text,
+            output_path=output_path,
+            model_slug=engine,
+            config=config,
+            emotion=emotion,
+            pace=pace,
+        ):
+            success = True
+            chosen_backend = f"openrouter:{engine}"
+            chosen_reason = "selected_main"
         else:
-            logger.warning(
-                "XTTS service not available at %s, falling back to gTTS",
-                config.xtts_service_url,
-            )
-    
-    if not success:
+            chosen_reason = "openrouter_error_gtts_fallback"
+    elif backend == "gtts":
+        success = _generate_gtts(text, output_path, config.language)
+        chosen_backend = "gtts"
+        chosen_reason = "selected_main"
+    else:
+        # colab_hub:<engine> selected as main engine
+        if _try_colab_hub_tts(
+            text=text,
+            output_path=output_path,
+            cache_key=cache_key,
+            config=config,
+            engine=engine,
+            emotion=emotion,
+            pace=pace,
+        ):
+            success = True
+            chosen_backend = f"colab_hub:{engine}"
+            chosen_reason = "selected_main"
+        else:
+            allow_or_fb = False
+            try:
+                from services.compute_hub.client import failover_to_openrouter
+
+                allow_or_fb = bool(
+                    config.openrouter_fallback_enabled
+                    and failover_to_openrouter()
+                    and get_openrouter_api_key()
+                )
+            except Exception:
+                allow_or_fb = False
+            if allow_or_fb and config.openrouter_tts_model:
+                if _try_openrouter_tts(
+                    text=text,
+                    output_path=output_path,
+                    model_slug=config.openrouter_tts_model,
+                    config=config,
+                    emotion=emotion,
+                    pace=pace,
+                ):
+                    success = True
+                    chosen_backend = f"openrouter:{config.openrouter_tts_model.removeprefix('openrouter:')}"
+                    chosen_reason = "colab_offline_openrouter_fallback"
+                else:
+                    chosen_reason = "openrouter_fallback_failed_gtts"
+            else:
+                chosen_reason = "colab_offline_gtts_fallback"
+
+    if not success and backend != "gtts":
         emit_route_decision(
             task_type="tts_batch",
             scene_index=scene_index,
             chosen_backend="gtts",
-            reason="gtts_fallback",
+            reason=chosen_reason,
         )
-        logger.info("Scene %d: using gTTS fallback", scene_index)
+        logger.info("Scene %d: using gTTS (%s)", scene_index, chosen_reason)
         success = _generate_gtts(text, output_path, config.language)
-    
+        chosen_backend = "gtts"
+    elif success:
+        emit_route_decision(
+            task_type="tts_batch",
+            scene_index=scene_index,
+            chosen_backend=chosen_backend,
+            reason=chosen_reason,
+        )
+
     if success:
         if use_cache:
             _save_to_cache(output_path, cache_key)
         logger.info(
-            "Scene %d: voice generated (%s, emotion=%s, pace=%s)",
+            "Scene %d: voice generated (%s, reason=%s, emotion=%s, pace=%s)",
             scene_index,
-            config.provider,
+            chosen_backend,
+            chosen_reason,
             emotion,
             pace,
         )
         return output_path
-    
+
     logger.error("Scene %d: voice generation failed", scene_index)
     return None
 
@@ -435,39 +407,9 @@ def generate_all_scene_voices(
     config: VoiceConfig | None = None,
     use_cache: bool = True,
 ) -> list[str | None]:
-    """
-    Generate voice audio for all scenes.
-    
-    Args:
-        scenes: List of Scene dataclass instances with text, emotion, pace.
-        output_dir: Directory to save outputs.
-        config: Voice generation configuration.
-        use_cache: Whether to use content-hash caching.
-    
-    Returns:
-        List of paths to generated WAV files (or None for failures).
-    """
+    """Generate voice audio for all scenes using the configured unified voice engine."""
     config = config or VoiceConfig()
     voice_paths: list[str | None] = []
-    
-    try:
-        from services.compute_hub.client import skip_local_ai as _skip_local
-
-        skip_local = _skip_local()
-    except Exception:
-        skip_local = False
-
-    xtts_available = (
-        not skip_local
-        and config.provider == "xtts"
-        and _check_xtts_service(config.xtts_service_url)
-    )
-
-    if config.provider == "xtts" and not xtts_available and not skip_local:
-        logger.warning(
-            "XTTS service not available, all scenes will use gTTS fallback"
-        )
-    
     for scene in scenes:
         path = generate_scene_voice(
             text=scene.text,
@@ -479,40 +421,27 @@ def generate_all_scene_voices(
             use_cache=use_cache,
         )
         voice_paths.append(path)
-    
     success_count = sum(1 for p in voice_paths if p is not None)
     logger.info(
         "Voice generation complete: %d/%d scenes successful",
         success_count,
         len(scenes),
     )
-    
     return voice_paths
 
 
 def get_voice_config_from_pipeline(pipeline_config: dict) -> VoiceConfig:
-    """
-    Extract VoiceConfig from pipeline configuration.
-    
-    Expected config keys under 'voice':
-        provider: xtts | gtts
-        speaker_wav: path to reference audio
-        language: en
-        base_speed: 1.0
-        xtts_service_url: http://localhost:8020
-    """
-    voice_cfg = pipeline_config.get("voice", {})
-    
+    """Extract unified VoiceConfig from pipeline configuration."""
+    voice_cfg = pipeline_config.get("voice", {}) or {}
     return VoiceConfig(
-        provider=voice_cfg.get("provider", "xtts"),
+        provider=normalize_voice_engine(voice_cfg.get("provider", DEFAULT_VOICE_ENGINE)),
         speaker_wav=voice_cfg.get("speaker_wav"),
-        language=voice_cfg.get("language", pipeline_config.get("tts_language", "en")),
+        voice_preset=voice_cfg.get("voice_preset"),
+        language=str(voice_cfg.get("language", pipeline_config.get("tts_language", "en"))),
         base_speed=float(voice_cfg.get("base_speed", 1.0)),
-        xtts_service_url=voice_cfg.get(
-            "xtts_service_url",
-            os.getenv("XTTS_SERVICE_URL", "http://localhost:8020"),
-        ),
+        openrouter_fallback_enabled=bool(voice_cfg.get("openrouter_fallback_enabled", True)),
+        openrouter_tts_model=str(voice_cfg.get("openrouter_tts_model") or DEFAULT_OPENROUTER_TTS_MODEL),
+        openrouter_voice=str(voice_cfg.get("openrouter_voice") or ""),
         emotion_speed_modifiers=voice_cfg.get("emotion_speed_modifiers"),
         pace_speed_modifiers=voice_cfg.get("pace_speed_modifiers"),
     )
-

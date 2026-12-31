@@ -123,8 +123,7 @@ class ProductionDirector:
         reg.sync_to_catalog(p.universe_id)
         sheets = [reg.load_character(p.universe_id, c) for c in p.characters]
 
-        xtts_url = str(p.config.get("xtts_service_url") or os.getenv("XTTS_SERVICE_URL") or "http://localhost:8020")
-        voice_plan = resolve_voice_plan(sheets, xtts_url)
+        voice_plan = resolve_voice_plan(sheets)
         assembly = assembly_mode_for_voice_plan(voice_plan.mode)
 
         duration = float(p.config.get("duration_budget_sec", 180))

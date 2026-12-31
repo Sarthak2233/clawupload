@@ -83,12 +83,86 @@ export type SettingSourceMeta = {
   env_key?: string | null;
 };
 
+export type EffectiveVoiceInfo = {
+  selected: string;
+  selected_backend: "colab_hub" | "openrouter" | "gtts";
+  selected_model: string;
+  selected_source: string;
+  effective_backend: "colab_hub" | "openrouter" | "gtts";
+  effective_model: string;
+  effective_voice_provider: string;
+  reason: string;
+  openrouter_fallback_enabled: boolean;
+  openrouter_tts_model: string;
+  openrouter_voice: string;
+  openrouter_configured: boolean;
+  colab_hub_online: boolean;
+  colab_voice_route_enabled: boolean;
+};
+
+export type VoiceCatalogModel = {
+  id: string;
+  slug: string;
+  label: string;
+  backend: "colab_hub" | "openrouter" | "gtts";
+  badge: string;
+  flag: string;
+  cost_tier: string;
+  pricing_source?: string;
+  license?: string;
+  cloning?: boolean;
+  voice_design?: boolean;
+  voices?: string[];
+  supported_formats?: string[];
+  available: boolean;
+  unavailable_reason?: string | null;
+  custom?: boolean;
+};
+
+export type VoiceCatalogPayload = {
+  selected: string;
+  effective: EffectiveVoiceInfo;
+  openrouter_configured: boolean;
+  openrouter_catalog_source: "live" | "curated_fallback";
+  colab_hub_online: boolean;
+  models: VoiceCatalogModel[];
+};
+
+export type CostLineItem = {
+  task: string;
+  label: string;
+  backend: string;
+  model: string;
+  quantity: number;
+  unit_label: string;
+  unit_price_label: string;
+  cost_usd: number;
+  source: string;
+};
+
+export type VerticalCostEstimate = {
+  pipeline: "shorts" | "long" | "movie";
+  channel: string | null;
+  deposit_fee_pct: number;
+  retake_multiplier: number;
+  total_1x_usd: number;
+  total_with_retakes_usd: number;
+  if_colab_offline_usd: number;
+  max_movie_cost_usd: number | null;
+  within_cap: boolean;
+  colab_hub_online: boolean;
+  catalog_sources: { text: string; image: string; video: string; voice: string };
+  items: CostLineItem[];
+};
+
 export type EffectiveModelEntry = {
   model: string;
   backend: string;
   source: string;
   configured?: string;
-  hub_tts_engine?: string;
+  reason?: string;
+  unit_price_label?: string;
+  pricing_source?: string;
 };
 
 export type EffectiveConfigPayload = {
@@ -97,6 +171,7 @@ export type EffectiveConfigPayload = {
   sources: Record<string, SettingSourceMeta>;
   model_map: Record<string, EffectiveModelEntry>;
   voice_effective: string;
+  voice?: EffectiveVoiceInfo;
   warnings: string[];
 };
 
@@ -120,9 +195,8 @@ export type StudioStatus = {
   };
   infra: {
     redis_online?: boolean;
-    xtts_service_url?: string;
-    xtts_online?: boolean;
     effective_voice_provider?: string;
+    voice?: EffectiveVoiceInfo;
   };
   activity: { generated_shorts?: number; generated_long?: number };
   readiness?: {
@@ -213,7 +287,7 @@ export type ConfigField = {
   step?: number;
   help?: string;
   options?: string[];
-  options_source?: "niches" | "music";
+  options_source?: "niches" | "music" | "voice_models" | "openrouter_voice_models";
 };
 
 export type ChannelCredentials = {
@@ -372,12 +446,38 @@ export const api = {
   health: () => request<{ status: string }>("/v1/health"),
   status: (channel?: string) => request<StudioStatus>(`/v1/status${chQuery(channel)}`),
   computeHubStatus: () => request<ComputeHubStatus>("/v1/compute-hub/status"),
-  voice: (channel?: string) =>
-    request<{
-      xtts_service_url?: string;
-      xtts_online?: boolean;
-      effective_voice_provider?: string;
-    }>(`/v1/voice${chQuery(channel)}`),
+  voice: (channel?: string) => request<EffectiveVoiceInfo>(`/v1/voice${chQuery(channel)}`),
+  voiceModels: (channel?: string, refresh = false) => {
+    const qs = new URLSearchParams();
+    if (channel) qs.set("channel", channel);
+    if (refresh) qs.set("refresh", "1");
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<VoiceCatalogPayload>(`/v1/voice/models${suffix}`);
+  },
+  pricingEstimate: (params: {
+    pipeline: "shorts" | "long" | "movie";
+    channel?: string;
+    num_scenes?: number;
+    num_images?: number;
+    duration_sec?: number;
+    render_mode?: "hybrid" | "all_video";
+    resolution?: string;
+    prompt_chars?: number;
+    refresh?: boolean;
+  }) => {
+    const qs = new URLSearchParams({ pipeline: params.pipeline });
+    if (params.channel) qs.set("channel", params.channel);
+    if (params.num_scenes !== undefined) qs.set("num_scenes", String(params.num_scenes));
+    if (params.num_images !== undefined) qs.set("num_images", String(params.num_images));
+    if (params.duration_sec !== undefined) qs.set("duration_sec", String(params.duration_sec));
+    if (params.render_mode) qs.set("render_mode", params.render_mode);
+    if (params.resolution) qs.set("resolution", params.resolution);
+    if (params.prompt_chars !== undefined && params.prompt_chars > 0) {
+      qs.set("prompt_chars", String(params.prompt_chars));
+    }
+    if (params.refresh) qs.set("refresh", "1");
+    return request<VerticalCostEstimate>(`/v1/pricing/estimate?${qs.toString()}`);
+  },
   capabilities: (channel?: string) =>
     request<Record<string, unknown>>(`/v1/studio/capabilities${chQuery(channel)}`),
   channels: () => request<{ channels: string[]; active_channel?: string | null }>("/v1/channels"),

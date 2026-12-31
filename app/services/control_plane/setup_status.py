@@ -93,12 +93,37 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
     # Voice & Audio (channel-scoped)
     {
         "key": "voice.provider",
-        "label": "Preferred voice engine",
+        "label": "Main voice engine / model",
         "group": "Voice & Audio",
         "kind": "select",
-        "options": ["qwen3_tts", "kokoro", "zonos", "xtts", "gtts"],
+        "options_source": "voice_models",
         "scope": "channel",
-        "help": "Fallback / preferred engine when Colab Hub TTS is offline or routed off (Colab Hub runs first when route.voice is ON).",
+        "help": "Whatever you select runs as the main voice engine across Shorts, Long, and Movie.",
+    },
+    {
+        "key": "voice.openrouter_fallback_enabled",
+        "label": "Use OpenRouter TTS if Colab is offline",
+        "group": "Voice & Audio",
+        "kind": "bool",
+        "scope": "channel",
+        "help": "Applies only when a Colab Hub engine is main and Colab is offline/fails (drops to gTTS when off).",
+    },
+    {
+        "key": "voice.openrouter_tts_model",
+        "label": "OpenRouter fallback model",
+        "group": "Voice & Audio",
+        "kind": "select",
+        "options_source": "openrouter_voice_models",
+        "scope": "channel",
+        "help": "Cheap OpenRouter TTS model used when Colab Hub is offline or turned off.",
+    },
+    {
+        "key": "voice.openrouter_voice",
+        "label": "Default OpenRouter voice ID",
+        "group": "Voice & Audio",
+        "kind": "text",
+        "scope": "channel",
+        "help": "Optional preset voice name for narration when using OpenRouter TTS.",
     },
     {
         "key": "voice.language",
@@ -120,20 +145,12 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "help": "1.0 is normal speaking speed.",
     },
     {
-        "key": "voice.xtts_service_url",
-        "label": "Laptop voice server URL",
-        "group": "Voice & Audio",
-        "kind": "url",
-        "scope": "channel",
-        "help": "Tailscale URL of the XTTS service on your laptop.",
-    },
-    {
         "key": "voice.speaker_wav",
         "label": "Speaker sample file",
         "group": "Voice & Audio",
         "kind": "path",
         "scope": "channel",
-        "help": "WAV file used as the XTTS voice reference.",
+        "help": "Reference WAV file for Colab Hub voice cloning (Qwen3-TTS / Zonos / XTTS v2).",
     },
     {
         "key": "audio.include_music",
@@ -236,7 +253,7 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "group": "Cinema & Models",
         "kind": "text",
         "scope": "global",
-        "help": "Optional OpenRouter video model ID (blank uses bytedance/seedance-1-5-pro).",
+        "help": "Optional OpenRouter video model ID (blank uses bytedance/seedance-2.5-flash).",
     },
     {
         "key": "cinema.render_mode",
@@ -351,15 +368,6 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "help": "TPU runs llm_batch only. Choose openrouter for instant failover or defer_to_t4 to queue media for your next Free T4 session.",
     },
     {
-        "key": "compute_hub.tts_engine",
-        "label": "Colab TTS engine",
-        "group": "Compute Hub (Colab)",
-        "kind": "select",
-        "options": ["qwen3_tts", "kokoro", "zonos", "xtts_v2"],
-        "scope": "global",
-        "help": "qwen3_tts/kokoro/zonos are Apache-2.0 (commercial OK); xtts_v2 is CPML non-commercial.",
-    },
-    {
         "key": "compute_hub.allow_free_t4_clips",
         "label": "Allow Free T4 video clips",
         "group": "Compute Hub (Colab)",
@@ -397,7 +405,7 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "group": "Compute Hub (Colab)",
         "kind": "bool",
         "scope": "global",
-        "help": "On: try Colab Hub (Qwen3-TTS / Kokoro / Zonos / XTTS) first. Off: gTTS/local fallback.",
+        "help": "When a Colab Hub engine is selected in Voice & Audio: ON tries Colab first, OFF jumps to fallback. Ignored if OpenRouter or gTTS is your main engine.",
     },
     {
         "key": "compute_hub.route.transcribe",
@@ -486,15 +494,16 @@ def build_setup_checklist(channel: str | None = None) -> dict[str, Any]:
     openrouter = bool(resolve_openrouter_key(active))
     oauth = channel_oauth_ready(active) if active else False
     keys_ok = openrouter and oauth
-    voice_provider = infra.get("effective_voice_provider") or "gtts_fallback"
+    voice_info = infra.get("voice") or {}
+    voice_provider = str(infra.get("effective_voice_provider") or voice_info.get("effective_voice_provider") or "gtts")
     voice_ok = bool(voice_provider)
     music_ok, music_hint = _music_ok(active)
-    if voice_provider.startswith("colab_hub_"):
-        voice_hint = f"Using Colab Hub voice ({voice_provider.removeprefix('colab_hub_')})."
-    elif infra.get("xtts_online"):
-        voice_hint = "Laptop XTTS is online."
+    if voice_provider.startswith("colab_hub:"):
+        voice_hint = f"Using Colab Hub voice ({voice_provider.removeprefix('colab_hub:')})."
+    elif voice_provider.startswith("openrouter:"):
+        voice_hint = f"Using OpenRouter TTS ({voice_provider.removeprefix('openrouter:')})."
     else:
-        voice_hint = "Hub/laptop voice offline; the next run will use gTTS fallback."
+        voice_hint = "Using free CPU gTTS."
     items = [
         {
             "id": "unlock",

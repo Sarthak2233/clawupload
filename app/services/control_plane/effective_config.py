@@ -1,4 +1,4 @@
-"""Single source of truth for effective Studio configuration, provenance, and model routing.
+"""Single source of truth for effective Studio configuration, voice catalog, and model routing.
 
 Resolves precedence consistently across Control API, isolated pipeline workers, status probes,
 and frontend UI: non-empty env var > channel_profiles.<CH> > global StudioState > default.
@@ -8,10 +8,26 @@ Never includes secret values (API keys, OAuth tokens, bearer passwords) in paylo
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 from core.config import resolve_model_setting
 from core.state import DEFAULT_STATE
+from services.audio.voice_generator import (
+    DEFAULT_OPENROUTER_TTS_MODEL,
+    DEFAULT_VOICE_ENGINE,
+    normalize_voice_engine,
+    parse_voice_engine,
+)
+from utils.openrouter import get_openrouter_api_key
+from utils.openrouter_pricing import (
+    resolve_image_pricing,
+    resolve_llm_pricing,
+    resolve_tts_pricing,
+    resolve_video_pricing,
+)
 
 CONFIG_ALLOWLIST: list[str] = [
     "active_configurations.shorts.default_channel",
@@ -27,8 +43,10 @@ CONFIG_ALLOWLIST: list[str] = [
     "voice.provider",
     "voice.language",
     "voice.base_speed",
-    "voice.xtts_service_url",
     "voice.speaker_wav",
+    "voice.openrouter_fallback_enabled",
+    "voice.openrouter_tts_model",
+    "voice.openrouter_voice",
     "audio.include_music",
     "audio.music_path",
     "cinema.continuity_mode",
@@ -102,9 +120,11 @@ GLOBAL_CONFIG_KEYS: set[str] = {
     "scheduler.enabled",
 }
 
-# Non-secret env var overrides that take precedence over StudioState.
 ENV_OVERRIDE_MAP: dict[str, tuple[str, str]] = {
-    "voice.xtts_service_url": ("XTTS_SERVICE_URL", "str"),
+    "voice.provider": ("CLAWUPLOAD_VOICE_PROVIDER", "str"),
+    "voice.openrouter_fallback_enabled": ("CLAWUPLOAD_OPENROUTER_TTS_FALLBACK", "bool"),
+    "voice.openrouter_tts_model": ("OPENROUTER_TTS_MODEL", "str"),
+    "voice.openrouter_voice": ("OPENROUTER_TTS_VOICE", "str"),
     "audio.include_music": ("CLAWUPLOAD_INCLUDE_MUSIC", "bool"),
     "audio.music_path": ("CLAWUPLOAD_INCLUDE_MUSIC_PATH", "str"),
     "cinema.continuity_mode": ("CLAWUPLOAD_CONTINUITY_MODE", "str"),
@@ -137,6 +157,7 @@ ENV_OVERRIDE_MAP: dict[str, tuple[str, str]] = {
 }
 
 _SENTINEL = object()
+_PROFILES_YAML = Path(__file__).resolve().parents[3] / "config" / "colab_hub" / "profiles.yaml"
 
 
 def _default_for(key: str) -> Any:
@@ -193,52 +214,241 @@ def resolve_setting_with_source(
     return _default_for(key), {"source": "default", "env_key": env_spec[0] if env_spec else None}
 
 
-def resolve_effective_voice_provider(
-    channel: str | None = None,
-    *,
-    xtts_online: bool | None = None,
-) -> str:
-    """Resolve effective narration provider in exact agreement with voice_generator.py."""
-    from services.audio.voice_generator import _check_xtts_service
+def _openrouter_key_present(channel: str | None = None) -> bool:
+    if get_openrouter_api_key():
+        return True
+    try:
+        from services.storage.channel_credentials import resolve_openrouter_key
+
+        return bool(resolve_openrouter_key(channel))
+    except Exception:
+        return False
+
+
+def resolve_effective_voice(channel: str | None = None) -> dict[str, Any]:
+    """Resolve the unified main voice engine, active backend, and fallback reason."""
     from services.compute_hub.client import (
         ComputeHubClient,
+        failover_to_openrouter,
         heartbeat_supports_task,
         should_route_to_hub,
-        skip_local_ai,
-        tts_engine,
     )
 
-    provider_raw, _ = resolve_setting_with_source("voice.provider", channel)
-    provider = str(provider_raw or "gtts").strip().lower()
+    provider_raw, provider_meta = resolve_setting_with_source("voice.provider", channel)
+    selected = normalize_voice_engine(str(provider_raw or DEFAULT_VOICE_ENGINE))
+    sel_backend, sel_engine = parse_voice_engine(selected)
 
+    fb_enabled_raw, _ = resolve_setting_with_source("voice.openrouter_fallback_enabled", channel)
+    fb_enabled = bool(True if fb_enabled_raw is None else fb_enabled_raw)
+    fb_model_raw, _ = resolve_setting_with_source("voice.openrouter_tts_model", channel)
+    fb_model = str(fb_model_raw or DEFAULT_OPENROUTER_TTS_MODEL).strip()
+    if fb_model.startswith("openrouter:"):
+        fb_model = fb_model.removeprefix("openrouter:").strip()
+    default_voice_raw, _ = resolve_setting_with_source("voice.openrouter_voice", channel)
+    default_voice = str(default_voice_raw or "").strip()
+
+    or_configured = _openrouter_key_present(channel)
+    hub_route_on = should_route_to_hub("tts_batch")
+    hub_online = False
     hub_tts_ok = False
-    if should_route_to_hub("tts_batch"):
+    try:
         hb = ComputeHubClient().read_heartbeat()
-        if hb.online:
+        hub_online = bool(hb.online)
+        if hub_online and hub_route_on:
             hub_tts_ok, _ = heartbeat_supports_task(hb, "tts_batch")
-    if hub_tts_ok:
-        chosen = provider if provider in ("qwen3_tts", "kokoro", "zonos") else tts_engine()
-        return f"colab_hub_{chosen}"
+    except Exception:
+        hub_online = False
+        hub_tts_ok = False
 
-    if provider == "gtts":
-        return "gtts_fallback"
+    if sel_backend == "gtts":
+        eff_backend, eff_model, reason = "gtts", "gtts", "selected_main"
+    elif sel_backend == "openrouter":
+        if or_configured:
+            eff_backend, eff_model, reason = "openrouter", sel_engine, "selected_main"
+        else:
+            eff_backend, eff_model, reason = "gtts", "gtts", "openrouter_key_missing_gtts_fallback"
+    else:
+        if hub_tts_ok:
+            eff_backend, eff_model, reason = "colab_hub", sel_engine, "selected_main"
+        elif fb_enabled and failover_to_openrouter() and or_configured and fb_model:
+            eff_backend = "openrouter"
+            eff_model = fb_model
+            reason = "colab_route_off_openrouter_fallback" if not hub_route_on else "colab_offline_openrouter_fallback"
+        elif not fb_enabled:
+            eff_backend, eff_model, reason = "gtts", "gtts", "openrouter_fallback_disabled_gtts_fallback"
+        elif not or_configured:
+            eff_backend, eff_model, reason = "gtts", "gtts", "openrouter_key_missing_gtts_fallback"
+        else:
+            eff_backend, eff_model, reason = "gtts", "gtts", "colab_offline_gtts_fallback"
 
-    if provider == "xtts" and not skip_local_ai():
-        if xtts_online is None:
-            xtts_url, _ = resolve_setting_with_source("voice.xtts_service_url", channel)
-            xtts_online = _check_xtts_service(str(xtts_url)) if xtts_url else False
-        if xtts_online:
-            return "xtts"
+    if eff_backend == "colab_hub":
+        eff_display = f"colab_hub:{eff_model}"
+    elif eff_backend == "openrouter":
+        eff_display = f"openrouter:{eff_model}"
+    else:
+        eff_display = "gtts"
 
-    return "gtts_fallback"
+    return {
+        "selected": selected,
+        "selected_backend": sel_backend,
+        "selected_model": sel_engine,
+        "selected_source": str(provider_meta["source"]),
+        "effective_backend": eff_backend,
+        "effective_model": eff_model,
+        "effective_voice_provider": eff_display,
+        "reason": reason,
+        "openrouter_fallback_enabled": fb_enabled,
+        "openrouter_tts_model": fb_model,
+        "openrouter_voice": default_voice,
+        "openrouter_configured": or_configured,
+        "colab_hub_online": hub_online,
+        "colab_voice_route_enabled": hub_route_on,
+    }
+
+
+def resolve_effective_voice_provider(channel: str | None = None) -> str:
+    """Return canonical active voice display ID (e.g. ``colab_hub:qwen3_tts``, ``openrouter:...``, ``gtts``)."""
+    return str(resolve_effective_voice(channel)["effective_voice_provider"])
+
+
+def _load_colab_tts_profiles() -> dict[str, dict[str, Any]]:
+    if not _PROFILES_YAML.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(_PROFILES_YAML.read_text(encoding="utf-8")) or {}
+        engines = data.get("tts_engines") or {}
+        return engines if isinstance(engines, dict) else {}
+    except Exception:
+        return {}
+
+
+_COLAB_LABELS = {
+    "qwen3_tts": "Qwen3-TTS (Apache 2.0 · Cloning + VoiceDesign)",
+    "kokoro": "Kokoro (Apache 2.0 · Presets, <1 GB VRAM)",
+    "zonos": "Zonos (Apache 2.0 · Cloning)",
+    "xtts_v2": "XTTS v2 (CPML non-commercial · Cloning)",
+}
+
+
+def build_voice_catalog(channel: str | None = None, *, force_refresh: bool = False) -> dict[str, Any]:
+    """Return unified selectable catalog of Colab Hub, OpenRouter-flagged, and gTTS voice engines."""
+    from services.audio.openrouter_tts import list_openrouter_tts_models
+    from services.compute_hub.client import ComputeHubClient, heartbeat_supports_task, should_route_to_hub
+
+    eff = resolve_effective_voice(channel)
+    hub_route_on = should_route_to_hub("tts_batch")
+    hub_online = False
+    hub_tts_ok = False
+    try:
+        hb = ComputeHubClient().read_heartbeat()
+        hub_online = bool(hb.online)
+        if hub_online and hub_route_on:
+            hub_tts_ok, _ = heartbeat_supports_task(hb, "tts_batch")
+    except Exception:
+        pass
+
+    models: list[dict[str, Any]] = []
+    colab_profiles = _load_colab_tts_profiles()
+    for eng in ("qwen3_tts", "kokoro", "zonos", "xtts_v2"):
+        meta = colab_profiles.get(eng) or {}
+        reason = None
+        if not hub_route_on:
+            reason = "Colab voice route is turned off (will use fallback)"
+        elif not hub_online:
+            reason = "Colab Hub offline (will use fallback)"
+        elif not hub_tts_ok:
+            reason = "Active Colab runtime does not support CUDA TTS (will use fallback)"
+        models.append(
+            {
+                "id": f"colab_hub:{eng}",
+                "slug": eng,
+                "label": _COLAB_LABELS.get(eng, eng),
+                "backend": "colab_hub",
+                "badge": "Colab Hub",
+                "flag": "Colab Hub",
+                "cost_tier": "Free GPU",
+                "pricing_source": "colab_hub",
+                "license": str(meta.get("license") or ""),
+                "cloning": bool(meta.get("cloning", False)),
+                "voice_design": bool(meta.get("voice_design", False)),
+                "voices": [],
+                "available": hub_tts_ok,
+                "unavailable_reason": reason,
+            }
+        )
+
+    or_models, or_src = list_openrouter_tts_models(force_refresh=force_refresh)
+    or_ready = _openrouter_key_present(channel)
+    for m in or_models:
+        item = dict(m)
+        item["available"] = or_ready
+        item["unavailable_reason"] = None if or_ready else "OPENROUTER_API_KEY not configured"
+        models.append(item)
+
+    # Never hide a custom saved OpenRouter slug from the dropdown.
+    known_ids = {m["id"] for m in models}
+    for saved in (eff["selected"], f"openrouter:{eff['openrouter_tts_model']}" if eff["openrouter_tts_model"] else ""):
+        if saved.startswith("openrouter:") and saved not in known_ids:
+            slug = saved.removeprefix("openrouter:")
+            tp = resolve_tts_pricing(slug)
+            models.append(
+                {
+                    "id": saved,
+                    "slug": slug,
+                    "label": slug,
+                    "backend": "openrouter",
+                    "badge": "OpenRouter",
+                    "flag": "OpenRouter",
+                    "cost_tier": tp.label,
+                    "pricing_source": tp.source,
+                    "voices": [],
+                    "available": or_ready,
+                    "unavailable_reason": None if or_ready else "OPENROUTER_API_KEY not configured",
+                    "custom": True,
+                }
+            )
+            known_ids.add(saved)
+
+    models.append(
+        {
+            "id": "gtts",
+            "slug": "gtts",
+            "label": "gTTS (Free CPU Narration)",
+            "backend": "gtts",
+            "badge": "Free CPU",
+            "flag": "Free CPU",
+            "cost_tier": "$0",
+            "pricing_source": "free",
+            "license": "Free CPU fallback",
+            "cloning": False,
+            "voice_design": False,
+            "voices": [],
+            "available": True,
+            "unavailable_reason": None,
+        }
+    )
+
+    return {
+        "selected": eff["selected"],
+        "effective": eff,
+        "openrouter_configured": or_ready,
+        "openrouter_catalog_source": or_src,
+        "colab_hub_online": hub_online,
+        "models": models,
+    }
 
 
 def build_effective_model_map(channel: str | None = None) -> dict[str, dict[str, Any]]:
-    """Build live summary of which backend, model ID, and source will execute per task."""
-    from services.compute_hub.client import ComputeHubClient, should_route_to_hub, tts_engine
+    """Build live summary of backend, model ID, source, and live unit pricing per task."""
+    from services.compute_hub.client import ComputeHubClient, should_route_to_hub
 
-    hb = ComputeHubClient().read_heartbeat()
-    hub_online = bool(hb.online)
+    try:
+        hb = ComputeHubClient().read_heartbeat()
+        hub_online = bool(hb.online)
+        hub_profile = str(hb.profile or "")
+    except Exception:
+        hub_online = False
+        hub_profile = ""
 
     def _source_for_model(env_key: str, state_key: str) -> str:
         if os.getenv(env_key, "").strip():
@@ -259,65 +469,104 @@ def build_effective_model_map(channel: str | None = None) -> dict[str, dict[str,
         "OPENROUTER_SCRIPT_MODEL",
         "cinema.script_model",
         "script_model",
-        "google/gemini-2.5-flash",
+        "google/gemini-3.1-flash-lite",
         prefer_budget=True,
     )
     image_model = resolve_model_setting(
         "OPENROUTER_IMAGE_MODEL",
         "cinema.image_model",
         "image_model",
-        "google/gemini-2.5-flash-image",
+        "google/gemini-3.1-flash-lite-image",
     )
     video_model = resolve_model_setting(
         "OPENROUTER_VIDEO_MODEL",
         "cinema.video_model",
         "video_model",
-        "bytedance/seedance-1-5-pro",
+        "bytedance/seedance-2.5-flash",
     )
     lipsync_override, lipsync_meta = resolve_setting_with_source("cinema.lipsync_failover_model", channel)
-    lipsync_failover = str(lipsync_override or "").strip() or "google/gemini-omni-1.2-flash (720p) / alibaba/happywan (480p)"
-    lipsync_hub = hub_online and should_route_to_hub("musetalk_lipsync") and hb.profile != "free_tpu_v5e1"
+    lipsync_failover = str(lipsync_override or "").strip() or "google/gemini-omni-1.2-flash"
+    lipsync_hub = hub_online and should_route_to_hub("musetalk_lipsync") and hub_profile != "free_tpu_v5e1"
     visual_backend, vb_meta = resolve_setting_with_source("cinema.visual_backend", channel)
-    voice_eff = resolve_effective_voice_provider(channel)
-    voice_pref, voice_meta = resolve_setting_with_source("voice.provider", channel)
+
+    voice_info = resolve_effective_voice(channel)
+    v_backend = voice_info["effective_backend"]
+    v_model = voice_info["effective_model"]
+
+    sp_hub = hub_online and should_route_to_hub("llm_batch")
+    img_hub = hub_online and should_route_to_hub("comfy_still")
+    vid_hub = hub_online and should_route_to_hub("comfy_clip")
+
+    sp_price = resolve_llm_pricing(script_publish)
+    sc_price = resolve_llm_pricing(script_cinema)
+    im_price = resolve_image_pricing(image_model)
+    vi_price = resolve_video_pricing(video_model, "720p")
+    ls_price = resolve_video_pricing(lipsync_failover, "720p")
+    vo_price = resolve_tts_pricing(v_model) if v_backend == "openrouter" else None
 
     return {
         "script_publish": {
             "model": script_publish,
-            "backend": "colab_hub" if (hub_online and should_route_to_hub("llm_batch")) else "openrouter",
+            "backend": "colab_hub" if sp_hub else "openrouter",
             "source": _source_for_model("OPENROUTER_SCRIPT_MODEL", "cinema.script_model"),
+            "unit_price_label": "Free GPU" if sp_hub else sp_price.label,
+            "pricing_source": "colab_hub" if sp_hub else sp_price.source,
         },
         "script_cinema": {
             "model": script_cinema,
-            "backend": "colab_hub" if (hub_online and should_route_to_hub("llm_batch")) else "openrouter",
+            "backend": "colab_hub" if sp_hub else "openrouter",
             "source": _source_for_model("OPENROUTER_SCRIPT_MODEL", "cinema.script_model"),
+            "unit_price_label": "Free GPU" if sp_hub else sc_price.label,
+            "pricing_source": "colab_hub" if sp_hub else sc_price.source,
         },
         "image": {
             "model": image_model,
-            "backend": "colab_hub" if (hub_online and should_route_to_hub("comfy_still")) else "openrouter",
+            "backend": "colab_hub" if img_hub else "openrouter",
             "source": _source_for_model("OPENROUTER_IMAGE_MODEL", "cinema.image_model"),
+            "unit_price_label": "Free GPU" if img_hub else im_price.label,
+            "pricing_source": "colab_hub" if img_hub else im_price.source,
         },
         "video": {
             "model": video_model,
-            "backend": "colab_hub" if (hub_online and should_route_to_hub("comfy_clip")) else "openrouter",
+            "backend": "colab_hub" if vid_hub else "openrouter",
             "source": _source_for_model("OPENROUTER_VIDEO_MODEL", "cinema.video_model"),
+            "unit_price_label": "Free GPU" if vid_hub else vi_price.label,
+            "pricing_source": "colab_hub" if vid_hub else vi_price.source,
         },
         "voice": {
-            "model": voice_eff,
-            "configured": str(voice_pref or "gtts"),
-            "hub_tts_engine": tts_engine(),
-            "backend": "colab_hub" if voice_eff.startswith("colab_hub_") else voice_eff,
-            "source": str(voice_meta["source"]),
+            "model": v_model,
+            "configured": voice_info["selected"],
+            "reason": voice_info["reason"],
+            "backend": v_backend,
+            "source": voice_info["selected_source"],
+            "unit_price_label": (
+                "Free GPU"
+                if v_backend == "colab_hub"
+                else "$0 CPU"
+                if v_backend == "gtts"
+                else (vo_price.label if vo_price else "API rate")
+            ),
+            "pricing_source": (
+                "colab_hub"
+                if v_backend == "colab_hub"
+                else "free"
+                if v_backend == "gtts"
+                else (vo_price.source if vo_price else "yaml_fallback")
+            ),
         },
         "lipsync": {
             "model": "MuseTalk ($0)" if lipsync_hub else lipsync_failover,
             "backend": "colab_hub" if lipsync_hub else "openrouter",
             "source": str(lipsync_meta["source"]) if str(lipsync_override or "").strip() else "yaml_default",
+            "unit_price_label": "Free GPU" if lipsync_hub else ls_price.label,
+            "pricing_source": "colab_hub" if lipsync_hub else ls_price.source,
         },
         "cinema_visual_backend": {
             "model": str(visual_backend or "placeholder"),
             "backend": str(visual_backend or "placeholder"),
             "source": str(vb_meta["source"]),
+            "unit_price_label": "—",
+            "pricing_source": "config",
         },
     }
 
@@ -332,9 +581,12 @@ def build_effective_config(channel: str | None = None) -> dict[str, Any]:
     sources: dict[str, dict[str, Any]] = {}
     for key in CONFIG_ALLOWLIST:
         val, meta = resolve_setting_with_source(key, ch)
+        if key == "voice.provider":
+            val = normalize_voice_engine(str(val or DEFAULT_VOICE_ENGINE))
         values[key] = val
         sources[key] = meta
 
+    voice_info = resolve_effective_voice(ch)
     warnings: list[str] = []
     if str(values.get("cinema.visual_backend") or "placeholder") == "placeholder":
         warnings.append(
@@ -351,7 +603,8 @@ def build_effective_config(channel: str | None = None) -> dict[str, Any]:
         "values": values,
         "sources": sources,
         "model_map": build_effective_model_map(ch),
-        "voice_effective": resolve_effective_voice_provider(ch),
+        "voice_effective": voice_info["effective_voice_provider"],
+        "voice": voice_info,
         "warnings": warnings,
     }
 
@@ -372,26 +625,28 @@ def apply_pipeline_state_overrides(
     # Never let static YAML video_model shadow StudioState / env resolver.
     cfg.pop("video_model", None)
 
-    # Voice configuration (channel > global > default)
     v_provider, _ = resolve_setting_with_source("voice.provider", channel)
     v_lang, _ = resolve_setting_with_source("voice.language", channel)
     v_speed, _ = resolve_setting_with_source("voice.base_speed", channel)
-    v_url, _ = resolve_setting_with_source("voice.xtts_service_url", channel)
     v_wav, _ = resolve_setting_with_source("voice.speaker_wav", channel)
+    v_fb_en, _ = resolve_setting_with_source("voice.openrouter_fallback_enabled", channel)
+    v_or_model, _ = resolve_setting_with_source("voice.openrouter_tts_model", channel)
+    v_or_voice, _ = resolve_setting_with_source("voice.openrouter_voice", channel)
     voice_cfg = dict(cfg.get("voice") or {})
-    if v_provider:
-        voice_cfg["provider"] = str(v_provider).strip().lower()
+    voice_cfg["provider"] = normalize_voice_engine(str(v_provider or DEFAULT_VOICE_ENGINE))
     if v_lang:
         voice_cfg["language"] = str(v_lang).strip()
     if v_speed is not None:
         voice_cfg["base_speed"] = float(v_speed)
-    if v_url:
-        voice_cfg["xtts_service_url"] = str(v_url).strip()
     if v_wav:
         voice_cfg["speaker_wav"] = str(v_wav).strip()
+    voice_cfg["openrouter_fallback_enabled"] = bool(True if v_fb_en is None else v_fb_en)
+    if v_or_model:
+        voice_cfg["openrouter_tts_model"] = str(v_or_model).strip().removeprefix("openrouter:")
+    if v_or_voice is not None:
+        voice_cfg["openrouter_voice"] = str(v_or_voice).strip()
     cfg["voice"] = voice_cfg
 
-    # Audio configuration (request > env > channel > global)
     st_inc, _ = resolve_setting_with_source("audio.include_music", channel)
     st_path, _ = resolve_setting_with_source("audio.music_path", channel)
     inc_req = req.get("include_music")
@@ -420,7 +675,7 @@ def apply_pipeline_state_overrides(
             cfg["num_images"] = int(n_images)
         if clip_ratio is not None:
             cfg["video_clip_ratio"] = float(clip_ratio)
-    else:
+    elif pipe == "shorts":
         max_dur, _ = resolve_setting_with_source("active_configurations.shorts.max_duration_seconds", channel)
         def_scenes, _ = resolve_setting_with_source("active_configurations.shorts.default_num_scenes", channel)
         def_images, _ = resolve_setting_with_source("active_configurations.shorts.default_num_images", channel)

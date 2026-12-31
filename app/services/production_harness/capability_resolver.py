@@ -41,13 +41,13 @@ def _model_caps_ok(caps: dict[str, Any]) -> tuple[bool, list[str]]:
         "OPENROUTER_IMAGE_MODEL",
         "cinema.image_model",
         "image_model",
-        "google/gemini-2.5-flash-image",
+        "google/gemini-3.1-flash-lite-image",
     )
     vid = resolve_model_setting(
         "OPENROUTER_VIDEO_MODEL",
         "cinema.video_model",
         "video_model",
-        "bytedance/seedance-1-5-pro",
+        "bytedance/seedance-2.5-flash",
     )
     img_meta = models.get(img, {})
     vid_meta = models.get(vid, {})
@@ -142,13 +142,13 @@ class CapabilityResolver:
             "OPENROUTER_IMAGE_MODEL",
             "cinema.image_model",
             "image_model",
-            "google/gemini-2.5-flash-image",
+            "google/gemini-3.1-flash-lite-image",
         )
         video_model = resolve_model_setting(
             "OPENROUTER_VIDEO_MODEL",
             "cinema.video_model",
             "video_model",
-            "bytedance/seedance-1-5-pro",
+            "bytedance/seedance-2.5-flash",
         )
         return {
             "voice": voice or {},

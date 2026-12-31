@@ -34,7 +34,7 @@ def test_run_trace_records_events_and_redacts_secrets_and_base64(tmp_path, monke
         )
         emit_model_io(
             provider="openrouter",
-            model="bytedance/seedance-1-5-pro",
+            model="bytedance/seedance-2.5-flash",
             prompt=f"Draw hero with Bearer {secret_key} and ref {fake_b64}",
             params={
                 "authorization": f"Bearer {secret_key}",

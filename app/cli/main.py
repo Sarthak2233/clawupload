@@ -1397,12 +1397,12 @@ def status():
     except Exception:
         table.add_row("Infra", "Redis Health", "[red]Offline[/red]")
 
-    from services.audio.voice_generator import _check_xtts_service
-    xtts_url = state.get("voice.xtts_service_url")
-    if _check_xtts_service(xtts_url):
-        table.add_row("Infra", "XTTS Health", "[green]Online[/green]")
-    else:
-        table.add_row("Infra", "XTTS Health", "[yellow]Offline (Fallback to gTTS)[/yellow]")
+    from services.control_plane.effective_config import resolve_effective_voice
+
+    v_info = resolve_effective_voice()
+    v_label = f"{v_info['effective_voice_provider']} ({v_info['reason']})"
+    v_color = "green" if v_info["effective_backend"] == "colab_hub" else "cyan" if v_info["effective_backend"] == "openrouter" else "yellow"
+    table.add_row("Infra", "Voice Engine", f"[{v_color}]{v_label}[/{v_color}]")
 
     shorts_count = len(os.listdir("output/shorts")) if os.path.exists("output/shorts") else 0
     long_count = len(os.listdir("output/long")) if os.path.exists("output/long") else 0

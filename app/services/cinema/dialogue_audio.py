@@ -35,10 +35,20 @@ def synthesize_dialogue_timeline(
     default_music_path: str | None = None,
     include_music: bool = False,
     music_volume_db: int = -14,
+    voice_config: VoiceConfig | None = None,
 ) -> tuple[str, float, list[float], list[float]]:
-    """Synthesize per-character lines with speaker-locked voices and stitch scene timeline."""
+    """Synthesize per-character lines via one studio-selected voice engine and stitch timeline."""
     os.makedirs(output_dir, exist_ok=True)
     os.makedirs(temp_dir, exist_ok=True)
+
+    if voice_config is None:
+        from services.audio.voice_generator import get_voice_config_from_pipeline
+        from services.control_plane.effective_config import apply_pipeline_state_overrides
+
+        merged = apply_pipeline_state_overrides("movie", {"voice": {"language": language}})
+        base_cfg = get_voice_config_from_pipeline(merged)
+    else:
+        base_cfg = voice_config
 
     combined = AudioSegment.empty()
     turn_silence = AudioSegment.silent(duration=max(0, int(turn_pause_ms)))
@@ -65,12 +75,18 @@ def synthesize_dialogue_timeline(
             sheet = characters.get(speaker_id)
 
             speaker_wav = sheet.speaker_wav if sheet else narrator_speaker_wav
-            engine = sheet.voice_engine if sheet else "qwen3_tts"
-            provider = "xtts" if engine in ("xtts_v2", "qwen3_tts", "kokoro", "zonos") else "gtts"
+            voice_preset = sheet.voice_preset if sheet else None
             cfg = VoiceConfig(
-                provider="xtts" if provider == "xtts" else "gtts",
+                provider=base_cfg.provider,
                 speaker_wav=speaker_wav,
-                language=language,
+                voice_preset=voice_preset,
+                language=base_cfg.language or language,
+                base_speed=base_cfg.base_speed,
+                openrouter_fallback_enabled=base_cfg.openrouter_fallback_enabled,
+                openrouter_tts_model=base_cfg.openrouter_tts_model,
+                openrouter_voice=base_cfg.openrouter_voice,
+                emotion_speed_modifiers=base_cfg.emotion_speed_modifiers,
+                pace_speed_modifiers=base_cfg.pace_speed_modifiers,
             )
             wav_path = generate_scene_voice(
                 text=text,

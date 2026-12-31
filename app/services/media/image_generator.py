@@ -26,7 +26,7 @@ def resolve_image_model() -> str:
         "OPENROUTER_IMAGE_MODEL",
         "cinema.image_model",
         "image_model",
-        "google/gemini-2.5-flash-image",
+        "google/gemini-3.1-flash-lite-image",
     )
 
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RotateCcw, Search } from "lucide-react";
+import { RefreshCw, RotateCcw, Search } from "lucide-react";
 import {
   api,
   formatApiError,
   type ConfigField,
   type EffectiveConfigPayload,
+  type VoiceCatalogPayload,
 } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EffectiveModelMap } from "../components/EffectiveModelMap";
@@ -28,6 +29,8 @@ export function ConfigScreen() {
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [niches, setNiches] = useState<string[]>([]);
   const [musicTracks, setMusicTracks] = useState<string[]>([]);
+  const [voiceCatalog, setVoiceCatalog] = useState<VoiceCatalogPayload | null>(null);
+  const [refreshingVoices, setRefreshingVoices] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [busy, setBusy] = useState(false);
@@ -37,22 +40,60 @@ export function ConfigScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [schema, eff, n, mt] = await Promise.all([
+      const [schema, eff, n, mt, vc] = await Promise.all([
         api.configFields(),
         api.getEffectiveConfig(active || undefined),
         api.catalogNiches().catch(() => ({ niches: [] })),
         api.catalogMusic().catch(() => ({ tracks: [] })),
+        api.voiceModels(active || undefined).catch(() => null),
       ]);
+      const hydrated: Record<string, unknown> = { ...eff.values };
+      const fillBlank = (key: string, fallback: unknown) => {
+        const cur = hydrated[key];
+        if ((cur === null || cur === undefined || cur === "") && fallback !== undefined && fallback !== null && fallback !== "") {
+          hydrated[key] = fallback;
+        }
+      };
+      fillBlank("cinema.script_model", eff.model_map.script_cinema?.model);
+      fillBlank("cinema.image_model", eff.model_map.image?.model);
+      fillBlank("cinema.video_model", eff.model_map.video?.model);
+      if (eff.model_map.lipsync?.backend === "openrouter") {
+        fillBlank("cinema.lipsync_failover_model", eff.model_map.lipsync?.model);
+      }
+      if (active) {
+        fillBlank("active_configurations.shorts.default_channel", active);
+        fillBlank("active_configurations.shorts.default_topics_file", `topics/shorts_${active}.txt`);
+        fillBlank("active_configurations.active_channel_id", active);
+      }
       setFields(schema.fields);
       setEffective(eff);
-      setBaseline(eff.values);
-      setDraft(eff.values);
+      setBaseline(hydrated);
+      setDraft(hydrated);
       setNiches(n.niches ?? []);
       setMusicTracks(mt.tracks ?? []);
+      setVoiceCatalog(vc);
     } catch (e) {
       setError(formatApiError(e));
     }
   }, [active]);
+
+  const refreshOpenRouterVoices = async () => {
+    setRefreshingVoices(true);
+    try {
+      const vc = await api.voiceModels(active || undefined, true);
+      setVoiceCatalog(vc);
+      push(
+        vc.openrouter_catalog_source === "live"
+          ? "Refreshed live OpenRouter TTS models"
+          : "OpenRouter catalog unavailable — using curated fallback list",
+        vc.openrouter_catalog_source === "live" ? "ok" : "info",
+      );
+    } catch (e) {
+      push(formatApiError(e), "err");
+    } finally {
+      setRefreshingVoices(false);
+    }
+  };
 
   useEffect(() => {
     void load();
@@ -245,6 +286,69 @@ export function ConfigScreen() {
             </span>
           </div>
           <div className="stack">
+            {group === "Voice & Audio" && voiceCatalog && (
+              <div className="panel panel--inset stack-xs">
+                <div className="row-between">
+                  <div className="row-actions">
+                    <strong>Active Voice:</strong>
+                    <code className="mono">{voiceCatalog.effective.effective_voice_provider}</code>
+                    <span
+                      className={`badge ${
+                        voiceCatalog.effective.effective_backend === "colab_hub"
+                          ? "badge--ok"
+                          : voiceCatalog.effective.effective_backend === "openrouter"
+                            ? "badge--info"
+                            : ""
+                      }`}
+                    >
+                      {voiceCatalog.effective.effective_backend === "colab_hub"
+                        ? "Colab Hub"
+                        : voiceCatalog.effective.effective_backend === "openrouter"
+                          ? "OpenRouter"
+                          : "Free CPU"}
+                    </span>
+                    <span
+                      className={`badge ${
+                        voiceCatalog.openrouter_catalog_source === "live" ? "badge--ok" : "badge--warn"
+                      }`}
+                    >
+                      {voiceCatalog.openrouter_catalog_source === "live" ? "live catalog" : "curated fallback"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    disabled={refreshingVoices}
+                    onClick={() => void refreshOpenRouterVoices()}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" />
+                    <span>{refreshingVoices ? "Refreshing…" : "Refresh OpenRouter models"}</span>
+                  </button>
+                </div>
+                <span className="hint">
+                  Selected main: <code>{voiceCatalog.selected}</code> · Status:{" "}
+                  <code>{voiceCatalog.effective.reason}</code>
+                </span>
+              </div>
+            )}
+            {group === "Compute Hub (Colab)" && (
+              <div className="panel panel--inset row-between">
+                <span className="hint">
+                  Choose your main voice engine (Colab Hub, OpenRouter TTS, or gTTS) inside{" "}
+                  <strong>Voice &amp; Audio</strong>.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={() => {
+                    setQuery("");
+                    setCategory("Voice & Audio");
+                  }}
+                >
+                  Open Voice &amp; Audio
+                </button>
+              </div>
+            )}
             {groupFields.map((field) => {
               const value = draft[field.key];
               const envLocked = effective?.sources[field.key]?.source === "env";
@@ -264,6 +368,125 @@ export function ConfigScreen() {
                     />
                     <div className="row-actions">{sourceBadge(field.key)}</div>
                   </div>
+                );
+              }
+              if (field.options_source === "voice_models" && voiceCatalog) {
+                const colabOpts = voiceCatalog.models.filter((m) => m.backend === "colab_hub");
+                const orOpts = voiceCatalog.models.filter((m) => m.backend === "openrouter");
+                const cpuOpts = voiceCatalog.models.filter((m) => m.backend === "gtts");
+                const selectedModel = voiceCatalog.models.find((m) => m.id === String(value ?? ""));
+                return (
+                  <label key={field.key} className="field">
+                    <span className="field__label">
+                      <span>{field.label}</span>
+                      {sourceBadge(field.key)}
+                      {selectedModel && (
+                        <span
+                          className={`badge ${
+                            selectedModel.backend === "colab_hub"
+                              ? "badge--ok"
+                              : selectedModel.backend === "openrouter"
+                                ? "badge--info"
+                                : ""
+                          }`}
+                        >
+                          {selectedModel.badge} · {selectedModel.cost_tier}
+                        </span>
+                      )}
+                    </span>
+                    <select
+                      disabled={envLocked}
+                      value={value == null ? "" : String(value)}
+                      onChange={(e) => setVal(field.key, e.target.value)}
+                    >
+                      <optgroup label="Colab Hub (Free GPU)">
+                        {colabOpts.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label} [{m.cost_tier}]
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="OpenRouter (Paid API)">
+                        {orOpts.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label} [OpenRouter · {m.cost_tier}]
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Free CPU">
+                        {cpuOpts.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label} [{m.cost_tier}]
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                    {field.help && <span className="hint">{field.help}</span>}
+                    {selectedModel?.unavailable_reason && (
+                      <span className="hint">{selectedModel.unavailable_reason}</span>
+                    )}
+                  </label>
+                );
+              }
+              if (field.options_source === "openrouter_voice_models" && voiceCatalog) {
+                const orOpts = voiceCatalog.models.filter((m) => m.backend === "openrouter");
+                const isDirectOr = String(draft["voice.provider"] ?? "").startsWith("openrouter:");
+                return (
+                  <label key={field.key} className="field">
+                    <span className="field__label">
+                      <span>{field.label}</span>
+                      {sourceBadge(field.key)}
+                      <span className="badge badge--info">OpenRouter</span>
+                    </span>
+                    <select
+                      disabled={envLocked}
+                      value={value == null ? "" : String(value)}
+                      onChange={(e) => setVal(field.key, e.target.value)}
+                    >
+                      {orOpts.map((m) => (
+                        <option key={m.slug} value={m.slug}>
+                          {m.label} [OpenRouter · {m.cost_tier}]
+                        </option>
+                      ))}
+                    </select>
+                    <span className="hint">
+                      {isDirectOr
+                        ? "An OpenRouter model is already active as your main engine; this fallback applies only when a Colab Hub engine is selected."
+                        : field.help}
+                    </span>
+                  </label>
+                );
+              }
+              if (field.key === "voice.openrouter_voice" && voiceCatalog) {
+                const mainSel = String(draft["voice.provider"] ?? "");
+                const targetId = mainSel.startsWith("openrouter:")
+                  ? mainSel
+                  : `openrouter:${String(draft["voice.openrouter_tts_model"] ?? "")}`;
+                const targetModel = voiceCatalog.models.find((m) => m.id === targetId);
+                const voices = targetModel?.voices ?? [];
+                return (
+                  <label key={field.key} className="field">
+                    <span className="field__label">
+                      <span>{field.label}</span>
+                      {sourceBadge(field.key)}
+                    </span>
+                    <input
+                      disabled={envLocked}
+                      type="text"
+                      list="openrouter-voice-presets"
+                      value={value == null ? "" : String(value)}
+                      placeholder="Leave blank for model default…"
+                      onChange={(e) => setVal(field.key, e.target.value)}
+                    />
+                    {voices.length > 0 && (
+                      <datalist id="openrouter-voice-presets">
+                        {voices.map((v) => (
+                          <option key={v} value={v} />
+                        ))}
+                      </datalist>
+                    )}
+                    {field.help && <span className="hint">{field.help}</span>}
+                  </label>
                 );
               }
               if (field.kind === "select") {

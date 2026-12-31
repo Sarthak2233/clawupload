@@ -149,7 +149,12 @@ def test_config_fields_have_human_labels(monkeypatch):
     fields = r.json()["fields"]
     assert fields
     keys = {f["key"] for f in fields}
-    assert "voice.xtts_service_url" in keys
+    assert "voice.xtts_service_url" not in keys
+    assert "compute_hub.tts_engine" not in keys
+    assert "voice.provider" in keys
+    assert "voice.openrouter_fallback_enabled" in keys
+    assert "voice.openrouter_tts_model" in keys
+    assert "voice.openrouter_voice" in keys
     assert "audio.music_path" in keys
     for field in fields:
         assert field["label"]
@@ -157,7 +162,6 @@ def test_config_fields_have_human_labels(monkeypatch):
         assert field["kind"] in {"bool", "number", "text", "path", "url", "select"}
         if field["kind"] in {"path", "url"}:
             assert field["key"] in {
-                "voice.xtts_service_url",
                 "voice.speaker_wav",
                 "audio.music_path",
                 "active_configurations.shorts.default_topics_file",

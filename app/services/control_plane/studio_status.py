@@ -5,10 +5,9 @@ from pathlib import Path
 from typing import Any
 
 from core.state import state
-from services.audio.voice_generator import _check_xtts_service
 from services.compute_hub.client import ComputeHubClient, skip_local_ai
 from services.control_plane.effective_config import (
-    resolve_effective_voice_provider,
+    resolve_effective_voice,
     resolve_setting_with_source,
 )
 
@@ -61,20 +60,13 @@ def build_studio_status(channel: str | None = None) -> dict[str, Any]:
         r.ping()
         redis_ok = True
     except Exception:
-        redis_ok = False
+        pass
 
     hub_client = ComputeHubClient()
     hub_summary = hub_client.status_summary()
-
-    local_ai_skipped = skip_local_ai()
-    xtts_url, _ = resolve_setting_with_source("voice.xtts_service_url", channel)
-    xtts_url_str = str(xtts_url or "")
-    xtts_ok = False if local_ai_skipped else (_check_xtts_service(xtts_url_str) if xtts_url_str else False)
-    effective_voice = resolve_effective_voice_provider(channel, xtts_online=xtts_ok)
-
+    voice_info = resolve_effective_voice(channel)
     paused, _ = resolve_setting_with_source("runtime_overrides.pause_all_uploads", channel)
     max_uploads, _ = resolve_setting_with_source("runtime_overrides.max_uploads_per_run", channel)
-
     shorts_count, long_count = _count_activity()
 
     return {
@@ -86,10 +78,9 @@ def build_studio_status(channel: str | None = None) -> dict[str, Any]:
         "infra": {
             "redis_url": redis_url,
             "redis_online": redis_ok,
-            "xtts_service_url": xtts_url_str,
-            "xtts_online": xtts_ok,
-            "effective_voice_provider": effective_voice,
-            "skip_local_ai": local_ai_skipped,
+            "effective_voice_provider": voice_info["effective_voice_provider"],
+            "voice": voice_info,
+            "skip_local_ai": skip_local_ai(),
             "colab_hub": hub_summary,
         },
         "activity": {

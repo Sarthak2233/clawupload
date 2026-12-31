@@ -42,7 +42,7 @@ def resolve_video_model() -> str:
         "OPENROUTER_VIDEO_MODEL",
         "cinema.video_model",
         "video_model",
-        "bytedance/seedance-1-5-pro",
+        "bytedance/seedance-2.5-flash",
     )
 
 

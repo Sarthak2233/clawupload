@@ -51,7 +51,7 @@ def test_effective_voice_provider_agrees_with_gtts_setting(
             "voice.provider": "gtts",
             "compute_hub.enabled": True,
             "compute_hub.route.voice": True,
-            "compute_hub.tts_engine": "qwen3_tts",
+            "voice.openrouter_fallback_enabled": False,
         },
     )
     fake_hb = SimpleNamespace(
@@ -62,16 +62,19 @@ def test_effective_voice_provider_agrees_with_gtts_setting(
         gpu="Tesla T4",
     )
     monkeypatch.delenv("COLAB_HUB_ROUTE_VOICE", raising=False)
+    monkeypatch.delenv("CLAWUPLOAD_VOICE_PROVIDER", raising=False)
     with (
         patch("core.state.state", st),
         patch("services.compute_hub.client.ComputeHubClient.read_heartbeat", return_value=fake_hb),
-        patch("services.audio.voice_generator._check_xtts_service", return_value=False),
     ):
-        # Colab Hub voice route ON takes priority even if fallback provider is gtts
-        assert resolve_effective_voice_provider("TOPICSDIGEST") == "colab_hub_qwen3_tts"
-        # Turning off Colab Hub voice route falls back cleanly to gtts_fallback
+        # Whatever the user selects runs as the main engine (gtts skips Colab & OpenRouter)
+        assert resolve_effective_voice_provider("TOPICSDIGEST") == "gtts"
+        # Selecting a Colab Hub engine uses Colab when online & route.voice is ON
+        st.set("voice.provider", "colab_hub:qwen3_tts")
+        assert resolve_effective_voice_provider("TOPICSDIGEST") == "colab_hub:qwen3_tts"
+        # Turning off Colab Hub voice route falls back cleanly to gtts when OR fallback is off
         st.set("compute_hub.route.voice", False)
-        assert resolve_effective_voice_provider("TOPICSDIGEST") == "gtts_fallback"
+        assert resolve_effective_voice_provider("TOPICSDIGEST") == "gtts"
 
 
 def test_effective_config_reports_env_channel_global_default_sources(
@@ -128,7 +131,7 @@ def test_apply_pipeline_state_overrides_respects_channel_and_request(
             channel="ALPHA",
             request_overrides={"num_scenes": 10},
         )
-    assert cfg["voice"]["provider"] == "qwen3_tts"
+    assert cfg["voice"]["provider"] == "colab_hub:qwen3_tts"
     assert cfg["voice"]["language"] == "fr"
     assert cfg["voice"]["base_speed"] == 1.15
     assert cfg["num_scenes"] == 10  # explicit request beats state

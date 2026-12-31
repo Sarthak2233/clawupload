@@ -269,15 +269,53 @@ def studio_status(channel: str | None = None) -> dict[str, Any]:
 
 @app.get("/v1/voice", dependencies=[Depends(require_bearer)])
 def voice_status(channel: str | None = None) -> dict[str, Any]:
-    from services.control_plane.studio_status import build_studio_status
+    from services.control_plane.effective_config import resolve_effective_voice
 
     active = (channel or resolve_active_channel() or "").strip().upper() or None
-    infra = build_studio_status(active).get("infra", {})
-    return {
-        "xtts_service_url": infra.get("xtts_service_url"),
-        "xtts_online": infra.get("xtts_online"),
-        "effective_voice_provider": infra.get("effective_voice_provider"),
-    }
+    apply_runtime_credentials(active)
+    return resolve_effective_voice(active)
+
+
+@app.get("/v1/voice/models", dependencies=[Depends(require_bearer)])
+def voice_models(channel: str | None = None, refresh: int = 0) -> dict[str, Any]:
+    from services.control_plane.effective_config import build_voice_catalog
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    apply_runtime_credentials(active)
+    return build_voice_catalog(active, force_refresh=bool(refresh))
+
+
+@app.get("/v1/pricing/estimate", dependencies=[Depends(require_bearer)])
+def pricing_estimate(
+    pipeline: str = "shorts",
+    channel: str | None = None,
+    num_scenes: int | None = None,
+    num_images: int | None = None,
+    duration_sec: float | None = None,
+    render_mode: str = "hybrid",
+    resolution: str = "720p",
+    prompt_chars: int | None = None,
+    retake_multiplier: float = 1.5,
+    max_movie_cost_usd: float | None = None,
+    refresh: int = 0,
+) -> dict[str, Any]:
+    from services.control_plane.vertical_cost_estimator import estimate_vertical_cost
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    apply_runtime_credentials(active)
+    return estimate_vertical_cost(
+        pipeline,
+        channel=active,
+        num_scenes=num_scenes,
+        num_images=num_images,
+        duration_sec=duration_sec,
+        render_mode=render_mode,
+        resolution=resolution,
+        prompt_chars=prompt_chars,
+        retake_multiplier=retake_multiplier,
+        max_movie_cost_usd=max_movie_cost_usd,
+        force_refresh=bool(refresh),
+    )
 
 
 @app.get("/v1/compute-hub/status", dependencies=[Depends(require_bearer)])
@@ -297,8 +335,8 @@ def studio_capabilities(channel: str | None = None) -> dict[str, Any]:
     voice = build_studio_status(active).get("infra", {})
     return CapabilityResolver().to_api_payload(
         voice={
-            "xtts_online": voice.get("xtts_online"),
             "effective_voice_provider": voice.get("effective_voice_provider"),
+            "voice": voice.get("voice"),
         }
     )
 
@@ -1170,18 +1208,24 @@ def get_config(channel: str | None = None) -> dict[str, Any]:
 @app.get("/v1/config/effective", dependencies=[Depends(require_bearer)])
 def get_effective_config(channel: str | None = None) -> dict[str, Any]:
     ch = (channel or resolve_active_channel() or "").strip().upper() or None
+    apply_runtime_credentials(ch)
     return build_effective_config(ch)
 
 
 @app.patch("/v1/config", dependencies=[Depends(require_bearer)])
 def patch_config(body: ConfigPatch) -> dict[str, Any]:
     from core.state import state
+    from services.audio.voice_generator import normalize_voice_engine
 
     unknown = [k for k in body.values if k not in CONFIG_ALLOWLIST]
     if unknown:
         raise HTTPException(400, detail=f"keys not in allowlist: {unknown}")
     ch = (body.channel or resolve_active_channel() or "").strip().upper() or None
     for key, value in body.values.items():
+        if key == "voice.provider" and value is not None:
+            value = normalize_voice_engine(str(value))
+        elif key == "voice.openrouter_tts_model" and isinstance(value, str):
+            value = value.strip().removeprefix("openrouter:")
         if key in GLOBAL_CONFIG_KEYS or not ch:
             state.set(key, value)
         else:

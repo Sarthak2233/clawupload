@@ -29,6 +29,13 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
   );
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    setTitle(String(item.youtube_playlist ?? ""));
+    setMood(String(item.music_mood ?? ""));
+    setTags(readTags(item));
+    setHashtags(Array.isArray(item.hashtags) ? item.hashtags.join(" ") : "");
+  }, [item]);
+
   const dirty =
     title !== String(item.youtube_playlist ?? "") ||
     mood !== String(item.music_mood ?? "") ||

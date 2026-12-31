@@ -61,11 +61,13 @@ DEFAULT_STATE: Dict[str, Any] = {
         },
     },
     "voice": {
-        "provider": "gtts",
+        "provider": "colab_hub:qwen3_tts",
         "language": "en",
         "base_speed": 1.0,
-        "xtts_service_url": os.getenv("XTTS_SERVICE_URL", "http://xtts-service:8020"),
         "speaker_wav": "/app/voices/my_voice.wav",
+        "openrouter_fallback_enabled": True,
+        "openrouter_tts_model": "inworld/tts-2-flash",
+        "openrouter_voice": "",
     },
     "audio": {
         "include_music": True,

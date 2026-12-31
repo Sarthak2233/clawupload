@@ -21,19 +21,25 @@ Rules for `CapabilityResolver`, `ComputeHubClient`, and operator UI warnings. Se
 
 | Layer | Condition | Model / Cost |
 |---|---|---|
-| Bulk silent video | All shots (`all_video`) or flagged (`hybrid`) | OpenRouter **`bytedance/seedance-1-5-pro`** silent (\$0.01153/s, `frame_images[first_frame]`) |
+| Bulk silent video | All shots (`all_video`) or flagged (`hybrid`) | OpenRouter **`bytedance/seedance-2.5-flash`** silent (\$0.06726/s 480p · \$0.143/s 720p, `frame_images[first_frame]`; `seedance-1-5-pro` retired Nov 2026) |
 | Lip-sync Tier 1 | Talking close-up/medium + `route.lipsync=true` + GPU Hub live | Free Colab `T4` **`MuseTalk`** (MIT, **\$0**, exact `Qwen3-TTS` WAV) |
 | Lip-sync Tier 2 (480p) | Hub offline + within `max_movie_cost_usd` | OpenRouter **`alibaba/happywan`** (~\$0.05/s, audio ref; logs `voice_timbre_warning`) |
 | Lip-sync Tier 2 (720p) | Hub offline + within `max_movie_cost_usd` | OpenRouter **`google/gemini-omni-1.2-flash`** (\$0.0695/s, native audio; logs `voice_timbre_warning`) |
 | Budget Cap Guard | Failover exceeds `max_movie_cost_usd` (\$20 default) | Keep silent clip + locked voice WAV, record `lipsync_pending` |
 
-## Voice Synthesis Pairing Matrix (`M8`)
+## Voice Synthesis Pairing Matrix (Unified `voice.provider`)
+
+One canonical engine ID stored in `voice.provider` (`colab_hub:*` | `openrouter:*` | `gtts`) powers Shorts, Long, and Movie; whatever you select acts as the main engine. Local laptop XTTS has been removed (`xtts_v2` lives strictly inside Colab Hub).
 
 | Mode | Condition | Engine / License |
 |---|---|---|
-| `multi_tts_hub` | GPU Colab Hub online + `route.voice=true` + voice seeds/presets ready | `qwen3_tts` (**Apache 2.0**, default), `kokoro` (Apache 2.0), `zonos` (Apache 2.0), `xtts_v2` (opt-in CPML non-commercial) |
-| `multi_xtts` | Local XTTS online (`skip_local_ai=0`) + `speaker_wav` present | Self-hosted XTTS v2 (CPML non-commercial) |
-| `narrator_gtts` | Hub offline, TPU-only, or missing character voice seed | CPU `gTTS` fallback (rolling movie mode) |
+| `multi_tts_hub` | `colab_hub:*` selected + GPU Colab Hub online + `route.voice=true` + voice seeds/presets ready | `qwen3_tts` (**Apache 2.0**, default), `kokoro` (Apache 2.0), `zonos` (Apache 2.0), `xtts_v2` (opt-in CPML non-commercial) |
+| `multi_openrouter_tts` | `openrouter:<slug>` selected directly, OR `colab_hub:*` offline/fails with `voice.openrouter_fallback_enabled=true` + `OPENROUTER_API_KEY` | OpenRouter `POST /api/v1/audio/speech` (default fallback `inworld/tts-2-flash`, live catalog via `GET /api/v1/audio/speech/models`) |
+| `narrator_gtts` | `gtts` selected directly, or Colab/OpenRouter unavailable | Free CPU `gTTS` safety net |
+
+## Live OpenRouter Pricing & Vertical Estimator
+- `app/utils/openrouter_pricing.py` fetches live rates (30-min TTL cache, `model_capabilities.yaml` offline fallback) from `GET /api/v1/models` (Text/LLM + Image), `GET /api/v1/videos/models` (Video & Lip-Sync), and `GET /api/v1/audio/speech/models` (Voice/TTS).
+- `GET /v1/pricing/estimate` (`vertical_cost_estimator.py`) returns itemized USD estimates for Shorts, Long, and Cinema (`$0.00` for online Colab Hub or `gTTS` lines, plus `if_colab_offline_usd` failover preview).
 
 ## Visual Modes & Pairings
 

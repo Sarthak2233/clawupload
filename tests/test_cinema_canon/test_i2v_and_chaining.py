@@ -45,7 +45,7 @@ def test_video_models_probe_caches_and_falls_back_offline(monkeypatch):
     mock_resp.json.return_value = {
         "data": [
             {
-                "id": "bytedance/seedance-1-5-pro",
+                "id": "bytedance/seedance-2.5-flash",
                 "supported_parameters": ["frame_images", "resolution", "aspect_ratio", "duration", "generate_audio"],
             },
             {
@@ -55,15 +55,15 @@ def test_video_models_probe_caches_and_falls_back_offline(monkeypatch):
         ]
     }
     with patch("services.video.video_models_probe.requests.get", return_value=mock_resp) as mget:
-        assert probe.supports_first_frame("bytedance/seedance-1-5-pro") is True
-        assert probe.supports_audio_ref("bytedance/seedance-1-5-pro") is False
+        assert probe.supports_first_frame("bytedance/seedance-2.5-flash") is True
+        assert probe.supports_audio_ref("bytedance/seedance-2.5-flash") is False
         assert probe.supports_audio_ref("alibaba/happywan") is True
         assert mget.call_count == 1  # Cached!
 
     probe.clear_probe_cache()
     with patch("services.video.video_models_probe.requests.get", side_effect=OSError("offline")):
         # Graceful offline fallback to model_capabilities.yaml
-        assert probe.supports_first_frame("bytedance/seedance-1-5-pro") is True
+        assert probe.supports_first_frame("bytedance/seedance-2.5-flash") is True
 
 
 def test_submit_video_job_sends_first_frame_base64_without_mixed_refs(tmp_path, monkeypatch):
@@ -91,7 +91,7 @@ def test_submit_video_job_sends_first_frame_base64_without_mixed_refs(tmp_path, 
     ):
         submit_video_job(
             "Hero turns slowly",
-            model="bytedance/seedance-1-5-pro",
+            model="bytedance/seedance-2.5-flash",
             duration=5,
             resolution="720p",
             aspect_ratio="16:9",
@@ -129,7 +129,7 @@ def test_submit_video_job_raises_i2v_rejected_on_400_when_required(tmp_path, mon
         with pytest.raises(I2VRejectedError):
             submit_video_job(
                 "Hero walks",
-                model="bytedance/seedance-1-5-pro",
+                model="bytedance/seedance-2.5-flash",
                 duration=5,
                 first_frame_path=str(img),
                 require_i2v=True,

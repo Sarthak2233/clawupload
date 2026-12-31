@@ -141,7 +141,7 @@ def _call_casting_llm(system_prompt: str, messages: list[dict[str, str]]) -> str
         "OPENROUTER_SCRIPT_MODEL",
         "cinema.script_model",
         "script_model",
-        "google/gemini-2.5-flash",
+        "google/gemini-3.1-flash-lite",
         prefer_budget=True,
     )
 

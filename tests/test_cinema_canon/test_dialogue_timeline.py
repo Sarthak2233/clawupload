@@ -51,12 +51,13 @@ def test_resolve_voice_plan_prefers_colab_hub_when_gpu_voice_capable(tmp_path):
     with (
         patch("services.compute_hub.client.ComputeHubClient") as mock_cls,
         patch("services.compute_hub.client.should_route_to_hub", return_value=True),
+        patch("services.control_plane.effective_config.resolve_effective_voice", return_value={"selected_backend": "colab_hub", "effective_backend": "colab_hub", "reason": "selected_main"}),
     ):
         mock_cls.return_value.read_heartbeat.return_value = fake_hb
-        plan = resolve_voice_plan(chars, "http://127.0.0.1:59999")
+        plan = resolve_voice_plan(chars)
     assert plan.mode == "multi_tts_hub"
 
-    # TPU cannot run TTS -> falls back to narrator_gtts
+    # TPU cannot run TTS -> falls back to openrouter when enabled, else narrator_gtts
     tpu_hb = MagicMock(
         online=True,
         profile="free_tpu_v5e1",
@@ -66,10 +67,19 @@ def test_resolve_voice_plan_prefers_colab_hub_when_gpu_voice_capable(tmp_path):
     with (
         patch("services.compute_hub.client.ComputeHubClient") as mock_cls,
         patch("services.compute_hub.client.should_route_to_hub", return_value=True),
-        patch("services.universe.voice_fallback_resolver._check_xtts_service", return_value=False),
+        patch("services.control_plane.effective_config.resolve_effective_voice", return_value={"selected_backend": "colab_hub", "effective_backend": "openrouter", "reason": "colab_offline_openrouter_fallback"}),
     ):
         mock_cls.return_value.read_heartbeat.return_value = tpu_hb
-        plan_tpu = resolve_voice_plan(chars, "http://127.0.0.1:59999")
+        plan_or = resolve_voice_plan(chars)
+    assert plan_or.mode == "multi_openrouter_tts"
+
+    with (
+        patch("services.compute_hub.client.ComputeHubClient") as mock_cls,
+        patch("services.compute_hub.client.should_route_to_hub", return_value=True),
+        patch("services.control_plane.effective_config.resolve_effective_voice", return_value={"selected_backend": "colab_hub", "effective_backend": "gtts", "reason": "colab_offline_gtts_fallback"}),
+    ):
+        mock_cls.return_value.read_heartbeat.return_value = tpu_hb
+        plan_tpu = resolve_voice_plan(chars)
     assert plan_tpu.mode == "narrator_gtts"
 
 

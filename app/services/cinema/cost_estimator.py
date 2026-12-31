@@ -17,8 +17,8 @@ from services.observability.run_trace import emit_spend_gate
 
 logger = get_logger(__name__)
 
-_DEFAULT_VIDEO_RATE = 0.01153
-_DEFAULT_STILL_RATE = 0.01
+_DEFAULT_VIDEO_RATE = 0.143
+_DEFAULT_STILL_RATE = 0.0336
 _DEFAULT_DEPOSIT_FEE_PCT = 5.5
 _DEFAULT_CAP_USD = 20.0
 _DEFAULT_FAILOVER_BY_RES = {
@@ -66,6 +66,12 @@ def resolve_lipsync_failover_model(resolution: str = "720p", override: str | Non
 
 
 def video_rate_per_sec(model: str, resolution: str = "720p") -> float:
+    try:
+        from utils.openrouter_pricing import resolve_video_pricing
+
+        return float(resolve_video_pricing(model, resolution).usd_per_sec)
+    except Exception:
+        pass
     caps = _load_caps()
     pricing = caps.get("pricing_per_sec") or {}
     model_rates = pricing.get(model)
@@ -81,6 +87,12 @@ def video_rate_per_sec(model: str, resolution: str = "720p") -> float:
 
 
 def still_rate_usd(model: str) -> float:
+    try:
+        from utils.openrouter_pricing import resolve_image_pricing
+
+        return float(resolve_image_pricing(model).usd_per_image)
+    except Exception:
+        pass
     caps = _load_caps()
     rates = caps.get("still_pricing_usd") or {}
     if model in rates:
@@ -143,8 +155,8 @@ def estimate_movie_cost(
     resolution: str = "720p",
     talking_shot_ratio: float = 0.35,
     hub_online_lipsync: bool = False,
-    video_model: str = "bytedance/seedance-1-5-pro",
-    image_model: str = "google/gemini-2.5-flash-image",
+    video_model: str = "bytedance/seedance-2.5-flash",
+    image_model: str = "google/gemini-3.1-flash-lite-image",
     retake_multiplier: float = 1.5,
     max_movie_cost_usd: float | None = None,
     lipsync_failover_model: str | None = None,

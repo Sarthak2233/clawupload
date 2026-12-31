@@ -1,6 +1,7 @@
 import { Clapperboard, Play, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { MovieCostEstimate } from "../../api/client";
+import { CostBreakdownCard } from "../CostBreakdownCard";
 import { Switch } from "../Switch";
 import type { UniverseDetail } from "./CastModelsTab";
 
@@ -55,10 +56,6 @@ export function LaunchEpisodeTab(props: Props) {
 
   const bounds = PROFILE_BOUNDS[profile];
   const clampedDuration = Math.min(bounds.max, Math.max(bounds.min, duration));
-  const capPct =
-    estimate && estimate.max_movie_cost_usd > 0
-      ? Math.min(100, Math.round((estimate.estimated_usd_with_retakes / estimate.max_movie_cost_usd) * 100))
-      : 0;
   const overCap = Boolean(estimate && !estimate.within_cap && !reviewOnly);
 
   return (
@@ -258,43 +255,20 @@ export function LaunchEpisodeTab(props: Props) {
             </div>
           )}
 
-          {estimate ? (
-            <div className="stack-sm">
-              <div className="row-between tabular">
-                <span className="hint">Estimated (1× pass)</span>
-                <strong>${estimate.estimated_usd_1x.toFixed(2)}</strong>
-              </div>
-              <div className="row-between tabular">
-                <span className="hint">With retakes ({estimate.retake_multiplier}×)</span>
-                <strong>${estimate.estimated_usd_with_retakes.toFixed(2)}</strong>
-              </div>
-              <div className="row-between tabular">
-                <span className="hint">Hard Spend Cap</span>
-                <strong>${estimate.max_movie_cost_usd.toFixed(2)}</strong>
-              </div>
-              <progress
-                className={`cap-meter ${
-                  !estimate.within_cap
-                    ? "cap-meter--err"
-                    : capPct >= 75
-                      ? "cap-meter--warn"
-                      : "cap-meter--ok"
-                }`}
-                max={100}
-                value={capPct}
-                aria-label={`Projected spend $${estimate.estimated_usd_with_retakes.toFixed(2)} of $${estimate.max_movie_cost_usd.toFixed(2)} cap`}
-              />
-              <div className="row-actions">
-                <span className={`badge ${estimate.within_cap ? "badge--ok" : "badge--err"}`}>
-                  {estimate.within_cap ? "Within Cap" : "Exceeds Cap"}
-                </span>
-                <span className="badge badge--info">
-                  {estimate.hub_online_lipsync ? "MuseTalk $0" : estimate.lipsync_failover_model}
-                </span>
-              </div>
+          <CostBreakdownCard
+            pipeline="movie"
+            durationSec={clampedDuration}
+            renderMode={renderMode}
+            resolution="720p"
+            title="Live Breakdown (LLM, Image, Video, Voice, Lip-Sync)"
+          />
+
+          {estimate && (
+            <div className="row-actions">
+              <span className="badge badge--info">
+                {estimate.hub_online_lipsync ? "MuseTalk $0" : estimate.lipsync_failover_model}
+              </span>
             </div>
-          ) : (
-            <p className="muted">Cost estimate loads automatically.</p>
           )}
 
           {overCap && (

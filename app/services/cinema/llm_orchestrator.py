@@ -110,7 +110,7 @@ def _resolve_script_model() -> str:
         "OPENROUTER_SCRIPT_MODEL",
         "cinema.script_model",
         "script_model",
-        "google/gemini-2.5-flash",
+        "google/gemini-3.1-flash-lite",
         prefer_budget=True,
     )
 

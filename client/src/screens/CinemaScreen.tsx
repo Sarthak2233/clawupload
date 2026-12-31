@@ -93,6 +93,9 @@ export function CinemaScreen() {
       if (eff?.values["cinema.visual_backend"]) {
         setVisualBackend(String(eff.values["cinema.visual_backend"]));
       }
+      if (typeof eff?.values["cinema.require_script_approval"] === "boolean") {
+        setReviewOnly(eff.values["cinema.require_script_approval"]);
+      }
       setUniverses(u.universes);
       setUniverse((current) => {
         const next = current && u.universes.includes(current) ? current : u.universes[0] || "";

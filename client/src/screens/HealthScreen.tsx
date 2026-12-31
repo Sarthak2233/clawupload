@@ -5,6 +5,7 @@ import {
   formatApiError,
   type ComputeHubStatus,
   type EffectiveConfigPayload,
+  type EffectiveVoiceInfo,
   type StudioStatus,
 } from "../api/client";
 import { EffectiveModelMap } from "../components/EffectiveModelMap";
@@ -17,11 +18,7 @@ export function HealthScreen() {
   const { active } = useChannel();
   const { push } = useToast();
   const [status, setStatus] = useState<StudioStatus | null>(null);
-  const [voice, setVoice] = useState<{
-    xtts_service_url?: string;
-    xtts_online?: boolean;
-    effective_voice_provider?: string;
-  } | null>(null);
+  const [voice, setVoice] = useState<EffectiveVoiceInfo | null>(null);
   const [caps, setCaps] = useState<Record<string, unknown> | null>(null);
   const [hub, setHub] = useState<ComputeHubStatus | null>(null);
   const [effCfg, setEffCfg] = useState<EffectiveConfigPayload | null>(null);
@@ -226,16 +223,16 @@ export function HealthScreen() {
           <h2>Voice Engine</h2>
           <div className="metrics">
             <article className="metric">
-              <span className="hint">Laptop Voice URL</span>
-              <strong>{voice.xtts_service_url || "Unset"}</strong>
+              <span className="hint">Selected Main</span>
+              <strong>{voice.selected}</strong>
             </article>
             <article className="metric">
-              <span className="hint">Laptop XTTS</span>
-              <strong>{voice.xtts_online ? "Online" : "Offline"}</strong>
-            </article>
-            <article className="metric">
-              <span className="hint">Effective Engine</span>
+              <span className="hint">Active Right Now</span>
               <strong>{voice.effective_voice_provider}</strong>
+            </article>
+            <article className="metric">
+              <span className="hint">Routing Status</span>
+              <strong>{voice.reason}</strong>
             </article>
           </div>
         </div>

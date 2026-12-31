@@ -52,16 +52,12 @@ def test_voice_content_hash_separates_speakers_and_languages():
     assert h_hero != h_es
 
 
-def test_generate_all_scene_voices_skips_local_xtts_probe_when_skip_local_ai(tmp_path):
+def test_generate_all_scene_voices_routes_through_unified_generator(tmp_path):
     scenes = [SimpleNamespace(index=0, text="Hello world", emotion="neutral", pace="medium")]
-    cfg = VoiceConfig(provider="xtts", xtts_service_url="http://127.0.0.1:59999")
-    with (
-        patch("services.compute_hub.client.skip_local_ai", return_value=True),
-        patch("services.audio.voice_generator._check_xtts_service") as mock_probe,
-        patch("services.audio.voice_generator.generate_scene_voice", return_value=str(tmp_path / "a.wav")),
-    ):
+    cfg = VoiceConfig(provider="colab_hub:qwen3_tts")
+    with patch("services.audio.voice_generator.generate_scene_voice", return_value=str(tmp_path / "a.wav")) as mock_gen:
         paths = generate_all_scene_voices(scenes, str(tmp_path), config=cfg, use_cache=False)
-    mock_probe.assert_not_called()
+    mock_gen.assert_called_once()
     assert len(paths) == 1
 
 

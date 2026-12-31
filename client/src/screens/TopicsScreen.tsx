@@ -57,13 +57,23 @@ export function TopicsScreen() {
 
   const loadNiches = useCallback(async () => {
     try {
-      const res = await api.catalogNiches();
+      const [res, eff] = await Promise.all([
+        api.catalogNiches(),
+        api.getEffectiveConfig(active || undefined).catch(() => null),
+      ]);
+      const defaultNiche = String(eff?.values["active_configurations.long.default_niche"] ?? "");
       setNiches(res.niches);
-      setNiche((cur) => (cur && res.niches.includes(cur) ? cur : res.niches[0] || ""));
+      setNiche((cur) =>
+        cur && res.niches.includes(cur)
+          ? cur
+          : defaultNiche && res.niches.includes(defaultNiche)
+            ? defaultNiche
+            : res.niches[0] || "",
+      );
     } catch (e) {
       setError(formatApiError(e));
     }
-  }, []);
+  }, [active]);
 
   const loadLong = useCallback(async (targetNiche: string) => {
     if (!targetNiche) return;
