@@ -21,6 +21,15 @@ def try_hub_llm(
 ) -> str | None:
     """Return LLM text from Colab Hub when online and routed; else None for instant OpenRouter failover."""
     if not should_route_to_hub("llm_batch"):
+        from services.observability.run_trace import emit_route_decision
+
+        emit_route_decision(
+            task_type="llm_batch",
+            scene_index=None,
+            chosen_backend="openrouter",
+            reason="route_toggle_off",
+            extra={"task_label": task_label},
+        )
         return None
     try:
         digest = hashlib.sha256(

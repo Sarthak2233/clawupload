@@ -209,6 +209,7 @@ export type ComputeHubStatus = {
     video: boolean;
     voice: boolean;
     transcribe: boolean;
+    lipsync?: boolean;
   };
   hub_dir: string;
   writable: boolean;
@@ -226,6 +227,67 @@ export type ComputeHubStatus = {
   age_sec?: number | null;
   heartbeat_stale_sec: number;
   counts: { pending: number; running: number; done: number; failed: number };
+};
+
+export type MovieCostEstimate = {
+  duration_sec: number;
+  scene_count: number;
+  render_mode: string;
+  resolution: string;
+  recommended_model: string;
+  lipsync_failover_model: string;
+  stills_usd: number;
+  video_usd: number;
+  lipsync_failover_usd: number;
+  deposit_fee_pct: number;
+  estimated_usd_1x: number;
+  estimated_usd_with_retakes: number;
+  max_movie_cost_usd: number;
+  within_cap: boolean;
+  hub_online_lipsync: boolean;
+  retake_multiplier: number;
+};
+
+export type TraceEvent = {
+  seq: number;
+  ts: string;
+  event_type: string;
+  task_type?: string;
+  scene_index?: number | null;
+  shot_index?: number | null;
+  chosen_backend?: string;
+  reason?: string;
+  provider?: string;
+  model?: string;
+  prompt_preview?: string;
+  response_preview?: string;
+  latency_ms?: number | null;
+  estimated_usd?: number | null;
+  status?: string;
+  decision?: string;
+  lipsync_provider?: string;
+  voice_timbre_warning?: boolean;
+  [k: string]: unknown;
+};
+
+export type RunTrace = {
+  run_id: string;
+  pipeline: string;
+  channel?: string | null;
+  universe_id?: string | null;
+  status: string;
+  duration_ms?: number | null;
+  summary: {
+    event_count: number;
+    cache_hits: number;
+    colab_calls: number;
+    openrouter_calls: number;
+    gtts_calls: number;
+    musetalk_calls: number;
+    errors: number;
+    total_estimated_usd: number;
+  };
+  events: TraceEvent[];
 };
 
 export const api = {
@@ -298,6 +360,24 @@ export const api = {
     }),
   listRuns: () => request<{ runs: RunRecord[] }>("/v1/runs"),
   getRun: (runId: string) => request<RunRecord>(`/v1/runs/${runId}`),
+  getRunTrace: (runId: string, eventType?: string) =>
+    request<RunTrace>(
+      `/v1/runs/${encodeURIComponent(runId)}/trace${eventType ? `?event_type=${encodeURIComponent(eventType)}` : ""}`,
+    ),
+  estimateMovie: (params: {
+    duration: number;
+    scene_count: number;
+    render_mode: "hybrid" | "all_video";
+    resolution?: "480p" | "720p";
+  }) => {
+    const qs = new URLSearchParams({
+      duration: String(params.duration),
+      scene_count: String(params.scene_count),
+      render_mode: params.render_mode,
+      resolution: params.resolution ?? "720p",
+    });
+    return request<MovieCostEstimate>(`/v1/movie/estimate?${qs.toString()}`);
+  },
   getConfig: (channel?: string) =>
     request<Record<string, unknown>>(`/v1/config${chQuery(channel)}`),
   patchConfig: (values: Record<string, unknown>, channel?: string) =>

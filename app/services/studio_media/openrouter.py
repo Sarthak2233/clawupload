@@ -55,15 +55,31 @@ class OpenRouterVisualBackend:
         video_config: dict | None = None,
         **_: object,
     ) -> str:
-        try:
-            from services.video.openrouter_video_generator import generate_silent_video_clip
+        from services.video.openrouter_video_generator import (
+            I2VRejectedError,
+            generate_silent_video_clip,
+        )
 
+        cfg = dict(video_config or {})
+        render_mode = str(cfg.get("render_mode") or "hybrid").strip().lower()
+        require_i2v = bool(still_path) and render_mode == "all_video"
+        allow_t2v = bool(cfg.get("allow_t2v_fallback", False))
+        resolution = str(cfg.get("video_resolution") or "720p")
+        model = cfg.get("video_model") or None
+        try:
             return generate_silent_video_clip(
                 prompt,
                 output_path,
+                model=model,
                 duration=max(2, min(int(duration_sec), 10)),
+                resolution=resolution,
                 aspect_ratio=aspect_ratio,
+                first_frame_path=still_path,
+                require_i2v=require_i2v,
+                allow_t2v_fallback=allow_t2v,
             )
+        except I2VRejectedError:
+            raise
         except Exception as exc:
             logger.warning("OpenRouter clip generation unavailable: %s", exc)
         return self.generate_still(

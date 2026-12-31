@@ -51,6 +51,10 @@ CONFIG_ALLOWLIST = [
     "cinema.script_model",
     "cinema.image_model",
     "cinema.video_model",
+    "cinema.render_mode",
+    "cinema.max_movie_cost_usd",
+    "cinema.allow_t2v_fallback",
+    "cinema.lipsync_failover_model",
     "runtime_overrides.pause_all_uploads",
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
@@ -68,6 +72,7 @@ CONFIG_ALLOWLIST = [
     "compute_hub.route.video",
     "compute_hub.route.voice",
     "compute_hub.route.transcribe",
+    "compute_hub.route.lipsync",
     "compute_hub.heartbeat_stale_sec",
     "compute_hub.wait_seconds",
     "compute_hub.hub_dir",
@@ -83,6 +88,10 @@ GLOBAL_CONFIG_KEYS = {
     "cinema.script_model",
     "cinema.image_model",
     "cinema.video_model",
+    "cinema.render_mode",
+    "cinema.max_movie_cost_usd",
+    "cinema.allow_t2v_fallback",
+    "cinema.lipsync_failover_model",
     "infrastructure.redis_url",
     "infrastructure.celery_broker_url",
     "compute_hub.enabled",
@@ -97,6 +106,7 @@ GLOBAL_CONFIG_KEYS = {
     "compute_hub.route.video",
     "compute_hub.route.voice",
     "compute_hub.route.transcribe",
+    "compute_hub.route.lipsync",
     "compute_hub.heartbeat_stale_sec",
     "compute_hub.wait_seconds",
     "compute_hub.hub_dir",
@@ -125,11 +135,12 @@ class MovieRunRequest(BaseModel):
     channel: str
     characters: list[str]
     outfits: dict[str, str]
-    profile: str = Field(..., pattern="^movie_16x9|movie_9x16$")
+    profile: str = Field(..., pattern="^(movie_16x9|movie_9x16|movie_pilot_90s)$")
     duration: int = Field(..., gt=0)
     series: str | None = None
     review_only: bool = False
     async_run: bool = True
+    render_mode: str | None = None
 
 
 class ProduceRunRequest(BaseModel):
@@ -779,6 +790,9 @@ def start_run(body: ProduceRunRequest) -> dict[str, Any]:
         }
         env = build_channel_process_env(channel)
         env["PYTHONPATH"] = str(_REPO_ROOT / "app")
+        env["CLAWUPLOAD_RUN_ID"] = rec.run_id
+        if os.getenv("CLAWUPLOAD_TRACE_DIR"):
+            env["CLAWUPLOAD_TRACE_DIR"] = os.environ["CLAWUPLOAD_TRACE_DIR"]
         try:
             proc = subprocess.Popen(
                 [sys.executable, "-m", "control_api.run_worker", "--payload", json.dumps(payload)],
@@ -801,6 +815,49 @@ def get_run_status(run_id: str) -> dict[str, Any]:
     if not rec:
         raise HTTPException(404, "run not found")
     return run_to_dict(rec)
+
+
+@app.get("/v1/runs/{run_id}/trace", dependencies=[Depends(require_bearer)])
+def get_run_trace(run_id: str, event_type: str | None = None) -> dict[str, Any]:
+    from services.observability.run_trace import load_run_trace
+
+    trace = load_run_trace(run_id, event_type=event_type)
+    if trace is None:
+        raise HTTPException(404, "trace not found")
+    return trace
+
+
+@app.get("/v1/movie/estimate", dependencies=[Depends(require_bearer)])
+def movie_cost_estimate(
+    duration: float = 90.0,
+    scene_count: int = 8,
+    render_mode: str = "hybrid",
+    resolution: str = "720p",
+    talking_shot_ratio: float = 0.35,
+    retake_multiplier: float = 1.5,
+) -> dict[str, Any]:
+    from services.cinema.cost_estimator import estimate_movie_cost
+    from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+    from services.video.openrouter_video_generator import resolve_video_model
+
+    hb = ComputeHubClient().read_heartbeat()
+    hub_lipsync = (
+        should_route_to_hub("musetalk_lipsync")
+        and hb.online
+        and (not hb.capabilities or "musetalk_lipsync" in hb.capabilities)
+        and hb.profile != "free_tpu_v5e1"
+    )
+    est = estimate_movie_cost(
+        duration_sec=duration,
+        scene_count=scene_count,
+        render_mode=render_mode,
+        resolution=resolution,
+        talking_shot_ratio=talking_shot_ratio,
+        hub_online_lipsync=hub_lipsync,
+        video_model=resolve_video_model(),
+        retake_multiplier=retake_multiplier,
+    )
+    return est.to_dict()
 
 
 def _read_config_values(channel: str | None) -> dict[str, Any]:
@@ -1116,6 +1173,7 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
     run_dir = _movie_run_dir(universe_id, run_id)
     blocked = None
     qc = None
+    manifest: dict[str, Any] = {}
     manifest_path = run_dir / "manifest.json"
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -1135,6 +1193,12 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
         "approvals": approvals,
         "has_final": (run_dir / "final.mp4").is_file(),
         "screenplay": (run_dir / "screenplay.md").is_file(),
+        "render_mode": manifest.get("render_mode"),
+        "cost_estimate": manifest.get("cost_estimate"),
+        "spend_summary": manifest.get("spend_summary"),
+        "lipsync_report": manifest.get("lipsync_report"),
+        "voice_timbre_warning": bool(manifest.get("voice_timbre_warning", False)),
+        "lipsync_pending_count": int(manifest.get("lipsync_pending_count") or 0),
     }
 
 
@@ -1188,6 +1252,8 @@ def create_movie_run(body: MovieRunRequest) -> dict[str, Any]:
     cfg = get_movie_pipeline_config(body.profile)
     cfg["duration_budget_sec"] = float(body.duration)
     cfg["profile_id"] = body.profile
+    if body.render_mode in ("hybrid", "all_video"):
+        cfg["render_mode"] = body.render_mode
 
     pipeline = MoviePipeline(
         cfg,

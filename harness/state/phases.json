@@ -1,6 +1,6 @@
 {
-  "version": "1.10.0",
-  "updated": "2026-12-29",
+  "version": "1.11.0",
+  "updated": "2026-12-30",
   "documentation_sources": [
     "harness/state/phases.json",
     "harness/state/PLAN_INDEX.md",
@@ -80,11 +80,38 @@
     "movie_video": {
       "profiles": [
         "movie_16x9",
-        "movie_9x16"
+        "movie_9x16",
+        "movie_pilot_90s"
       ],
       "burn_subtitles": false,
       "require_explicit_duration": true,
       "require_explicit_aspect": true
+    },
+    "movie_render_modes": {
+      "modes": [
+        "hybrid",
+        "all_video"
+      ],
+      "default_mode": "hybrid",
+      "primary_video_model": "bytedance/seedance-1-5-pro",
+      "max_movie_cost_usd_default": 20.0,
+      "allow_t2v_fallback_default": false,
+      "lipsync_failover": {
+        "480p": "alibaba/happywan",
+        "720p": "google/gemini-omni-1.2-flash"
+      }
+    },
+    "observability_tracing": {
+      "format": "jsonl",
+      "root": "output/traces/<pipeline>/<run_id>/events.jsonl",
+      "covers_verticals": [
+        "shorts",
+        "long",
+        "movie"
+      ],
+      "secret_redaction": true,
+      "base64_redaction": true,
+      "retention_days_default": 30
     },
     "episode_standards": {
       "movie_16x9": {
@@ -156,7 +183,8 @@
         "image",
         "video",
         "voice",
-        "transcribe"
+        "transcribe",
+        "lipsync"
       ],
       "default_tts_engine": "qwen3_tts",
       "branch": "colab-compute-hub"

@@ -31,6 +31,7 @@ In **More → Config → Compute Hub (Colab)**, flip each model call independent
 | `compute_hub.route.video` | Try Colab (`LTX-2B` / `Wan 14B`) first | Budget OpenRouter video |
 | `compute_hub.route.voice` | Try Colab (`Qwen3-TTS` / `Kokoro` / `Zonos` / `XTTS`) first | `gTTS` CPU fallback |
 | `compute_hub.route.transcribe` | Route Whisper jobs to Colab GPU | Skipped |
+| `compute_hub.route.lipsync` | Route talking close-ups to Free `T4` `MuseTalk` (\$0, exact voice) | Auto-reroute to OpenRouter (`happywan` 480p / `gemini-omni-1.2-flash` 720p) within `max_movie_cost_usd` |
 
 **Zero orphan jobs:** If Colab is offline (`heartbeat.json` missing or older than `180s`), ClawUpload **does not** drop junk files in `jobs/pending/` — it jumps straight to OpenRouter / `gTTS`. Only explicit `studio hub export` or `tpu_media_policy: "defer_to_t4"` queues while a GPU isn’t live.
 
@@ -110,3 +111,15 @@ PYTHONPATH=app python -m cli.main hub clean --yes
 | Runaway Colab loop | Run `./run.sh hub stop` (writes `STOP` sentinel) and sync with `rclone`. |
 | UI Config toggle ignored | Check `.env` — non-empty `COLAB_HUB_*` vars override `StudioState`. |
 | `dry_run` didn't stop Shorts upload | `runtime_overrides.dry_run` is **Movie / Control API only**. Use **Pause uploads** for Shorts & Long. |
+
+---
+
+## 8. End-to-End Run Tracing & Audit Logs (All 3 Verticals)
+
+Every **Shorts**, **Long-form**, and **Movie** run automatically writes a secret-free JSONL trace to:
+`output/traces/<pipeline>/<run_id>/events.jsonl`
+
+- **Recorded events:** `run_start`/`run_end`, `route_decision` (exact reason e.g. `cache_hit`, `hub_offline`, `route_toggle_off`, `free_t4_clips_disabled`, `lipsync_failover_720p`), `model_io` (provider, model, prompt/response previews, latency ms, tokens, estimated USD), `frame_chain`, `lipsync`, and `spend_gate`.
+- **Safety:** API keys, bearer tokens, and inline base64 data URLs are scrubbed automatically (`[REDACTED]`, `<base64:mime:size>`).
+- **Inspect:** `./run.sh runs list`, `./run.sh runs trace --run-id <id>`, `GET /v1/runs/{run_id}/trace`, or click **Trace** in the **Home** / **Cinema** UI.
+- **Retention & full prompts:** `CLAWUPLOAD_TRACE_RETENTION_DAYS` (default `30` days); opt into full prompt files via `CLAWUPLOAD_TRACE_FULL_PROMPTS=1`.

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, formatApiError } from "../api/client";
+import { api, formatApiError, type MovieCostEstimate } from "../api/client";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Switch } from "../components/Switch";
+import { TraceDrawer } from "../components/TraceDrawer";
 import { useToast } from "../components/Toast";
 import { useChannel } from "../state/channel";
 
@@ -17,6 +18,10 @@ type MovieRun = {
   qc_report?: { status?: string; master?: { status?: string } };
   screenplay_md?: string;
   shot_list?: unknown[];
+  render_mode?: string | null;
+  spend_summary?: { spent_usd?: number; cap_usd?: number } | null;
+  voice_timbre_warning?: boolean;
+  lipsync_pending_count?: number;
 };
 
 type UniverseDetail = Awaited<ReturnType<typeof api.getCinemaUniverse>>;
@@ -31,9 +36,12 @@ export function CinemaScreen() {
   const [premise, setPremise] = useState("");
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [outfits, setOutfits] = useState<Record<string, string>>({});
-  const [profile, setProfile] = useState<"movie_16x9" | "movie_9x16">("movie_16x9");
+  const [profile, setProfile] = useState<"movie_16x9" | "movie_9x16" | "movie_pilot_90s">("movie_16x9");
+  const [renderMode, setRenderMode] = useState<"hybrid" | "all_video">("hybrid");
   const [duration, setDuration] = useState(120);
   const [reviewOnly, setReviewOnly] = useState(true);
+  const [estimate, setEstimate] = useState<MovieCostEstimate | null>(null);
+  const [traceRunId, setTraceRunId] = useState<string | null>(null);
   const [runs, setRuns] = useState<MovieRun[]>([]);
   const [selected, setSelected] = useState<MovieRun | null>(null);
   const [note, setNote] = useState("");
@@ -100,6 +108,27 @@ export function CinemaScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const estScenes = Math.max(4, Math.min(Math.round(duration / 12), profile === "movie_pilot_90s" ? 16 : 40));
+    let cancelled = false;
+    api
+      .estimateMovie({
+        duration: Math.max(15, Number(duration || 90)),
+        scene_count: estScenes,
+        render_mode: renderMode,
+        resolution: "720p",
+      })
+      .then((res) => {
+        if (!cancelled) setEstimate(res);
+      })
+      .catch(() => {
+        if (!cancelled) setEstimate(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [duration, profile, renderMode]);
 
   const toggleChar = (id: string) => {
     setSelectedChars((prev) =>
@@ -286,6 +315,7 @@ export function CinemaScreen() {
         characters: selectedChars,
         outfits: chosenOutfits,
         profile,
+        render_mode: renderMode,
         duration: Math.max(15, Number(duration || 120)),
         review_only: reviewOnly,
         async_run: true,
@@ -482,10 +512,28 @@ export function CinemaScreen() {
                   Frame profile
                   <select
                     value={profile}
-                    onChange={(e) => setProfile(e.target.value as "movie_16x9" | "movie_9x16")}
+                    onChange={(e) => {
+                      const next = e.target.value as "movie_16x9" | "movie_9x16" | "movie_pilot_90s";
+                      setProfile(next);
+                      if (next === "movie_pilot_90s") {
+                        setDuration(90);
+                        setRenderMode("all_video");
+                      }
+                    }}
                   >
+                    <option value="movie_pilot_90s">90s Pilot Test (16:9 720p)</option>
                     <option value="movie_16x9">16:9 widescreen</option>
                     <option value="movie_9x16">9:16 vertical</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Render mode
+                  <select
+                    value={renderMode}
+                    onChange={(e) => setRenderMode(e.target.value as "hybrid" | "all_video")}
+                  >
+                    <option value="hybrid">Hybrid (shot-list mix)</option>
+                    <option value="all_video">All-Video (I2V every shot)</option>
                   </select>
                 </label>
                 <label className="field">
@@ -499,6 +547,34 @@ export function CinemaScreen() {
                   />
                 </label>
               </div>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => {
+                    setProfile("movie_pilot_90s");
+                    setDuration(90);
+                    setRenderMode("all_video");
+                  }}
+                >
+                  90s Pilot Test preset
+                </button>
+                {estimate && (
+                  <span className={`badge ${estimate.within_cap ? "badge--ok" : "badge--warn"}`}>
+                    Est ${estimate.estimated_usd_1x.toFixed(2)} (1×) · $
+                    {estimate.estimated_usd_with_retakes.toFixed(2)} ({estimate.retake_multiplier}×) / $
+                    {estimate.max_movie_cost_usd.toFixed(2)} cap ·{" "}
+                    {estimate.hub_online_lipsync ? "MuseTalk $0" : estimate.lipsync_failover_model}
+                  </span>
+                )}
+              </div>
+              {estimate && !estimate.within_cap && !reviewOnly && (
+                <p className="badge badge--warn">
+                  Projected cost (${estimate.estimated_usd_with_retakes.toFixed(2)}) exceeds cap ($
+                  {estimate.max_movie_cost_usd.toFixed(2)}). Lower duration, switch to Hybrid, or raise
+                  max_movie_cost_usd in Config.
+                </p>
+              )}
               <Switch
                 label="Review-only planning pass"
                 description="Generates screenplay and shot plan without rendering video."
@@ -519,7 +595,13 @@ export function CinemaScreen() {
                   type="button"
                   className="btn btn--primary"
                   onClick={() => void start()}
-                  disabled={busy || !universe || !premise.trim() || selectedChars.length === 0}
+                  disabled={
+                    busy ||
+                    !universe ||
+                    !premise.trim() ||
+                    selectedChars.length === 0 ||
+                    (!reviewOnly && estimate !== null && !estimate.within_cap)
+                  }
                 >
                   {reviewOnly ? "Start planning" : "Start movie run"}
                 </button>
@@ -706,10 +788,28 @@ export function CinemaScreen() {
                     {row.universe_id} / {row.run_id.slice(0, 8)}
                   </button>
                   <span className="row-actions">
+                    {row.spend_summary && typeof row.spend_summary.spent_usd === "number" && (
+                      <span className="badge">${row.spend_summary.spent_usd.toFixed(2)}</span>
+                    )}
+                    {row.voice_timbre_warning && (
+                      <span className="badge badge--warn">timbre warning</span>
+                    )}
+                    {(row.lipsync_pending_count ?? 0) > 0 && (
+                      <span className="badge badge--warn">
+                        lipsync_pending ({row.lipsync_pending_count})
+                      </span>
+                    )}
                     {row.blocked_reason && (
                       <span className="badge badge--warn">{row.blocked_reason}</span>
                     )}
                     {row.has_final && <span className="badge badge--ok">final.mp4</span>}
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--ghost"
+                      onClick={() => setTraceRunId(row.run_id)}
+                    >
+                      Trace
+                    </button>
                   </span>
                 </li>
               ))}
@@ -790,8 +890,19 @@ export function CinemaScreen() {
                 >
                   Resume render
                 </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setTraceRunId(selected.run_id)}
+                >
+                  View Trace
+                </button>
               </div>
             </div>
+          )}
+
+          {traceRunId && (
+            <TraceDrawer runId={traceRunId} onClose={() => setTraceRunId(null)} />
           )}
         </>
       )}

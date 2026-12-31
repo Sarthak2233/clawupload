@@ -152,12 +152,17 @@ class LongVideoPipeline(BasePipeline):
             cp.mark_stage("topic_selected")
             save_checkpoint(cp)
 
-        with publish_catalog_session(
-            pipeline="long",
-            profile="long_idea",
-            topic=topic,
-            aspect_ratio="16:9",
-            niche=niche,
+        from services.observability.run_trace import bind_run_trace
+
+        with (
+            bind_run_trace(pipeline="long", channel=niche),
+            publish_catalog_session(
+                pipeline="long",
+                profile="long_idea",
+                topic=topic,
+                aspect_ratio="16:9",
+                niche=niche,
+            ),
         ):
             self._run_after_topic(
                 cp,

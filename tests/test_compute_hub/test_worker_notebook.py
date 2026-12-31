@@ -22,6 +22,7 @@ def test_worker_notebook_implements_all_handlers_and_safety_guards():
         "tts_batch",
         "xtts_batch",
         "whisper_transcribe",
+        "musetalk_lipsync",
         "blender_render",
         "python_script",
     ):
@@ -31,6 +32,8 @@ def test_worker_notebook_implements_all_handlers_and_safety_guards():
         assert profile in source, f"missing hardware profile {profile}"
 
     assert "qwen3_tts" in source
+    assert "ENABLE_MUSETALK" in source
+    assert "ensure_musetalk" in source
     assert "release_vram" in source
     assert "threading.Thread" in source
     assert "STOP" in source

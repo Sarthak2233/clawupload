@@ -7,6 +7,7 @@ import {
   type SchedulerPayload,
   type StudioStatus,
 } from "../api/client";
+import { TraceDrawer } from "../components/TraceDrawer";
 import { useChannel } from "../state/channel";
 
 export function StatusScreen() {
@@ -27,6 +28,7 @@ export function StatusScreen() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [traceRunId, setTraceRunId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -176,12 +178,23 @@ export function StatusScreen() {
                 >
                   {run.status}
                 </span>
+                <button
+                  type="button"
+                  className="btn btn--sm btn--ghost"
+                  onClick={() => setTraceRunId(run.run_id)}
+                >
+                  Trace
+                </button>
                 {run.error ? <span className="badge badge--warn">{run.error}</span> : null}
               </span>
             </li>
           ))}
         </ul>
       </div>
+
+      {traceRunId && (
+        <TraceDrawer runId={traceRunId} onClose={() => setTraceRunId(null)} />
+      )}
     </section>
   );
 }

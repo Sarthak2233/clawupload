@@ -41,6 +41,11 @@ def main() -> int:
             failures.append("phases.json missing product_invariants.movie_camera")
         elif inv["movie_camera"].get("default_zoom_ratio") != 0.0:
             failures.append("movie_camera.default_zoom_ratio must be 0.0")
+        mrm = inv.get("movie_render_modes") or {}
+        if set(mrm.get("modes") or []) != {"hybrid", "all_video"}:
+            failures.append("phases.json missing product_invariants.movie_render_modes (hybrid|all_video)")
+        if not inv.get("observability_tracing"):
+            failures.append("phases.json missing product_invariants.observability_tracing")
         m8 = next((p for p in data.get("phases", []) if p.get("id") == "M8"), None)
         if not m8:
             failures.append("phases.json missing Phase M8 (Character Voice-Over & Dialogue)")
@@ -67,6 +72,7 @@ def main() -> int:
             "xtts_batch",
             "tts_voice_design",
             "whisper_transcribe",
+            "musetalk_lipsync",
             "blender_render",
             "python_script",
         ):

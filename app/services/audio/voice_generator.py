@@ -22,6 +22,7 @@ from pydub import AudioSegment
 
 from core.logger import get_logger
 from services.audio.voice_cache import CACHE_DIR, clear_voice_cache, ensure_cache_dir
+from services.observability.run_trace import emit_route_decision
 
 logger = get_logger(__name__)
 
@@ -323,6 +324,12 @@ def generate_scene_voice(
     if use_cache:
         cached = _get_cached_path(cache_key)
         if cached:
+            emit_route_decision(
+                task_type="tts_batch",
+                scene_index=scene_index,
+                chosen_backend="cache",
+                reason="cache_hit",
+            )
             logger.info("Scene %d: using cached voice (%s)", scene_index, cache_key[:8])
             return cached
     
@@ -393,6 +400,12 @@ def generate_scene_voice(
             )
     
     if not success:
+        emit_route_decision(
+            task_type="tts_batch",
+            scene_index=scene_index,
+            chosen_backend="gtts",
+            reason="gtts_fallback",
+        )
         logger.info("Scene %d: using gTTS fallback", scene_index)
         success = _generate_gtts(text, output_path, config.language)
     

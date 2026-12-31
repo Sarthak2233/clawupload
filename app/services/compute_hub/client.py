@@ -50,6 +50,7 @@ _TASK_ROUTE_MAP: dict[str, tuple[str, str]] = {
     "xtts_batch": ("COLAB_HUB_ROUTE_VOICE", "compute_hub.route.voice"),
     "tts_voice_design": ("COLAB_HUB_ROUTE_VOICE", "compute_hub.route.voice"),
     "whisper_transcribe": ("COLAB_HUB_ROUTE_TRANSCRIBE", "compute_hub.route.transcribe"),
+    "musetalk_lipsync": ("COLAB_HUB_ROUTE_LIPSYNC", "compute_hub.route.lipsync"),
 }
 
 
@@ -153,6 +154,10 @@ def route_flags() -> dict[str, bool]:
         "voice": _to_bool(_env_or_state("COLAB_HUB_ROUTE_VOICE", "compute_hub.route.voice", True), True),
         "transcribe": _to_bool(
             _env_or_state("COLAB_HUB_ROUTE_TRANSCRIBE", "compute_hub.route.transcribe", True),
+            True,
+        ),
+        "lipsync": _to_bool(
+            _env_or_state("COLAB_HUB_ROUTE_LIPSYNC", "compute_hub.route.lipsync", True),
             True,
         ),
     }
@@ -446,12 +451,28 @@ class ComputeHubClient:
         cancel_pending_on_timeout: bool = True,
     ) -> HubResult:
         """Return existing output hit, fail fast when offline/unsupported, or wait when live."""
+        from services.observability.run_trace import emit_model_io, emit_route_decision
+
         existing = self.check_outputs(job)
         if existing:
+            emit_route_decision(
+                task_type=job.task_type,
+                scene_index=None,
+                chosen_backend="cache",
+                reason="cache_hit",
+                extra={"job_id": job.job_id},
+            )
             return HubResult(status="hit", job_id=job.job_id, paths=existing)
 
         err = self.check_failed(job)
         if err is not None:
+            emit_route_decision(
+                task_type=job.task_type,
+                scene_index=None,
+                chosen_backend="openrouter",
+                reason="hub_job_failed",
+                extra={"job_id": job.job_id, "error": err[:200]},
+            )
             return HubResult(status="failed", job_id=job.job_id, error=err)
 
         hb = self.read_heartbeat()
@@ -460,6 +481,13 @@ class ComputeHubClient:
                 target = self.pending_dir / job.filename()
                 if not target.is_file() and not (self.running_dir / job.filename()).is_file():
                     self.submit_job(job)
+            emit_route_decision(
+                task_type=job.task_type,
+                scene_index=None,
+                chosen_backend="openrouter",
+                reason="hub_offline",
+                extra={"job_id": job.job_id},
+            )
             logger.info("Colab Compute Hub offline (job=%s); failing over immediately.", job.job_id)
             return HubResult(status="offline", job_id=job.job_id)
 
@@ -469,12 +497,26 @@ class ComputeHubClient:
                 target = self.pending_dir / job.filename()
                 if not target.is_file() and not (self.running_dir / job.filename()).is_file():
                     self.submit_job(job)
+                emit_route_decision(
+                    task_type=job.task_type,
+                    scene_index=None,
+                    chosen_backend="colab_hub",
+                    reason="tpu_defer_to_t4",
+                    extra={"job_id": job.job_id, "profile": hb.profile},
+                )
                 logger.info(
                     "Colab TPU runtime cannot run %s (job=%s); deferred to T4 queue.",
                     job.task_type,
                     job.job_id,
                 )
                 return HubResult(status="deferred_t4", job_id=job.job_id, error=reason)
+            emit_route_decision(
+                task_type=job.task_type,
+                scene_index=None,
+                chosen_backend="openrouter",
+                reason=str(reason or "hub_unsupported"),
+                extra={"job_id": job.job_id, "profile": hb.profile},
+            )
             logger.info(
                 "Colab runtime (%s) does not accept %s (job=%s, reason=%s); skipping queue.",
                 hb.profile or hb.gpu,
@@ -491,19 +533,58 @@ class ComputeHubClient:
         default_wait = 600.0 if job.task_type == "comfy_clip" else 180.0
         configured_wait = _env_or_state("COLAB_HUB_WAIT_SECONDS", "compute_hub.wait_seconds", default_wait)
         timeout = float(wait_seconds) if wait_seconds is not None else _to_float(configured_wait, default_wait)
-        deadline = time.monotonic() + max(0.0, timeout)
+        t0 = time.monotonic()
+        deadline = t0 + max(0.0, timeout)
 
         while time.monotonic() <= deadline:
             outputs = self.check_outputs(job)
             if outputs:
+                emit_route_decision(
+                    task_type=job.task_type,
+                    scene_index=None,
+                    chosen_backend="colab_hub",
+                    reason="hub_online",
+                    extra={"job_id": job.job_id, "profile": hb.profile},
+                )
+                emit_model_io(
+                    provider="colab_hub",
+                    model=str(hb.profile or hb.gpu or "colab"),
+                    prompt=str(job.inputs.get("prompt") or job.inputs.get("user_prompt") or job.inputs.get("text") or ""),
+                    params={"task_type": job.task_type, "job_id": job.job_id},
+                    response_preview=f"{len(outputs)} output file(s)",
+                    output_path=str(outputs[0]),
+                    latency_ms=(time.monotonic() - t0) * 1000.0,
+                    estimated_usd=0.0,
+                    status="ok",
+                )
                 return HubResult(status="hit", job_id=job.job_id, paths=outputs)
             err = self.check_failed(job)
             if err is not None:
+                emit_model_io(
+                    provider="colab_hub",
+                    model=str(hb.profile or hb.gpu or "colab"),
+                    params={"task_type": job.task_type, "job_id": job.job_id},
+                    response_preview=err[:500],
+                    latency_ms=(time.monotonic() - t0) * 1000.0,
+                    estimated_usd=0.0,
+                    status="error",
+                    error_category="hub_failed",
+                )
                 return HubResult(status="failed", job_id=job.job_id, error=err)
             time.sleep(poll_interval)
 
         if cancel_pending_on_timeout:
             self.cancel_pending(job)
+        emit_model_io(
+            provider="colab_hub",
+            model=str(hb.profile or hb.gpu or "colab"),
+            params={"task_type": job.task_type, "job_id": job.job_id},
+            response_preview=f"timeout after {timeout:.1f}s",
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            estimated_usd=0.0,
+            status="timeout",
+            error_category="timeout",
+        )
         logger.warning("Colab Compute Hub timed out after %.1fs (job=%s).", timeout, job.job_id)
         return HubResult(status="timeout", job_id=job.job_id)
 

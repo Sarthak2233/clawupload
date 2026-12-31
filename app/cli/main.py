@@ -137,7 +137,8 @@ def run(
     series: Optional[str] = typer.Option(None, "--series", help="Movie: optional series arc id"),
     characters: Optional[str] = typer.Option(None, "--characters", help="Movie: comma-separated character ids"),
     outfits: Optional[str] = typer.Option(None, "--outfits", help="Movie: comma-separated char:preset pairs"),
-    movie_profile: Optional[str] = typer.Option(None, "--profile", help="Movie: movie_16x9 or movie_9x16"),
+    movie_profile: Optional[str] = typer.Option(None, "--profile", help="Movie: movie_16x9, movie_9x16, or movie_pilot_90s"),
+    render_mode: Optional[str] = typer.Option(None, "--render-mode", help="Movie: hybrid or all_video"),
     duration: Optional[int] = typer.Option(None, "--duration", help="Movie: target duration seconds"),
     premise: Optional[str] = typer.Option(None, "--premise", help="Movie: episode premise"),
     brief: Optional[str] = typer.Option(None, "--brief", help="Movie: natural-language creative brief (alternative to --premise)"),
@@ -323,6 +324,8 @@ def run(
         cfg = get_movie_pipeline_config(movie_profile or "movie_16x9")
         cfg["duration_budget_sec"] = float(duration)
         cfg["profile_id"] = movie_profile or "movie_16x9"
+        if render_mode in ("hybrid", "all_video"):
+            cfg["render_mode"] = render_mode
         if no_catalog:
             os.environ["CLAWUPLOAD_NO_CATALOG"] = "1"
         if force_regen:
@@ -478,6 +481,131 @@ def movie_approve(
     data = approve_stage(str(run_dir), stage, note=note, rejected=rejected)
     rprint(f"[green]Updated approvals for stage {stage}[/green]")
     rprint(data.get(stage))
+
+
+@movie_app.command("estimate")
+def movie_estimate(
+    duration: float = typer.Option(90.0, "--duration", help="Target duration seconds"),
+    scenes: int = typer.Option(8, "--scenes", help="Estimated scene count"),
+    render_mode: str = typer.Option("all_video", "--render-mode", help="hybrid or all_video"),
+    resolution: str = typer.Option("720p", "--resolution", help="480p or 720p"),
+    talking_ratio: float = typer.Option(0.35, "--talking-ratio", help="Fraction of talking close-up/medium shots"),
+):
+    """Estimate movie cost against max_movie_cost_usd before rendering."""
+    from services.cinema.cost_estimator import estimate_movie_cost
+    from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+    from services.video.openrouter_video_generator import resolve_video_model
+
+    hb = ComputeHubClient().read_heartbeat()
+    hub_lipsync = (
+        should_route_to_hub("musetalk_lipsync")
+        and hb.online
+        and (not hb.capabilities or "musetalk_lipsync" in hb.capabilities)
+        and hb.profile != "free_tpu_v5e1"
+    )
+    est = estimate_movie_cost(
+        duration_sec=duration,
+        scene_count=scenes,
+        render_mode=render_mode,
+        resolution=resolution,
+        talking_shot_ratio=talking_ratio,
+        hub_online_lipsync=hub_lipsync,
+        video_model=resolve_video_model(),
+    )
+    status_txt = "[green]WITHIN CAP[/green]" if est.within_cap else "[red]OVER CAP[/red]"
+    rprint(f"Estimate: {status_txt} (cap=${est.max_movie_cost_usd:.2f}, fee={est.deposit_fee_pct}%)")
+    rprint(
+        f"  Model: {est.recommended_model} ({est.resolution}, {est.render_mode}) · "
+        f"Lip-sync failover: {'MuseTalk ($0)' if est.hub_online_lipsync else est.lipsync_failover_model}"
+    )
+    rprint(
+        f"  Stills=${est.stills_usd:.2f} Video=${est.video_usd:.2f} "
+        f"LipSync=${est.lipsync_failover_usd:.2f} · 1x=${est.estimated_usd_1x:.2f} "
+        f"· {est.retake_multiplier}x=${est.estimated_usd_with_retakes:.2f}"
+    )
+
+
+runs_app = typer.Typer(help="Inspect structured end-to-end run traces (Shorts, Long, Movie)")
+app.add_typer(runs_app, name="runs")
+
+
+@runs_app.command("list")
+def runs_list(limit: int = typer.Option(20, "--limit", help="Maximum traces to display")):
+    """List recent traced pipeline runs across Shorts, Long, and Movie."""
+    from services.observability.run_trace import list_run_traces
+
+    rows = list_run_traces(limit=limit)
+    if not rows:
+        rprint("[yellow]No run traces found yet.[/yellow]")
+        return
+    table = Table(title="Traced Pipeline Runs")
+    table.add_column("Run ID", style="cyan")
+    table.add_column("Pipeline", style="magenta")
+    table.add_column("Channel", style="green")
+    table.add_column("Status")
+    table.add_column("Events")
+    table.add_column("Est USD")
+    for row in rows:
+        summ = row.get("summary") or {}
+        table.add_row(
+            str(row.get("run_id") or ""),
+            str(row.get("pipeline") or ""),
+            str(row.get("channel") or "-"),
+            str(row.get("status") or ""),
+            str(summ.get("event_count") or 0),
+            f"${float(summ.get('total_estimated_usd') or 0.0):.3f}",
+        )
+    console.print(table)
+
+
+@runs_app.command("trace")
+def runs_trace(
+    run_id: str = typer.Option(..., "--run-id", help="Run ID to inspect"),
+    event_type: Optional[str] = typer.Option(None, "--event-type", help="Filter event_type"),
+):
+    """Print timeline of routing decisions, model I/O, lip-sync, and spend checks."""
+    from services.observability.run_trace import load_run_trace
+
+    trace = load_run_trace(run_id, event_type=event_type)
+    if trace is None:
+        rprint(f"[red]Trace not found for run_id={run_id}[/red]")
+        raise typer.Exit(code=1)
+    summ = trace.get("summary") or {}
+    rprint(
+        f"[bold cyan]Run {trace['run_id']}[/bold cyan] ({trace['pipeline']}, "
+        f"channel={trace.get('channel') or '-'}, status={trace.get('status')}) — "
+        f"events={summ.get('event_count')} hub={summ.get('colab_calls')} "
+        f"or={summ.get('openrouter_calls')} cache={summ.get('cache_hits')} "
+        f"musetalk={summ.get('musetalk_calls')} gtts={summ.get('gtts_calls')} "
+        f"est=${float(summ.get('total_estimated_usd') or 0.0):.4f}"
+    )
+    for ev in trace.get("events") or []:
+        et = ev.get("event_type")
+        if et == "route_decision":
+            rprint(
+                f"  [{ev.get('seq')}] [cyan]ROUTE[/cyan] {ev.get('task_type')} "
+                f"-> [green]{ev.get('chosen_backend')}[/green] ({ev.get('reason')})"
+            )
+        elif et == "model_io":
+            rprint(
+                f"  [{ev.get('seq')}] [magenta]MODEL[/magenta] {ev.get('provider')}:{ev.get('model')} "
+                f"status={ev.get('status')} latency={ev.get('latency_ms')}ms "
+                f"usd={ev.get('estimated_usd')}"
+            )
+        elif et == "spend_gate":
+            rprint(
+                f"  [{ev.get('seq')}] [yellow]SPEND[/yellow] shot={ev.get('shot_index')} "
+                f"{ev.get('decision')} est=${ev.get('estimated_usd')} "
+                f"spent=${ev.get('spent_so_far_usd')}/${ev.get('cap_usd')}"
+            )
+        elif et == "lipsync":
+            rprint(
+                f"  [{ev.get('seq')}] [green]LIPSYNC[/green] shot={ev.get('shot_index')} "
+                f"{ev.get('lipsync_provider')} status={ev.get('status')} "
+                f"timbre_warn={ev.get('voice_timbre_warning')}"
+            )
+        else:
+            rprint(f"  [{ev.get('seq')}] {et} {ev.get('status') or ''}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

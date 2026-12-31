@@ -1,5 +1,6 @@
 import base64
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -9,16 +10,27 @@ from PIL import Image, ImageDraw, ImageFont
 from core.constants import API_URL, FONT_BOLD, TEMP_IMAGES_DIR
 from core.logger import get_logger
 from services.media.image_prompts import build_scene_image_prompt, chunk_script_for_images
+from services.observability.run_trace import emit_model_io, emit_route_decision
 from utils.openrouter import OpenRouterError, openrouter_headers, raise_for_openrouter_response
 from utils.parallel import run_parallel
 from utils.retry import retry
 
 logger = get_logger(__name__)
 
-def _default_image_model() -> str:
+
+def resolve_image_model() -> str:
+    """Resolve image model dynamically on every call: env > StudioState > YAML > default."""
     env_val = os.getenv("OPENROUTER_IMAGE_MODEL", "").strip()
     if env_val:
         return env_val
+    try:
+        from core.state import state
+
+        st_val = str(state.get("cinema.image_model") or "").strip()
+        if st_val:
+            return st_val
+    except Exception:
+        pass
     try:
         from core.config import load_config
 
@@ -31,7 +43,7 @@ def _default_image_model() -> str:
     return "google/gemini-2.5-flash-image"
 
 
-IMAGE_MODEL = _default_image_model()
+IMAGE_MODEL = resolve_image_model()
 
 _TRANSIENT_CATEGORIES = {"rate_limit", "server"}
 _IMAGE_EXTS = (".jpg", ".jpeg", ".png")
@@ -116,7 +128,7 @@ def _catalog_try_reuse_image(prompt: str, index: int, output_path: str) -> bool:
             scene_index=index,
             kind=GenerationKind.IMAGE,
             dest_path=output_path,
-            model_id=IMAGE_MODEL,
+            model_id=resolve_image_model(),
         )
     except Exception as exc:
         logger.warning("Studio catalog reuse skipped: %s", exc)
@@ -139,7 +151,7 @@ def _catalog_ingest_image(prompt: str, index: int, output_path: str) -> None:
             visual_prompt=prompt,
             scene_index=index,
             kind=GenerationKind.IMAGE,
-            model_id=IMAGE_MODEL,
+            model_id=resolve_image_model(),
         )
     except Exception as exc:
         logger.warning("Studio catalog ingest skipped: %s", exc)
@@ -156,8 +168,15 @@ def _request_image(
     """Request a single image from OpenRouter. Returns True on success."""
     output_path = os.path.join(image_dir, f"scene_{index}.png")
     if _catalog_try_reuse_image(prompt, index, output_path):
+        emit_route_decision(
+            task_type="comfy_still",
+            scene_index=index,
+            chosen_backend="cache",
+            reason="cache_hit",
+        )
         return True
 
+    model_id = resolve_image_model()
     content: Any = prompt
     refs = [p for p in (reference_paths or []) if p and os.path.isfile(p)]
     if refs:
@@ -173,20 +192,40 @@ def _request_image(
         content = parts
 
     payload = {
-        "model": IMAGE_MODEL,
+        "model": model_id,
         "messages": [{"role": "user", "content": content}],
         "modalities": ["image"],
     }
-    logger.info("Image scene %d: requesting model=%s", index, IMAGE_MODEL)
+    emit_route_decision(
+        task_type="comfy_still",
+        scene_index=index,
+        chosen_backend="openrouter",
+        reason="openrouter_image",
+        extra={"model": model_id},
+    )
+    logger.info("Image scene %d: requesting model=%s", index, model_id)
+    t0 = time.monotonic()
     response = requests.post(
         API_URL,
         headers=openrouter_headers(title="ClawUpload Image Generator"),
         json=payload,
         timeout=90,
     )
+    latency_ms = (time.monotonic() - t0) * 1000.0
     try:
         result = raise_for_openrouter_response(response, context=f"Image scene {index}")
     except OpenRouterError as exc:
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=prompt,
+            params={"ref_count": len(refs), "scene_index": index},
+            response_preview=str(exc),
+            latency_ms=latency_ms,
+            http_status=exc.status_code,
+            status="error",
+            error_category=exc.category,
+        )
         if exc.category not in _TRANSIENT_CATEGORIES:
             logger.error(
                 "Image scene %d non-retryable (%s): %s",
@@ -195,19 +234,48 @@ def _request_image(
                 exc,
             )
             if exc.category == "billing":
-                logger.error("Add credits at https://openrouter.ai/credits for model %s", IMAGE_MODEL)
+                logger.error("Add credits at https://openrouter.ai/credits for model %s", model_id)
         raise
 
+    raw_usage = result.get("usage")
+    usage: dict[str, Any] = raw_usage if isinstance(raw_usage, dict) else {}
+    raw_cost = usage.get("cost")
+    est_cost = float(raw_cost) if isinstance(raw_cost, (int, float)) else 0.01
     if result.get("choices"):
         message = result["choices"][0].get("message", {})
         image_data_url = _extract_image_url(message)
         if image_data_url:
             save_base64_image(image_data_url, output_path)
             _catalog_ingest_image(prompt, index, output_path)
+            emit_model_io(
+                provider="openrouter",
+                model=model_id,
+                prompt=prompt,
+                params={"ref_count": len(refs), "scene_index": index},
+                response_preview="image_saved",
+                output_path=output_path,
+                latency_ms=latency_ms,
+                tokens_in=usage.get("prompt_tokens"),
+                tokens_out=usage.get("completion_tokens"),
+                estimated_usd=est_cost,
+                http_status=response.status_code,
+                status="ok",
+            )
             logger.info("Image scene %d saved to %s", index, output_path)
             return True
         logger.warning("Image scene %d: API OK but no images in response: %s", index, message.keys())
 
+    emit_model_io(
+        provider="openrouter",
+        model=model_id,
+        prompt=prompt,
+        params={"ref_count": len(refs), "scene_index": index},
+        response_preview=f"no_image keys={list(result.keys())}",
+        latency_ms=latency_ms,
+        http_status=response.status_code,
+        status="error",
+        error_category="empty_image",
+    )
     logger.warning("Image scene %d: unexpected response shape: %s", index, list(result.keys()))
     return False
 

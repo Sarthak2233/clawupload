@@ -627,14 +627,14 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
   <g transform="translate(40, 102)">
     <rect width="174" height="162" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="1.5" rx="8" filter="url(#glow)"/>
     <rect width="174" height="26" fill="#7c3aed" rx="8"/><rect y="16" width="174" height="10" fill="#7c3aed"/>
-    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">1. Canon &amp; Brief</text>
-    <text x="10" y="45" fill="#e2e8f0" font-size="10">• universes/&lt;id&gt;/ YAML</text>
-    <text x="10" y="63" fill="#cbd5e1" font-size="10">• Characters &amp; portrait refs</text>
-    <text x="10" y="81" fill="#cbd5e1" font-size="10">• produce --brief | flags</text>
-    <text x="10" y="99" fill="#94a3b8" font-size="9.5">• movie_16x9 (660s, max {m16.get('max_duration_seconds', 900)}s)</text>
-    <text x="10" y="114" fill="#94a3b8" font-size="9.5">• movie_9x16 (210s, max {m9.get('max_duration_seconds', 300)}s)</text>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">1. Canon &amp; $ Cap</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="9.7">• universes/&lt;id&gt;/ YAML</text>
+    <text x="10" y="62" fill="#cbd5e1" font-size="9.7">• movie_pilot_90s (90s)</text>
+    <text x="10" y="79" fill="#cbd5e1" font-size="9.7">• movie_16x9 (max {m16.get('max_duration_seconds', 900)}s)</text>
+    <text x="10" y="96" fill="#cbd5e1" font-size="9.7">• movie_9x16 (max {m9.get('max_duration_seconds', 300)}s)</text>
+    <text x="10" y="113" fill="#fbbf24" font-size="9.5">• Pre-run est vs $20 cap</text>
     <rect x="10" y="130" width="154" height="22" fill="#4c1d95" rx="4"/>
-    <text x="87" y="145" fill="#ede9fe" font-size="9.5" font-weight="600" text-anchor="middle">ProductionSpec</text>
+    <text x="87" y="145" fill="#ede9fe" font-size="9.5" font-weight="600" text-anchor="middle">cost_estimator.py</text>
   </g>
   <path d="M 214 183 L 232 183" stroke="#c084fc" stroke-width="2" marker-end="url(#arrow-purple)"/>
 
@@ -643,7 +643,7 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
     <rect width="178" height="26" fill="#7c3aed" rx="8"/><rect y="16" width="178" height="10" fill="#7c3aed"/>
     <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">2. Planning &amp; QC</text>
     <text x="10" y="45" fill="#e2e8f0" font-size="10">• LLM beat sheet (+ stub)</text>
-    <text x="10" y="63" fill="#cbd5e1" font-size="10">• shot_list.json + camera</text>
+    <text x="10" y="63" fill="#cbd5e1" font-size="10">• shot_list + location_id</text>
     <text x="10" y="81" fill="#cbd5e1" font-size="10">• audit_continuity()</text>
     <text x="10" y="99" fill="#cbd5e1" font-size="10">• run_planning_qc()</text>
     <text x="10" y="114" fill="#94a3b8" font-size="9.5">• screenplay.md exported</text>
@@ -669,68 +669,68 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
   <g transform="translate(622, 102)">
     <rect width="172" height="162" fill="url(#cardGrad)" stroke="#38bdf8" stroke-width="1.5" rx="8"/>
     <rect width="172" height="26" fill="#0284c7" rx="8"/><rect y="16" width="172" height="10" fill="#0284c7"/>
-    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">4. Render &amp; Reuse</text>
-    <text x="10" y="45" fill="#e2e8f0" font-size="10">• CinemaCanonReuse</text>
-    <text x="10" y="63" fill="#cbd5e1" font-size="10">• studio_media backends</text>
-    <text x="10" y="81" fill="#cbd5e1" font-size="10">• Stills (refs) + clips</text>
-    <text x="10" y="99" fill="#cbd5e1" font-size="10">• Shared composer</text>
-    <text x="10" y="114" fill="#34d399" font-size="9.5">• burn_subtitles: false</text>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">4. I2V Chain &amp; Lip-Sync</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="9.4">• seedance-1-5-pro silent</text>
+    <text x="10" y="62" fill="#cbd5e1" font-size="9.4">• frame_images + last frame</text>
+    <text x="10" y="79" fill="#34d399" font-size="9.4">• T4 MuseTalk ($0 locked)</text>
+    <text x="10" y="96" fill="#fbbf24" font-size="9.4">• Offline: happywan/omni</text>
+    <text x="10" y="113" fill="#94a3b8" font-size="9.4">• HTTP 400 pauses loudly</text>
     <rect x="10" y="130" width="152" height="22" fill="#0c4a6e" rx="4"/>
-    <text x="86" y="145" fill="#e0f2fe" font-size="9.5" font-weight="600" text-anchor="middle">Master QC + Repair</text>
+    <text x="86" y="145" fill="#e0f2fe" font-size="9.5" font-weight="600" text-anchor="middle">hybrid | all_video</text>
   </g>
   <path d="M 794 183 L 812 183" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
 
   <g transform="translate(812, 102)">
     <rect width="148" height="162" fill="url(#cardGrad)" stroke="#10b981" stroke-width="1.5" rx="8"/>
     <rect width="148" height="26" fill="#059669" rx="8"/><rect y="16" width="148" height="10" fill="#059669"/>
-    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">5. Local Output</text>
-    <text x="10" y="45" fill="#e2e8f0" font-size="9.8">• output/movies/</text>
-    <text x="14" y="61" fill="#cbd5e1" font-size="9.5">&lt;u&gt;/&lt;run_id&gt;/final.mp4</text>
-    <text x="10" y="79" fill="#cbd5e1" font-size="9.5">• qc_report.json</text>
-    <text x="10" y="95" fill="#cbd5e1" font-size="9.5">• production_manifest</text>
-    <text x="10" y="111" fill="#fbbf24" font-size="9.5">• Upload: planned (M3)</text>
+    <text x="10" y="18" fill="#fff" font-size="11.2" font-weight="700">5. Output &amp; Trace</text>
+    <text x="10" y="45" fill="#e2e8f0" font-size="9.5">• output/movies/.../final</text>
+    <text x="10" y="62" fill="#cbd5e1" font-size="9.5">• spend_ledger.json</text>
+    <text x="10" y="79" fill="#cbd5e1" font-size="9.5">• manifest (lipsync_rpt)</text>
+    <text x="10" y="96" fill="#38bdf8" font-size="9.5">• events.jsonl trace</text>
+    <text x="10" y="113" fill="#fbbf24" font-size="9.5">• Upload: planned (M3)</text>
     <rect x="10" y="130" width="128" height="22" fill="#064e3b" rx="4"/>
-    <text x="74" y="145" fill="#d1fae5" font-size="9.5" font-weight="600" text-anchor="middle">No upload yet</text>
+    <text x="74" y="145" fill="#d1fae5" font-size="9.5" font-weight="600" text-anchor="middle">Master QC + Audit</text>
   </g>
 
   <g transform="translate(40, 290)">
     <rect width="920" height="270" fill="#1e293b" stroke="#334155" rx="10"/>
-    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Visual Continuity Engine (VCE), Auto-Canon &amp; M8 Voice-Over</text>
+    <text x="20" y="30" fill="#f8fafc" font-size="14.5" font-weight="700">Plan 3: All-Video I2V Continuity, Lip-Sync Failover &amp; Spend Guard</text>
 
     <g transform="translate(20, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#c084fc" rx="6"/>
-      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">Continuity &amp; Director Camera</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• colab_hub → openrouter fallback</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• lite / full (ComfyUI) / off</text>
-      <text x="14" y="88" fill="#34d399" font-size="10.5">• zoom_ratio = 0.0 (NO forced zoom)</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Motion only if shot_list asks</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• Character + Location refs staged</text>
+      <text x="14" y="24" fill="#c084fc" font-size="12.5" font-weight="600">I2V Chaining &amp; Camera</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.2">• /api/v1/videos/models probe</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.2">• Same location_id → last frame</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.2">• zoom_ratio = 0.0 (NO forced zoom)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="9.8">• Never mixes frame + refs blindly</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="9.8">• Dynamic env &gt; state model resolve</text>
       <rect x="14" y="158" width="252" height="24" fill="#581c87" rx="4"/>
-      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">director_camera_mode=True</text>
+      <text x="140" y="174" fill="#f3e8ff" font-size="9.5" font-weight="600" text-anchor="middle">frame_chaining.py + probe</text>
     </g>
 
     <g transform="translate(320, 48)">
       <rect width="280" height="198" fill="#0f172a" stroke="#fbbf24" rx="6"/>
-      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">M8 Auto-Canon &amp; Voice-Over</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• portrait.py multi-angle canon pack</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• locations/&lt;loc&gt;.yaml plates</text>
-      <text x="14" y="88" fill="#34d399" font-size="10.5">• Qwen3-TTS VoiceDesign (Apache 2.0)</text>
-      <text x="14" y="108" fill="#94a3b8" font-size="10">• Text → locked speaker WAV seed</text>
-      <text x="14" y="126" fill="#94a3b8" font-size="10">• dialogue_audio.py + turn pauses</text>
+      <text x="14" y="24" fill="#fbbf24" font-size="12.5" font-weight="600">M8 Voice &amp; Talking Lip-Sync</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.2">• Qwen3-TTS VoiceDesign (Apache 2.0)</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.2">• Talking close-up/medium ONLY</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.2">• Free T4 MuseTalk ($0 exact voice)</text>
+      <text x="14" y="108" fill="#fbbf24" font-size="9.8">• 480p: happywan | 720p: gemini-omni</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="9.8">• Over cap → lipsync_pending</text>
       <rect x="14" y="158" width="252" height="24" fill="#92400e" rx="4"/>
-      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">Zero manual uploads required</text>
+      <text x="140" y="174" fill="#fef3c7" font-size="9.5" font-weight="600" text-anchor="middle">lipsync_router.py + timbre warn</text>
     </g>
 
     <g transform="translate(620, 48)">
-      <rect width="280" height="198" fill="#0f172a" stroke="#94a3b8" rx="6"/>
-      <text x="14" y="24" fill="#f8fafc" font-size="12.5" font-weight="600">Remaining (phases.json)</text>
-      <text x="14" y="48" fill="#cbd5e1" font-size="10.5">• Movie YouTube upload + ledger</text>
-      <text x="14" y="68" fill="#cbd5e1" font-size="10.5">• Live Colab VoiceDesign check (M8)</text>
-      <text x="14" y="88" fill="#cbd5e1" font-size="10.5">• Optional manual WAV upload UI</text>
-      <text x="14" y="108" fill="#cbd5e1" font-size="10.5">• Vision continuity reviewer (M7)</text>
-      <text x="14" y="126" fill="#cbd5e1" font-size="10.5">• Verified ComfyUI clip graphs</text>
-      <rect x="14" y="158" width="252" height="24" fill="#334155" rx="4"/>
-      <text x="140" y="174" fill="#e2e8f0" font-size="9.5" font-weight="600" text-anchor="middle">cinema_only reuse isolated</text>
+      <rect width="280" height="198" fill="#0f172a" stroke="#38bdf8" rx="6"/>
+      <text x="14" y="24" fill="#38bdf8" font-size="12.5" font-weight="600">Observability &amp; Spend Cap</text>
+      <text x="14" y="48" fill="#cbd5e1" font-size="10.2">• Hard $20 cap (spend_ledger.json)</text>
+      <text x="14" y="68" fill="#cbd5e1" font-size="10.2">• 5.5% OpenRouter fee included</text>
+      <text x="14" y="88" fill="#34d399" font-size="10.2">• events.jsonl (Shorts/Long/Movie)</text>
+      <text x="14" y="108" fill="#94a3b8" font-size="9.8">• Secrets &amp; base64 scrubbed</text>
+      <text x="14" y="126" fill="#94a3b8" font-size="9.8">• CLI runs trace + PWA drawer</text>
+      <rect x="14" y="158" width="252" height="24" fill="#0369a1" rx="4"/>
+      <text x="140" y="174" fill="#e0f2fe" font-size="9.5" font-weight="600" text-anchor="middle">run_trace.py (30d retention)</text>
     </g>
   </g>
 """
@@ -740,8 +740,8 @@ def generate_movie_pipeline_flow_svg(pipelines: dict[str, Any]) -> None:
             height=600,
             bg_end="#1e1b4b",
             border="#6d28d9",
-            title="Movie / Universe Pipeline, Director Camera & M8 Voice-Over",
-            subtitle="ProductionDirector, auto-canon packs, Qwen3-TTS VoiceDesign dialogue timeline, zero forced zoom & cinema_only reuse",
+            title="Movie Pipeline: I2V Chaining, MuseTalk Lip-Sync & $20 Spend Cap",
+            subtitle="seedance-1-5-pro silent ($0.01153/s), FFmpeg last-frame chain, MuseTalk/native failover, director camera & events.jsonl tracing",
             body=body,
         ),
     )

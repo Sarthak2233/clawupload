@@ -79,6 +79,10 @@ DEFAULT_STATE: Dict[str, Any] = {
         "script_model": "",
         "image_model": "",
         "video_model": "",
+        "render_mode": "hybrid",
+        "max_movie_cost_usd": 20.0,
+        "allow_t2v_fallback": False,
+        "lipsync_failover_model": "",
     },
     "runtime_overrides": {
         "pause_all_uploads": False,
@@ -103,6 +107,7 @@ DEFAULT_STATE: Dict[str, Any] = {
             "video": True,
             "voice": True,
             "transcribe": True,
+            "lipsync": True,
         },
         "heartbeat_stale_sec": 180,
         "wait_seconds": 180,

@@ -1,11 +1,13 @@
 import os
 import random
+import time
 
 import requests
 
 from core.config import get_prompts_config
 from core.constants import API_URL
 from core.logger import get_logger
+from services.observability.run_trace import emit_model_io, emit_route_decision
 from utils.retry import retry
 
 logger = get_logger(__name__)
@@ -83,17 +85,26 @@ def write_short_script(
     except Exception as exc:
         logger.debug("Colab Hub short script skipped: %s", exc)
 
+    model_id = os.getenv(
+        "OPENROUTER_SCRIPT_MODEL",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    )
     payload = {
-        "model": os.getenv(
-            "OPENROUTER_SCRIPT_MODEL",
-            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        ),
+        "model": model_id,
         "max_tokens": 1200,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_content},
         ],
     }
+    emit_route_decision(
+        task_type="llm_batch",
+        scene_index=None,
+        chosen_backend="openrouter",
+        reason="script_short",
+        extra={"model": model_id},
+    )
+    t0 = time.monotonic()
     try:
         response = requests.post(
             url=API_URL,
@@ -105,16 +116,51 @@ def write_short_script(
             timeout=60,
         )
         data = response.json()
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         if "choices" in data:
             raw_script = data["choices"][0]["message"]["content"].strip()
             cleaned = _clean_llm_script(raw_script)
             if len(cleaned) > 1500:
                 logger.warning("Short idea script too long (%d chars), truncating.", len(cleaned))
                 cleaned = cleaned[:1500] + "..."
+            emit_model_io(
+                provider="openrouter",
+                model=model_id,
+                prompt=user_content,
+                params={"task_label": "script_short", "max_tokens": 1200},
+                response_preview=cleaned,
+                latency_ms=(time.monotonic() - t0) * 1000.0,
+                tokens_in=usage.get("prompt_tokens"),
+                tokens_out=usage.get("completion_tokens"),
+                estimated_usd=usage.get("cost") if isinstance(usage.get("cost"), (int, float)) else 0.0,
+                http_status=response.status_code,
+                status="ok",
+            )
             return cleaned
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=user_content,
+            params={"task_label": "script_short"},
+            response_preview=str(data)[:500],
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            http_status=response.status_code,
+            status="error",
+            error_category="unexpected_response",
+        )
         logger.error("Short idea script API unexpected response: %s", data)
         return None
     except Exception as exc:
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=user_content,
+            params={"task_label": "script_short"},
+            response_preview=str(exc),
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            status="error",
+            error_category=type(exc).__name__,
+        )
         logger.error("Short idea script generation failed for topic '%s': %s", topic, exc)
         return None
 
@@ -175,14 +221,23 @@ def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | No
     except Exception as exc:
         logger.debug("Colab Hub long script skipped: %s", exc)
 
+    model_id = os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free")
     payload = {
-        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+        "model": model_id,
         "max_tokens": 4000,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user_content},
         ],
     }
+    emit_route_decision(
+        task_type="llm_batch",
+        scene_index=None,
+        chosen_backend="openrouter",
+        reason="script_long",
+        extra={"model": model_id},
+    )
+    t0 = time.monotonic()
     response = requests.post(
         url=API_URL,
         headers={
@@ -193,8 +248,34 @@ def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | No
         timeout=120,
     )
     data = response.json()
+    usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
     if "choices" in data:
-        return data["choices"][0]["message"]["content"].strip()
+        text_out = data["choices"][0]["message"]["content"].strip()
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=user_content,
+            params={"task_label": "script_long", "max_tokens": 4000},
+            response_preview=text_out,
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            tokens_in=usage.get("prompt_tokens"),
+            tokens_out=usage.get("completion_tokens"),
+            estimated_usd=usage.get("cost") if isinstance(usage.get("cost"), (int, float)) else 0.0,
+            http_status=response.status_code,
+            status="ok",
+        )
+        return text_out
+    emit_model_io(
+        provider="openrouter",
+        model=model_id,
+        prompt=user_content,
+        params={"task_label": "script_long"},
+        response_preview=str(data)[:500],
+        latency_ms=(time.monotonic() - t0) * 1000.0,
+        http_status=response.status_code,
+        status="error",
+        error_category="unexpected_response",
+    )
     logger.error("Long script API unexpected response: %s", data)
     return None
 

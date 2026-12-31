@@ -122,12 +122,17 @@ class ShortsPipeline(BasePipeline):
             cp.mark_stage("topic_selected")
             save_checkpoint(cp)
 
-        with publish_catalog_session(
-            pipeline="shorts",
-            profile="shorts_idea",
-            topic=topic,
-            aspect_ratio="9:16",
-            channel=channel,
+        from services.observability.run_trace import bind_run_trace
+
+        with (
+            bind_run_trace(pipeline="shorts", channel=channel),
+            publish_catalog_session(
+                pipeline="shorts",
+                profile="shorts_idea",
+                topic=topic,
+                aspect_ratio="9:16",
+                channel=channel,
+            ),
         ):
             self._run_after_topic(
                 cp,

@@ -1,4 +1,4 @@
-# OpenRouter model capability hints and budget-tier defaults for failover.
+# OpenRouter model capability hints, verified pricing, and failover defaults.
 # Values here are overridable via StudioState (cinema.*_model) and env vars.
 defaults:
   script_model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
@@ -12,6 +12,34 @@ budget_defaults:
   video_model: "bytedance/seedance-1-5-pro"
   notes: "Used when Colab Compute Hub is off/offline. Strong harness prompts + canon refs compensate for cheaper models."
 
+openrouter_deposit_fee_pct: 5.5
+
+# Auto-selected OpenRouter native lip-sync failover when Free Colab T4 MuseTalk is offline.
+lipsync_failover:
+  480p: "alibaba/happywan"
+  720p: "google/gemini-omni-1.2-flash"
+
+# Estimated USD rates (primary-source researched in docs/RESEARCH_VIDEO_COMPUTE_PRICING.md).
+pricing_per_sec:
+  bytedance/seedance-1-5-pro:
+    480p: 0.01153
+    720p: 0.01153
+    1080p: 0.026
+  alibaba/happywan:
+    480p: 0.05
+    720p: 0.10
+  google/gemini-omni-1.2-flash:
+    480p: 0.0695
+    720p: 0.0695
+  alibaba/wan-3.0:
+    480p: 0.045
+    720p: 0.09
+    1080p: 0.15
+
+still_pricing_usd:
+  google/gemini-2.5-flash-image: 0.01
+  default: 0.015
+
 models:
   google/gemini-2.5-flash-image:
     image_ref: true
@@ -20,4 +48,18 @@ models:
   bytedance/seedance-1-5-pro:
     image_ref: false
     i2v: true
+    audio_ref: false
+    generate_audio: false
+    max_clip_seconds: 10
+  alibaba/happywan:
+    image_ref: true
+    i2v: true
+    audio_ref: true
+    generate_audio: true
+    max_clip_seconds: 10
+  google/gemini-omni-1.2-flash:
+    image_ref: false
+    i2v: true
+    audio_ref: false
+    generate_audio: true
     max_clip_seconds: 10

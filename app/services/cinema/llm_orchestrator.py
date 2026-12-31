@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import requests
 
@@ -11,6 +12,7 @@ from core.constants import API_URL
 from core.logger import get_logger
 from services.cinema.beat_sheet_schema import normalize_beat_sheet, validate_beat_sheet_payload
 from services.cinema.duration_budgeter import DurationBudget
+from services.observability.run_trace import emit_model_io, emit_route_decision
 from services.universe.schema import UniverseBible
 
 logger = get_logger(__name__)
@@ -175,14 +177,23 @@ def _request_llm_beat_sheet(
     api_key = _get_openrouter_api_key()
     if not api_key:
         return None
+    model_id = _resolve_script_model()
     payload = {
-        "model": _resolve_script_model(),
+        "model": model_id,
         "max_tokens": 8000,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user_content},
         ],
     }
+    emit_route_decision(
+        task_type="llm_batch",
+        scene_index=None,
+        chosen_backend="openrouter",
+        reason="cinema_beat_sheet",
+        extra={"model": model_id},
+    )
+    t0 = time.monotonic()
     try:
         response = requests.post(
             API_URL,
@@ -194,10 +205,35 @@ def _request_llm_beat_sheet(
             timeout=120,
         )
         data = response.json()
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         if "choices" not in data:
+            emit_model_io(
+                provider="openrouter",
+                model=model_id,
+                prompt=user_content,
+                params={"task_label": "cinema_beat_sheet"},
+                response_preview=str(data)[:500],
+                latency_ms=(time.monotonic() - t0) * 1000.0,
+                http_status=response.status_code,
+                status="error",
+                error_category="unexpected_response",
+            )
             logger.error("Beat sheet LLM unexpected response: %s", data)
             return None
         raw = data["choices"][0]["message"]["content"]
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=user_content,
+            params={"task_label": "cinema_beat_sheet"},
+            response_preview=raw,
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            tokens_in=usage.get("prompt_tokens"),
+            tokens_out=usage.get("completion_tokens"),
+            estimated_usd=usage.get("cost") if isinstance(usage.get("cost"), (int, float)) else 0.0,
+            http_status=response.status_code,
+            status="ok",
+        )
         parsed = _parse_llm_json(raw)
         if not parsed:
             logger.warning("Beat sheet LLM returned non-JSON; using stub")
@@ -217,6 +253,16 @@ def _request_llm_beat_sheet(
             default_aspect_ratio=bible.default_aspect_ratio,
         )
     except Exception as exc:
+        emit_model_io(
+            provider="openrouter",
+            model=model_id,
+            prompt=user_content,
+            params={"task_label": "cinema_beat_sheet"},
+            response_preview=str(exc),
+            latency_ms=(time.monotonic() - t0) * 1000.0,
+            status="error",
+            error_category=type(exc).__name__,
+        )
         logger.error("Beat sheet LLM request failed: %s", exc)
         return None
 

@@ -8,15 +8,23 @@ from typing import Any, Protocol
 from core.logger import get_logger
 from services.cinema.assembly_mode import assembly_mode_for_voice_plan
 from services.cinema.continuity_supervisor import audit_continuity
+from services.cinema.cost_estimator import (
+    MovieSpendLedger,
+    estimate_movie_cost,
+    resolve_max_movie_cost_usd,
+)
 from services.cinema.duration_budgeter import compute_budget
 from services.cinema.llm_orchestrator import build_beat_sheet
 from services.cinema.movie_assembler import compose_movie_mp4
 from services.cinema.shot_planner import build_shot_list
+from services.compute_hub.client import ComputeHubClient, should_route_to_hub
+from services.observability.run_trace import bind_run_trace
 from services.production_harness.approvals import configure_approvals_for_continuity, render_allowed
 from services.production_harness.capability_resolver import CapabilityResolver
 from services.production_harness.continuity_profile import ContinuityProfile
 from services.production_harness.manifest import build_production_manifest
 from services.studio_media.router import resolve_visual_backend
+from services.video.openrouter_video_generator import I2VRejectedError, resolve_video_model
 from services.production_harness.qc.repair import RepairBudget, attempt_shot_repair
 from services.production_harness.qc.runtime_qc import run_master_qc, run_planning_qc
 from services.production_harness.qc.shot_reviewer import review_shot_plan
@@ -64,15 +72,27 @@ class ProductionDirector:
         for warning in plan.warnings[:3]:
             logger.warning("Continuity pairing: %s", warning)
 
-        if resume:
-            self._resume_render(profile, plan)
-            return
+        with bind_run_trace(
+            self.pipeline.run_id,
+            pipeline="movie",
+            channel=self.pipeline.channel,
+            universe_id=self.pipeline.universe_id,
+            config_snapshot={
+                "profile": self.pipeline.profile,
+                "continuity_mode": profile.mode,
+                "effective_backend": plan.effective_backend,
+                "render_mode": self.pipeline.config.get("render_mode", "hybrid"),
+            },
+        ):
+            if resume:
+                self._resume_render(profile, plan)
+                return
 
-        self._run_planning(profile)
-        if self.pipeline.review_only or self.pipeline.dry_run:
-            logger.info("Stopping after planning (review_only=%s)", self.pipeline.review_only)
-            return
-        self._attempt_render(profile, plan)
+            self._run_planning(profile)
+            if self.pipeline.review_only or self.pipeline.dry_run:
+                logger.info("Stopping after planning (review_only=%s)", self.pipeline.review_only)
+                return
+            self._attempt_render(profile, plan)
 
     def _resume_render(self, profile: ContinuityProfile, plan: Any) -> None:
         out_dir = self.out_dir
@@ -294,10 +314,61 @@ class ProductionDirector:
             return
 
         p = self.pipeline
+        from core.state import state
+
         reg = UniverseRegistry()
         temp_root = os.path.join("temp", "movies", p.run_id)
         video_cfg = dict(p.config)
         video_cfg.setdefault("aspect_ratio", aspect)
+        render_mode = str(
+            video_cfg.get("render_mode") or state.get("cinema.render_mode", "hybrid") or "hybrid"
+        ).strip().lower()
+        video_cfg["render_mode"] = render_mode
+        video_cfg.setdefault("allow_t2v_fallback", bool(state.get("cinema.allow_t2v_fallback", False)))
+        video_cfg.setdefault("lipsync_failover_model", str(state.get("cinema.lipsync_failover_model") or ""))
+        video_res = str(video_cfg.get("video_resolution") or "720p")
+        video_model_id = str(video_cfg.get("video_model") or resolve_video_model())
+        max_cap_usd = resolve_max_movie_cost_usd(video_cfg.get("max_movie_cost_usd"))
+
+        hb = ComputeHubClient().read_heartbeat()
+        hub_lipsync_live = (
+            should_route_to_hub("musetalk_lipsync")
+            and hb.online
+            and (not hb.capabilities or "musetalk_lipsync" in hb.capabilities)
+            and hb.profile != "free_tpu_v5e1"
+        )
+        est = estimate_movie_cost(
+            duration_sec=float(p.config.get("duration_budget_sec", 180)),
+            scene_count=len(beat_sheet.get("scenes") or []) or 1,
+            render_mode=render_mode,
+            resolution=video_res,
+            hub_online_lipsync=hub_lipsync_live,
+            video_model=video_model_id,
+            max_movie_cost_usd=max_cap_usd,
+        )
+        manifest["cost_estimate"] = est.to_dict()
+        manifest["render_mode"] = render_mode
+
+        if (
+            plan.effective_backend in ("openrouter", "colab_hub")
+            and not est.within_cap
+            and not bool(video_cfg.get("override_budget_cap", False))
+        ):
+            logger.error(
+                "Movie run blocked by budget cap: est_with_retakes=$%.2f > max_movie_cost_usd=$%.2f",
+                est.estimated_usd_with_retakes,
+                est.max_movie_cost_usd,
+            )
+            manifest["blocked_reason"] = "blocked_budget_cap"
+            with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(manifest, f, indent=2)
+            return
+
+        spend_ledger = MovieSpendLedger(
+            os.path.join(out_dir, "spend_ledger.json"),
+            max_movie_cost_usd=max_cap_usd,
+        )
+        report_out: dict[str, Any] = {}
         visual_backend = resolve_visual_backend(plan.effective_backend)
         uni_base = reg.universe_path(p.universe_id)
         char_refs: dict[str, list[str]] = {
@@ -314,25 +385,47 @@ class ProductionDirector:
         except Exception:
             loc_refs = {}
         char_sheets = {sheet.id: sheet for sheet in sheets}
-        final_path = compose_movie_mp4(
-            beat_sheet=beat_sheet,
-            video_config=video_cfg,
-            output_dir=out_dir,
-            temp_root=temp_root,
-            universe_id=p.universe_id,
-            series_id=p.series_id,
-            movie_run_id=p.run_id,
-            shot_list=shot_list,
-            outfits=p.outfits,
-            style_prefix=bible.style_prefix,
-            include_music=bool(p.config.get("include_music", False)),
-            visual_backend=visual_backend,
-            character_refs=char_refs,
-            location_refs=loc_refs,
-            character_sheets=char_sheets,
-            assembly_mode=str(manifest.get("assembly_mode") or "rolling_movie"),
-            default_music_path=bible.default_music_path,
-        )
+        try:
+            final_path = compose_movie_mp4(
+                beat_sheet=beat_sheet,
+                video_config=video_cfg,
+                output_dir=out_dir,
+                temp_root=temp_root,
+                universe_id=p.universe_id,
+                series_id=p.series_id,
+                movie_run_id=p.run_id,
+                shot_list=shot_list,
+                outfits=p.outfits,
+                style_prefix=bible.style_prefix,
+                include_music=bool(p.config.get("include_music", False)),
+                visual_backend=visual_backend,
+                character_refs=char_refs,
+                location_refs=loc_refs,
+                character_sheets=char_sheets,
+                assembly_mode=str(manifest.get("assembly_mode") or "rolling_movie"),
+                default_music_path=bible.default_music_path,
+                render_mode=render_mode,
+                spend_ledger=spend_ledger,
+                report_out=report_out,
+            )
+        except I2VRejectedError as exc:
+            logger.error("Render paused loudly (I2V rejected): %s", exc)
+            manifest["blocked_reason"] = "i2v_rejected"
+            manifest["i2v_error"] = str(exc)
+            manifest["spend_summary"] = spend_ledger.summary()
+            with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump(manifest, f, indent=2)
+            return
+
+        if report_out.get("lipsync_report") is not None:
+            manifest["lipsync_report"] = report_out["lipsync_report"]
+            manifest["voice_timbre_warning"] = any(
+                bool(item.get("voice_timbre_warning")) for item in report_out["lipsync_report"]
+            )
+            manifest["lipsync_pending_count"] = sum(
+                1 for item in report_out["lipsync_report"] if item.get("status") == "lipsync_pending"
+            )
+        manifest["spend_summary"] = report_out.get("spend_summary") or spend_ledger.summary()
         duration = float(p.config.get("duration_budget_sec", 180))
         budget = compute_budget(duration, p.config)
         master = run_master_qc(budget=budget, final_video_path=final_path)

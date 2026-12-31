@@ -44,9 +44,24 @@ shorts_idea:
   preset: ultrafast
   parallel_workers: 4
 
+movie_pilot_90s:
+  source: cinema
+  video_model: bytedance/seedance-1-5-pro
+  video_resolution: "720p"
+  video_aspect_ratio: "16:9"
+  resolution: [1280, 720]
+  burn_subtitles: false
+  min_duration_seconds: 45
+  max_duration_seconds: 90
+  max_scenes: 16
+  max_llm_calls: 30
+  fps: 30
+  include_music: true
+
 movie_16x9:
   source: cinema
   video_model: bytedance/seedance-1-5-pro
+  video_resolution: "720p"
   video_aspect_ratio: "16:9"
   resolution: [1920, 1080]
   burn_subtitles: false
@@ -60,6 +75,7 @@ movie_16x9:
 movie_9x16:
   source: cinema
   video_model: bytedance/seedance-1-5-pro
+  video_resolution: "720p"
   video_aspect_ratio: "9:16"
   resolution: [1080, 1920]
   burn_subtitles: false

@@ -4,7 +4,7 @@ Rules for `CapabilityResolver`, `ComputeHubClient`, and operator UI warnings. Se
 
 ## Default Compute Policy (Branch `colab-compute-hub`)
 - **Config precedence:** `Non-empty Env Var` → `StudioState (output/studio_state.json)` → `Built-in Default`.
-- **Per-task boolean routes:** `compute_hub.route.{llm,image,video,voice,transcribe}` switch each call independently between **Colab Hub** (`true`) and **Budget OpenRouter / `gTTS`** (`false`).
+- **Per-task boolean routes:** `compute_hub.route.{llm,image,video,voice,transcribe,lipsync}` switch each call independently between **Colab Hub** (`true`) and **Budget OpenRouter / `gTTS`** (`false`).
 - **No orphan jobs:** Live pipelines pass `enqueue_if_offline=False`. Only explicit `studio hub export` or `tpu_media_policy: "defer_to_t4"` writes to `jobs/pending/` without a live GPU.
 - **Zero local AI models by default:** `COLAB_HUB_SKIP_LOCAL_AI=1` skips local XTTS/Ollama/ComfyUI probes. No ngrok/Cloudflare tunnels.
 
@@ -12,10 +12,20 @@ Rules for `CapabilityResolver`, `ComputeHubClient`, and operator UI warnings. Se
 
 | Runtime | Capabilities | Notes |
 |---|---|---|
-| `free_t4` (15 GB VRAM / 12.7 GiB RAM) | `hello_gpu`, `llm_batch`, `tts_batch`/`xtts_batch`, `tts_voice_design`, `whisper_transcribe`, `comfy_still`, `comfy_clip` *(opt-in)*, `python_script` | Stage-batched VRAM unloading. `comfy_clip` off by default (`allow_free_t4_clips=false`). |
+| `free_t4` (15 GB VRAM / 12.7 GiB RAM) | `hello_gpu`, `llm_batch`, `tts_batch`/`xtts_batch`, `tts_voice_design`, `musetalk_lipsync`, `whisper_transcribe`, `comfy_still`, `comfy_clip` *(opt-in)*, `python_script` | Stage-batched VRAM unloading. `comfy_clip` off by default (`allow_free_t4_clips=false`). `MuseTalk` (MIT) runs lip-sync post-pass at \$0 when enabled. |
 | `free_tpu_v5e1` (16 GiB HBM, BF16) | **`llm_batch`, `hello_gpu`, `python_script` ONLY** | Media/audio follow `tpu_media_policy`: `openrouter` (fail over immediately) or `defer_to_t4` (queue for next Free T4 session). |
-| `pro_l4` (24 GB VRAM) | All GPU tasks + `blender_render` | `qwen3:14b`, `FLUX` GGUF/FP8, `Wan 2.1/2.2 14B` GGUF Q5/Q6. |
-| `pro_a100` (40–80 GB VRAM) | All GPU tasks + `train_lora` | `Wan 2.1/2.2 14B` FP8 720p, LoRA training, Blender Cycles. |
+| `pro_l4` (24 GB VRAM) | All GPU tasks + `musetalk_lipsync` + `blender_render` | `qwen3:14b`, `FLUX` GGUF/FP8, `Wan 2.1/2.2 14B` GGUF Q5/Q6. |
+| `pro_a100` (40–80 GB VRAM) | All GPU tasks + `musetalk_lipsync` + `train_lora` | `Wan 2.1/2.2 14B` FP8 720p, LoRA training, Blender Cycles. |
+
+## All-Video Movie Lip-Sync & Failover Matrix (Plan 3)
+
+| Layer | Condition | Model / Cost |
+|---|---|---|
+| Bulk silent video | All shots (`all_video`) or flagged (`hybrid`) | OpenRouter **`bytedance/seedance-1-5-pro`** silent (\$0.01153/s, `frame_images[first_frame]`) |
+| Lip-sync Tier 1 | Talking close-up/medium + `route.lipsync=true` + GPU Hub live | Free Colab `T4` **`MuseTalk`** (MIT, **\$0**, exact `Qwen3-TTS` WAV) |
+| Lip-sync Tier 2 (480p) | Hub offline + within `max_movie_cost_usd` | OpenRouter **`alibaba/happywan`** (~\$0.05/s, audio ref; logs `voice_timbre_warning`) |
+| Lip-sync Tier 2 (720p) | Hub offline + within `max_movie_cost_usd` | OpenRouter **`google/gemini-omni-1.2-flash`** (\$0.0695/s, native audio; logs `voice_timbre_warning`) |
+| Budget Cap Guard | Failover exceeds `max_movie_cost_usd` (\$20 default) | Keep silent clip + locked voice WAV, record `lipsync_pending` |
 
 ## Voice Synthesis Pairing Matrix (`M8`)
 

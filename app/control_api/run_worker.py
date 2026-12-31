@@ -32,53 +32,61 @@ def execute_payload(payload: dict) -> None:
     dry_run = payload.get("dry_run")
 
     from core.state import state
+    from services.observability.run_trace import bind_run_trace
 
     if run_id:
+        os.environ["CLAWUPLOAD_RUN_ID"] = run_id
         update_run(run_id, status="running", stage=pipeline)
 
     try:
-        if dry_run is not None:
-            os.environ["CLAWUPLOAD_DRY_RUN"] = "1" if dry_run else "0"
-        if pipeline == "long":
-            from core.config import get_long_pipeline_config
-            from pipelines.long_video_pipeline import LongVideoPipeline
+        with bind_run_trace(
+            run_id or None,
+            pipeline=pipeline,
+            channel=channel or None,
+            config_snapshot={"niche": niche, "num_scenes": num_scenes, "num_images": num_images, "dry_run": dry_run},
+        ):
+            if dry_run is not None:
+                os.environ["CLAWUPLOAD_DRY_RUN"] = "1" if dry_run else "0"
+            if pipeline == "long":
+                from core.config import get_long_pipeline_config
+                from pipelines.long_video_pipeline import LongVideoPipeline
 
-            cfg = dict(get_long_pipeline_config() or {})
-            if num_scenes:
-                cfg["num_scenes"] = int(num_scenes)
-            if num_images:
-                cfg["num_images"] = int(num_images)
-            if include_music is not None:
-                cfg["include_music"] = bool(include_music)
-            if music_path:
-                cfg["music_path"] = str(music_path)
-            if topic:
-                os.environ["CLAWUPLOAD_TOPIC"] = str(topic)
-            LongVideoPipeline(
-                config=cfg,
-                target_niche=niche or state.get_channel_setting(channel, "active_configurations.long.default_niche"),
-                prompt_override=prompt_override,
-            ).run()
-        else:
-            from core.config import get_shorts_idea_pipeline_config
-            from pipelines.shorts_pipeline import ShortsPipeline
+                cfg = dict(get_long_pipeline_config() or {})
+                if num_scenes:
+                    cfg["num_scenes"] = int(num_scenes)
+                if num_images:
+                    cfg["num_images"] = int(num_images)
+                if include_music is not None:
+                    cfg["include_music"] = bool(include_music)
+                if music_path:
+                    cfg["music_path"] = str(music_path)
+                if topic:
+                    os.environ["CLAWUPLOAD_TOPIC"] = str(topic)
+                LongVideoPipeline(
+                    config=cfg,
+                    target_niche=niche or state.get_channel_setting(channel, "active_configurations.long.default_niche"),
+                    prompt_override=prompt_override,
+                ).run()
+            else:
+                from core.config import get_shorts_idea_pipeline_config
+                from pipelines.shorts_pipeline import ShortsPipeline
 
-            cfg = dict(get_shorts_idea_pipeline_config() or {})
-            if num_scenes:
-                cfg["num_scenes"] = int(num_scenes)
-            if num_images:
-                cfg["num_images"] = int(num_images)
-            if include_music is not None:
-                cfg["include_music"] = bool(include_music)
-            if music_path:
-                cfg["music_path"] = str(music_path)
-            ShortsPipeline(
-                config=cfg,
-                target_channel=channel,
-                topic_override=topic,
-                prompt_override=prompt_override,
-                from_file=from_file and not topic,
-            ).run()
+                cfg = dict(get_shorts_idea_pipeline_config() or {})
+                if num_scenes:
+                    cfg["num_scenes"] = int(num_scenes)
+                if num_images:
+                    cfg["num_images"] = int(num_images)
+                if include_music is not None:
+                    cfg["include_music"] = bool(include_music)
+                if music_path:
+                    cfg["music_path"] = str(music_path)
+                ShortsPipeline(
+                    config=cfg,
+                    target_channel=channel,
+                    topic_override=topic,
+                    prompt_override=prompt_override,
+                    from_file=from_file and not topic,
+                ).run()
         if run_id:
             update_run(run_id, status="completed", stage="done")
     except Exception as exc:
