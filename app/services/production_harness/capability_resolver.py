@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from core.config import resolve_model_setting
 from services.production_harness.continuity_profile import ContinuityProfile
 from services.production_harness.infra_health import check_colab_hub, check_comfyui, openrouter_configured
 
@@ -37,8 +37,18 @@ def _load_caps() -> dict[str, Any]:
 def _model_caps_ok(caps: dict[str, Any]) -> tuple[bool, list[str]]:
     warnings: list[str] = []
     models = caps.get("models") or {}
-    img = os.getenv("OPENROUTER_IMAGE_MODEL") or (caps.get("defaults") or {}).get("image_model", "")
-    vid = os.getenv("OPENROUTER_VIDEO_MODEL") or (caps.get("defaults") or {}).get("video_model", "")
+    img = resolve_model_setting(
+        "OPENROUTER_IMAGE_MODEL",
+        "cinema.image_model",
+        "image_model",
+        "google/gemini-2.5-flash-image",
+    )
+    vid = resolve_model_setting(
+        "OPENROUTER_VIDEO_MODEL",
+        "cinema.video_model",
+        "video_model",
+        "bytedance/seedance-1-5-pro",
+    )
     img_meta = models.get(img, {})
     vid_meta = models.get(vid, {})
     if not img_meta.get("image_ref") and not img_meta.get("i2v"):
@@ -127,10 +137,19 @@ class CapabilityResolver:
     def to_api_payload(self, *, voice: dict[str, Any] | None = None) -> dict[str, Any]:
         plan = self.resolve()
         caps = _load_caps()
-        defaults = caps.get("defaults") or {}
         models = caps.get("models") or {}
-        image_model = os.getenv("OPENROUTER_IMAGE_MODEL") or defaults.get("image_model", "")
-        video_model = os.getenv("OPENROUTER_VIDEO_MODEL") or defaults.get("video_model", "")
+        image_model = resolve_model_setting(
+            "OPENROUTER_IMAGE_MODEL",
+            "cinema.image_model",
+            "image_model",
+            "google/gemini-2.5-flash-image",
+        )
+        video_model = resolve_model_setting(
+            "OPENROUTER_VIDEO_MODEL",
+            "cinema.video_model",
+            "video_model",
+            "bytedance/seedance-1-5-pro",
+        )
         return {
             "voice": voice or {},
             "visual_continuity": {

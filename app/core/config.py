@@ -341,11 +341,47 @@ def get_playlist_for_universe(universe_id: str) -> dict | None:
     return None
 
 
+def resolve_model_setting(
+    env_key: str,
+    state_key: str,
+    yaml_key: str,
+    fallback: str,
+    *,
+    prefer_budget: bool = False,
+) -> str:
+    """Resolve an OpenRouter model ID dynamically: env > StudioState > YAML > fallback."""
+    env_val = os.getenv(env_key, "").strip()
+    if env_val:
+        return env_val
+    try:
+        from core.state import state
+
+        st_val = str(state.get(state_key) or "").strip()
+        if st_val:
+            return st_val
+    except Exception:
+        pass
+    try:
+        caps = load_config("model_capabilities") or {}
+        if prefer_budget:
+            budget_val = str((caps.get("budget_defaults") or {}).get(yaml_key) or "").strip()
+            if budget_val:
+                return budget_val
+        default_val = str((caps.get("defaults") or {}).get(yaml_key) or "").strip()
+        if default_val:
+            return default_val
+    except Exception:
+        pass
+    return fallback
+
+
 _ALLOWED_PLAYLIST_FIELDS = {
     "name",
     "youtube_playlist",
     "category_id",
     "tags",
+    "music_mood",
+    "hashtags",
     "style",
     "topics_file",
     "title_template",

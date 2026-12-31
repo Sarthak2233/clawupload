@@ -16,7 +16,14 @@ def check_comfyui(base_url: str, *, timeout: float = 2.0) -> bool:
         return False
 
 
-def openrouter_configured() -> bool:
+def openrouter_configured(channel: str | None = None) -> bool:
+    try:
+        from services.storage.channel_credentials import resolve_openrouter_key
+
+        if resolve_openrouter_key(channel):
+            return True
+    except Exception:
+        pass
     key = os.getenv("OPENROUTER_API_KEY", "")
     return bool(key) and "your_openrouter" not in key.lower()
 

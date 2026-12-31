@@ -6,6 +6,7 @@ import { AppShell } from "./components/AppShell";
 import { ToastProvider } from "./components/Toast";
 import { CinemaScreen } from "./screens/CinemaScreen";
 import { ConfigScreen } from "./screens/ConfigScreen";
+import { GuideScreen } from "./screens/GuideScreen";
 import { HealthScreen } from "./screens/HealthScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import { ProduceScreen } from "./screens/ProduceScreen";
@@ -61,6 +62,7 @@ export default function App() {
               <Route path="topics" element={<TopicsScreen />} />
               <Route path="produce" element={<ProduceScreen />} />
               <Route path="cinema" element={<CinemaScreen />} />
+              <Route path="guide" element={<GuideScreen />} />
               <Route path="infra" element={<Navigate to="/more/health" replace />} />
               <Route path="settings" element={<SettingsScreen />} />
               <Route path="more" element={<MoreScreen />} />

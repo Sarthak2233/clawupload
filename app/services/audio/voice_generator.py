@@ -347,9 +347,13 @@ def generate_scene_voice(
         )
         from services.compute_hub.models import HubJob
 
-        if should_route_to_hub("tts_batch") and config.provider in ("xtts", "qwen3_tts", "kokoro", "zonos"):
+        if should_route_to_hub("tts_batch"):
             client = ComputeHubClient()
-            engine_name = _tts_engine() if config.provider == "xtts" else config.provider
+            engine_name = (
+                config.provider
+                if config.provider in ("qwen3_tts", "kokoro", "zonos")
+                else _tts_engine()
+            )
             hub_job = HubJob(
                 job_id=f"voice_{cache_key}",
                 project="clawupload",

@@ -1,28 +1,63 @@
 from __future__ import annotations
 
-import os
+import csv
+from pathlib import Path
 from typing import Any
 
 from core.state import state
-
 from services.audio.voice_generator import _check_xtts_service
-from services.compute_hub.client import (
-    ComputeHubClient,
-    heartbeat_supports_task,
-    should_route_to_hub,
-    skip_local_ai,
-    tts_engine,
+from services.compute_hub.client import ComputeHubClient, skip_local_ai
+from services.control_plane.effective_config import (
+    resolve_effective_voice_provider,
+    resolve_setting_with_source,
 )
 
+_VIDEO_EXTS = {".mp4", ".mov", ".webm", ".mkv"}
 
-def build_studio_status() -> dict[str, Any]:
+
+def _count_csv_rows(paths: list[Path]) -> int:
+    total = 0
+    for p in paths:
+        try:
+            with p.open("r", encoding="utf-8", errors="ignore", newline="") as f:
+                reader = csv.DictReader(f)
+                total += sum(1 for row in reader if (row.get("topic_hash") or row.get("video_id") or "").strip())
+        except OSError:
+            continue
+    return total
+
+
+def _count_activity(output_root: Path | None = None) -> tuple[int, int]:
+    root = output_root or Path("output")
+    shorts_dir = root / "shorts"
+    long_dir = root / "long"
+    local_shorts = (
+        sum(1 for p in shorts_dir.iterdir() if p.is_file() and p.suffix.lower() in _VIDEO_EXTS)
+        if shorts_dir.is_dir()
+        else 0
+    )
+    local_long = (
+        sum(1 for p in long_dir.iterdir() if p.is_file() and p.suffix.lower() in _VIDEO_EXTS)
+        if long_dir.is_dir()
+        else 0
+    )
+    short_csvs = [
+        p
+        for p in sorted(root.glob("topics_processed_*.csv"))
+        if not p.name.startswith("topics_processed_long_")
+    ]
+    long_csvs = sorted(root.glob("topics_processed_long_*.csv"))
+    return max(local_shorts, _count_csv_rows(short_csvs)), max(local_long, _count_csv_rows(long_csvs))
+
+
+def build_studio_status(channel: str | None = None) -> dict[str, Any]:
     """JSON status for Control API and client Status screen."""
-    redis_url = state.get("infrastructure.redis_url")
+    redis_url, _ = resolve_setting_with_source("infrastructure.redis_url", channel)
     redis_ok = False
     try:
         import redis
 
-        r = redis.from_url(redis_url, socket_timeout=2)
+        r = redis.from_url(str(redis_url), socket_timeout=2)
         r.ping()
         redis_ok = True
     except Exception:
@@ -30,34 +65,28 @@ def build_studio_status() -> dict[str, Any]:
 
     hub_client = ComputeHubClient()
     hub_summary = hub_client.status_summary()
-    hb = hub_client.read_heartbeat()
-    hub_tts_ok = False
-    if hb.online and should_route_to_hub("tts_batch"):
-        hub_tts_ok, _ = heartbeat_supports_task(hb, "tts_batch")
 
     local_ai_skipped = skip_local_ai()
-    xtts_url = state.get("voice.xtts_service_url") or os.getenv("XTTS_SERVICE_URL", "")
-    xtts_ok = False if local_ai_skipped else (_check_xtts_service(xtts_url) if xtts_url else False)
-    if hub_tts_ok:
-        effective_voice = f"colab_hub_{tts_engine()}"
-    elif xtts_ok:
-        effective_voice = "xtts"
-    else:
-        effective_voice = "gtts_fallback"
+    xtts_url, _ = resolve_setting_with_source("voice.xtts_service_url", channel)
+    xtts_url_str = str(xtts_url or "")
+    xtts_ok = False if local_ai_skipped else (_check_xtts_service(xtts_url_str) if xtts_url_str else False)
+    effective_voice = resolve_effective_voice_provider(channel, xtts_online=xtts_ok)
 
-    shorts_count = len(os.listdir("output/shorts")) if os.path.exists("output/shorts") else 0
-    long_count = len(os.listdir("output/long")) if os.path.exists("output/long") else 0
+    paused, _ = resolve_setting_with_source("runtime_overrides.pause_all_uploads", channel)
+    max_uploads, _ = resolve_setting_with_source("runtime_overrides.max_uploads_per_run", channel)
+
+    shorts_count, long_count = _count_activity()
 
     return {
         "runtime": {
-            "pause_all_uploads": state.get("runtime_overrides.pause_all_uploads"),
-            "max_uploads_per_run": state.get("runtime_overrides.max_uploads_per_run"),
+            "pause_all_uploads": bool(paused),
+            "max_uploads_per_run": int(max_uploads or 1),
             "scheduler_enabled": state.get("scheduler.enabled"),
         },
         "infra": {
             "redis_url": redis_url,
             "redis_online": redis_ok,
-            "xtts_service_url": xtts_url,
+            "xtts_service_url": xtts_url_str,
             "xtts_online": xtts_ok,
             "effective_voice_provider": effective_voice,
             "skip_local_ai": local_ai_skipped,

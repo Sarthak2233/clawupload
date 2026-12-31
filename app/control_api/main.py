@@ -21,99 +21,16 @@ from services.control_plane.channel_discovery import (
     resolve_active_channel,
 )
 
+from services.control_plane.effective_config import (
+    CONFIG_ALLOWLIST,
+    GLOBAL_CONFIG_KEYS,
+    build_effective_config,
+)
+
 app = FastAPI(title="ClawUpload Control API", version="0.3.0")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CLIENT_DIST = _REPO_ROOT / "client" / "dist"
-
-CONFIG_ALLOWLIST = [
-    "active_configurations.shorts.default_channel",
-    "active_configurations.shorts.default_topics_file",
-    "active_configurations.shorts.max_duration_seconds",
-    "active_configurations.shorts.default_num_scenes",
-    "active_configurations.shorts.default_num_images",
-    "active_configurations.active_channel_id",
-    "active_configurations.long.default_niche",
-    "active_configurations.long.num_scenes",
-    "active_configurations.long.num_images",
-    "active_configurations.long.video_clip_ratio",
-    "voice.provider",
-    "voice.language",
-    "voice.base_speed",
-    "voice.xtts_service_url",
-    "voice.speaker_wav",
-    "audio.include_music",
-    "audio.music_path",
-    "cinema.continuity_mode",
-    "cinema.visual_backend",
-    "cinema.require_script_approval",
-    "cinema.comfyui_base_url",
-    "cinema.script_model",
-    "cinema.image_model",
-    "cinema.video_model",
-    "cinema.render_mode",
-    "cinema.max_movie_cost_usd",
-    "cinema.allow_t2v_fallback",
-    "cinema.lipsync_failover_model",
-    "cinema.use_langgraph_crew",
-    "runtime_overrides.pause_all_uploads",
-    "runtime_overrides.dry_run",
-    "runtime_overrides.max_uploads_per_run",
-    "infrastructure.redis_url",
-    "infrastructure.celery_broker_url",
-    "compute_hub.enabled",
-    "compute_hub.skip_local_ai",
-    "compute_hub.failover_to_openrouter",
-    "compute_hub.budget_mode",
-    "compute_hub.tpu_media_policy",
-    "compute_hub.tts_engine",
-    "compute_hub.allow_free_t4_clips",
-    "compute_hub.route.llm",
-    "compute_hub.route.image",
-    "compute_hub.route.video",
-    "compute_hub.route.voice",
-    "compute_hub.route.transcribe",
-    "compute_hub.route.lipsync",
-    "compute_hub.heartbeat_stale_sec",
-    "compute_hub.wait_seconds",
-    "compute_hub.hub_dir",
-    "scheduler.enabled",
-]
-
-GLOBAL_CONFIG_KEYS = {
-    "active_configurations.active_channel_id",
-    "cinema.continuity_mode",
-    "cinema.visual_backend",
-    "cinema.require_script_approval",
-    "cinema.comfyui_base_url",
-    "cinema.script_model",
-    "cinema.image_model",
-    "cinema.video_model",
-    "cinema.render_mode",
-    "cinema.max_movie_cost_usd",
-    "cinema.allow_t2v_fallback",
-    "cinema.lipsync_failover_model",
-    "cinema.use_langgraph_crew",
-    "infrastructure.redis_url",
-    "infrastructure.celery_broker_url",
-    "compute_hub.enabled",
-    "compute_hub.skip_local_ai",
-    "compute_hub.failover_to_openrouter",
-    "compute_hub.budget_mode",
-    "compute_hub.tpu_media_policy",
-    "compute_hub.tts_engine",
-    "compute_hub.allow_free_t4_clips",
-    "compute_hub.route.llm",
-    "compute_hub.route.image",
-    "compute_hub.route.video",
-    "compute_hub.route.voice",
-    "compute_hub.route.transcribe",
-    "compute_hub.route.lipsync",
-    "compute_hub.heartbeat_stale_sec",
-    "compute_hub.wait_seconds",
-    "compute_hub.hub_dir",
-    "scheduler.enabled",
-}
 
 _ACTIVE_CHANNEL_PROCS: dict[str, subprocess.Popen[Any]] = {}
 _PROCS_LOCK = threading.Lock()
@@ -336,8 +253,8 @@ def studio_status(channel: str | None = None) -> dict[str, Any]:
     from services.control_plane.studio_status import build_studio_status
     from services.storage.channel_credentials import resolve_openrouter_key
 
-    payload = build_studio_status()
     active = (channel or resolve_active_channel() or "").strip().upper() or None
+    payload = build_studio_status(active)
     paused = bool(
         state.get_channel_setting(active, "runtime_overrides.pause_all_uploads", payload.get("runtime", {}).get("pause_all_uploads"))
     )
@@ -351,10 +268,11 @@ def studio_status(channel: str | None = None) -> dict[str, Any]:
 
 
 @app.get("/v1/voice", dependencies=[Depends(require_bearer)])
-def voice_status() -> dict[str, Any]:
+def voice_status(channel: str | None = None) -> dict[str, Any]:
     from services.control_plane.studio_status import build_studio_status
 
-    infra = build_studio_status().get("infra", {})
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    infra = build_studio_status(active).get("infra", {})
     return {
         "xtts_service_url": infra.get("xtts_service_url"),
         "xtts_online": infra.get("xtts_online"),
@@ -370,11 +288,13 @@ def compute_hub_status() -> dict[str, Any]:
 
 
 @app.get("/v1/studio/capabilities", dependencies=[Depends(require_bearer)])
-def studio_capabilities() -> dict[str, Any]:
+def studio_capabilities(channel: str | None = None) -> dict[str, Any]:
     from services.control_plane.studio_status import build_studio_status
     from services.production_harness.capability_resolver import CapabilityResolver
 
-    voice = build_studio_status().get("infra", {})
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    apply_runtime_credentials(active)
+    voice = build_studio_status(active).get("infra", {})
     return CapabilityResolver().to_api_payload(
         voice={
             "xtts_online": voice.get("xtts_online"),
@@ -487,6 +407,17 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
         }
         for m in reg.list_plot_mandates(universe_id)
     ]
+    series = []
+    for sid in reg.list_series(universe_id):
+        arc = reg.load_series(universe_id, sid)
+        series.append(
+            {
+                "id": arc.id,
+                "display_name": arc.display_name,
+                "description": arc.tone_shift,
+                "inherits_canon": arc.inherits_canon,
+            }
+        )
     return {
         "id": bible.id,
         "display_name": bible.display_name,
@@ -495,6 +426,7 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
         "auto_cast_policy": bible.auto_cast_policy,
         "characters": characters,
         "locations": locations,
+        "series": series,
         "plot_mandates": mandates,
     }
 
@@ -585,6 +517,7 @@ def create_series(universe_id: str, body: SeriesCreate) -> dict[str, Any]:
 def create_character_portrait(universe_id: str, char_id: str) -> dict[str, Any]:
     from services.universe.portrait import generate_character_portrait
 
+    apply_runtime_credentials(resolve_active_channel())
     universe_id = _require_safe_id(universe_id, kind="universe")
     char_id = _require_safe_id(char_id, kind="character")
     try:
@@ -601,6 +534,7 @@ def create_character_portrait(universe_id: str, char_id: str) -> dict[str, Any]:
 def create_character_canon_pack(universe_id: str, char_id: str) -> dict[str, Any]:
     from services.universe.portrait import generate_character_canon_pack
 
+    apply_runtime_credentials(resolve_active_channel())
     universe_id = _require_safe_id(universe_id, kind="universe")
     char_id = _require_safe_id(char_id, kind="character")
     try:
@@ -617,6 +551,7 @@ def create_character_canon_pack(universe_id: str, char_id: str) -> dict[str, Any
 def create_character_voice_seed(universe_id: str, char_id: str) -> dict[str, Any]:
     from services.universe.voice_seed import generate_voice_seed
 
+    apply_runtime_credentials(resolve_active_channel())
     universe_id = _require_safe_id(universe_id, kind="universe")
     char_id = _require_safe_id(char_id, kind="character")
     try:
@@ -662,6 +597,7 @@ def create_location(universe_id: str, body: LocationCreate) -> dict[str, Any]:
 def create_location_plate(universe_id: str, loc_id: str) -> dict[str, Any]:
     from services.universe.location_plate import generate_location_plate
 
+    apply_runtime_credentials(resolve_active_channel())
     universe_id = _require_safe_id(universe_id, kind="universe")
     loc_id = _require_safe_id(loc_id, kind="location")
     try:
@@ -733,6 +669,7 @@ def get_casting_session_route(universe_id: str, session_id: str) -> dict[str, An
 def post_casting_message_route(universe_id: str, session_id: str, body: CastingMessageBody) -> dict[str, Any]:
     from services.cinema.casting_director import send_casting_message
 
+    apply_runtime_credentials(resolve_active_channel())
     universe_id = _require_safe_id(universe_id, kind="universe")
     session_id = _require_safe_id(session_id, kind="session")
     try:
@@ -1044,6 +981,7 @@ def curate_long_topics_route(body: LongTopicCurate) -> dict[str, Any]:
     from services.content.topic_curator import curate_long_topics
     from services.content.topic_store import list_long_topics_audit
 
+    apply_runtime_credentials(resolve_active_channel())
     added = curate_long_topics(body.niche, count=body.count, duration_minutes=body.duration_minutes)
     audit = list_long_topics_audit(body.niche)
     return {"added": added, **audit}
@@ -1227,6 +1165,12 @@ def _read_config_values(channel: str | None) -> dict[str, Any]:
 @app.get("/v1/config", dependencies=[Depends(require_bearer)])
 def get_config(channel: str | None = None) -> dict[str, Any]:
     return _read_config_values(channel)
+
+
+@app.get("/v1/config/effective", dependencies=[Depends(require_bearer)])
+def get_effective_config(channel: str | None = None) -> dict[str, Any]:
+    ch = (channel or resolve_active_channel() or "").strip().upper() or None
+    return build_effective_config(ch)
 
 
 @app.patch("/v1/config", dependencies=[Depends(require_bearer)])
@@ -1544,6 +1488,9 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
         "has_final": (run_dir / "final.mp4").is_file(),
         "screenplay": (run_dir / "screenplay.md").is_file(),
         "render_mode": manifest.get("render_mode"),
+        "profile": manifest.get("profile"),
+        "characters": manifest.get("characters"),
+        "outfits": manifest.get("outfits"),
         "cost_estimate": manifest.get("cost_estimate"),
         "spend_summary": manifest.get("spend_summary"),
         "lipsync_report": manifest.get("lipsync_report"),
@@ -1588,6 +1535,7 @@ def create_movie_run(body: MovieRunRequest) -> dict[str, Any]:
     from services.control_plane.run_registry import create_run, run_to_dict, update_run
     from services.production_harness.capability_resolver import CapabilityResolver
 
+    apply_runtime_credentials(body.channel)
     caps = CapabilityResolver().resolve()
     if not body.review_only and not caps.can_start_render and caps.blocked_reason:
         raise HTTPException(
@@ -1672,7 +1620,16 @@ def resume_movie_run(universe_id: str, run_id: str, body: MovieResumeRequest) ->
     run_dir = _movie_run_dir(universe_id, run_id)
     if not run_dir.is_dir():
         raise HTTPException(404, "run not found")
-    cfg = get_movie_pipeline_config(body.profile)
+    apply_runtime_credentials(body.channel)
+    cfg = dict(get_movie_pipeline_config(body.profile))
+    manifest_path = run_dir / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            saved_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if saved_manifest.get("render_mode") in ("hybrid", "all_video"):
+                cfg["render_mode"] = saved_manifest["render_mode"]
+        except Exception:
+            pass
     pipeline = MoviePipeline(
         cfg,
         universe_id=universe_id,

@@ -69,6 +69,37 @@ export type TopicAudit = {
   exhausted: boolean;
 };
 
+export type LongTopicAudit = {
+  niche: string;
+  pending: TopicRow[];
+  processed: Record<string, unknown>[];
+  pending_count: number;
+  processed_count: number;
+  exhausted: boolean;
+};
+
+export type SettingSourceMeta = {
+  source: "env" | "channel" | "global" | "default";
+  env_key?: string | null;
+};
+
+export type EffectiveModelEntry = {
+  model: string;
+  backend: string;
+  source: string;
+  configured?: string;
+  hub_tts_engine?: string;
+};
+
+export type EffectiveConfigPayload = {
+  channel: string | null;
+  values: Record<string, unknown>;
+  sources: Record<string, SettingSourceMeta>;
+  model_map: Record<string, EffectiveModelEntry>;
+  voice_effective: string;
+  warnings: string[];
+};
+
 export type RunRecord = {
   run_id: string;
   pipeline: string;
@@ -341,13 +372,14 @@ export const api = {
   health: () => request<{ status: string }>("/v1/health"),
   status: (channel?: string) => request<StudioStatus>(`/v1/status${chQuery(channel)}`),
   computeHubStatus: () => request<ComputeHubStatus>("/v1/compute-hub/status"),
-  voice: () =>
+  voice: (channel?: string) =>
     request<{
       xtts_service_url?: string;
       xtts_online?: boolean;
       effective_voice_provider?: string;
-    }>("/v1/voice"),
-  capabilities: () => request<Record<string, unknown>>("/v1/studio/capabilities"),
+    }>(`/v1/voice${chQuery(channel)}`),
+  capabilities: (channel?: string) =>
+    request<Record<string, unknown>>(`/v1/studio/capabilities${chQuery(channel)}`),
   channels: () => request<{ channels: string[]; active_channel?: string | null }>("/v1/channels"),
   createChannel: (channel: string) =>
     request<ChannelCredentials>("/v1/channels", {
@@ -427,6 +459,8 @@ export const api = {
   },
   getConfig: (channel?: string) =>
     request<Record<string, unknown>>(`/v1/config${chQuery(channel)}`),
+  getEffectiveConfig: (channel?: string) =>
+    request<EffectiveConfigPayload>(`/v1/config/effective${chQuery(channel)}`),
   patchConfig: (values: Record<string, unknown>, channel?: string) =>
     request<Record<string, unknown>>("/v1/config", {
       method: "PATCH",
@@ -552,6 +586,12 @@ export const api = {
         environment_traits: string;
         lighting_default: string;
         reference_images: string[];
+      }[];
+      series?: {
+        id: string;
+        display_name: string;
+        description: string;
+        inherits_canon: boolean;
       }[];
       plot_mandates?: PlotMandate[];
     }>(`/v1/cinema/universes/${encodeURIComponent(id)}`),
@@ -721,6 +761,20 @@ export const api = {
       { method: "POST" },
     ),
   listMovieRuns: () => request<{ runs: Record<string, unknown>[] }>("/v1/movie/runs"),
+  listLongTopics: (niche: string) =>
+    request<LongTopicAudit>(`/v1/topics/long?niche=${encodeURIComponent(niche)}`),
+  addLongTopic: (niche: string, topicText: string) =>
+    request<LongTopicAudit>("/v1/topics/long", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ niche, topic_text: topicText }),
+    }),
+  curateLongTopics: (niche: string, count = 5, durationMinutes = 10) =>
+    request<LongTopicAudit & { added: string[] }>("/v1/topics/long/curate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ niche, count, duration_minutes: durationMinutes }),
+    }),
   getMovieRun: (universeId: string, runId: string) =>
     request<Record<string, unknown>>(
       `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}`,

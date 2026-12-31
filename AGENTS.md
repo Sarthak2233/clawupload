@@ -71,17 +71,17 @@ All backend changes (new logic, integrations, or helpers) must satisfy:
 ---
 
 ## 4. Frontend & Visual Definition of Done (DoD)
-When developing or editing interactive visual assets (such as `docs/architecture_viewer.html` or other telemetry dashboards):
-1. **Design System and CSS Tokens**:
-   - All styling parameters (colors, transitions, borders, spacing) must use CSS variable tokens defined in the design system. Never use raw hex codes (e.g., `#38bdf8`) or direct layout magic numbers.
-   - Core Palette: Sleek Dark / Math aesthetic. Pure blacks, ultra-deep blues, neon cyan accents, hot pink indicators, and glassmorphic panels.
-2. **Layout & Grid Density**: Utilize a strict 4px vertical grid system. Keep densities aligned using padding/margin tokens.
+When developing or editing interactive visual assets (`client/` PWA and dashboards):
+1. **ClawUpload Brand System & CSS Tokens**:
+   - Ground the `client/` studio PWA in the arcade-claw stamp identity (`assets/.html`): warm espresso charcoal (`#1B1917`, canvas `#141210`, surface `#23201D`, elevated `#2C2824`), parchment cream ink (`#EDE3CF`, stone `#B5A996`), and vermilion signal red (`#D9432B` graphics, `#C83A23` AA text-safe button fill with `#FFF7EA` label, `#EB725C` AA text links).
+   - Define all colors, radii, spacing, and transitions as CSS variable tokens in `client/src/styles/tokens.css` (zero raw hex/rgb/rgba outside `:root` definitions). Use flat matte tonal elevation instead of frosted-glass blur soup; reserve subtle grain strictly for hero surfaces.
+2. **Layout & Grid Density**: Utilize a strict 4px spacing scale (`--space-1..7`). Keep densities aligned using padding/margin tokens and `tabular-nums` for spend, duration, and queue metrics.
 3. **Motion Design & Physics**:
-   - Limit animation levels. Animations should serve to focus user attention, not distract.
-   - Easing functions must use custom cubic-bezier spring profiles instead of linear or default curves.
+   - Limit motion to user-triggered state changes (`transform` / `opacity` only; never `transition: all`).
+   - Use custom cubic-bezier spring/out curves and honor `prefers-reduced-motion`.
 4. **State Machine Transitions**:
-   - Interactive components must implement the standard 8-state machine (Idle, Hover, Focus, Pressed, Loading, Success, Failure, Disabled) with corresponding visual transitions.
-5. **A11y (Accessibility)**: Ensure keyboard navigability (using `tabindex`), clear focus rings, and proper ARIA role labeling.
+   - Interactive components must implement the standard 8-state machine (Idle, Hover, Focus-visible, Pressed, Loading, Success, Failure, Disabled) with corresponding visual transitions.
+5. **A11y & Offline Safety**: Ensure keyboard navigability, visible `:focus-visible` rings, semantic HTML (`<button>`, `<a>`, `<label>`), `aria-label` on icon buttons, `color-scheme: dark`, and zero mandatory external CDN/font fetches.
 
 ---
 

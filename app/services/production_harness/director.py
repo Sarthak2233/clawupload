@@ -139,27 +139,59 @@ class ProductionDirector:
         if ep_plot and str(ep_plot).strip():
             mandates.append(str(ep_plot).strip())
 
-        beat_sheet = build_beat_sheet(
-            premise=p.premise,
-            budget=budget,
-            universe_id=p.universe_id,
-            characters=p.characters,
-            outfits=p.outfits,
-            bible=bible,
-            series_id=p.series_id,
-            plot_mandates=mandates or None,
-        )
-        shot_list = build_shot_list(budget, beat_sheet)
-        char_statuses = {sheet.id: sheet.cast_status for sheet in sheets}
-        pinned_chars = [sheet.id for sheet in sheets if sheet.pinned and sheet.authority == "creator"]
-        continuity = audit_continuity(
-            beat_sheet=beat_sheet,
-            shot_list=shot_list,
-            outfits=p.outfits,
-            character_statuses=char_statuses,
-            pinned_characters=pinned_chars,
-            plot_mandates=mandates or None,
-        )
+        from core.state import state
+
+        use_langgraph = bool(state.get("cinema.use_langgraph_crew", False))
+        render_mode = str(
+            p.config.get("render_mode") or state.get("cinema.render_mode", "hybrid") or "hybrid"
+        ).strip().lower()
+
+        if use_langgraph:
+            from services.production_harness.crew_graph import CinemaCrewGraph
+
+            logger.info("Using checkpointed LangGraph Cinema Crew Graph (run_id=%s)", p.run_id)
+            graph_out = CinemaCrewGraph(registry=reg).start(
+                run_id=p.run_id,
+                universe_id=p.universe_id,
+                premise=p.premise,
+                characters=p.characters,
+                outfits=p.outfits,
+                duration_sec=duration,
+                render_mode=render_mode,
+                plot_prompt=str(ep_plot).strip() if ep_plot and str(ep_plot).strip() else None,
+            )
+            beat_sheet = graph_out.get("beat_sheet") or {}
+            shot_list = graph_out.get("shot_list") or build_shot_list(budget, beat_sheet)
+            continuity = graph_out.get("continuity_report") or audit_continuity(
+                beat_sheet=beat_sheet,
+                shot_list=shot_list,
+                outfits=p.outfits,
+            )
+            if graph_out.get("casting_report"):
+                with open(os.path.join(out_dir, "casting_report.json"), "w", encoding="utf-8") as f:
+                    json.dump(graph_out["casting_report"], f, indent=2)
+        else:
+            beat_sheet = build_beat_sheet(
+                premise=p.premise,
+                budget=budget,
+                universe_id=p.universe_id,
+                characters=p.characters,
+                outfits=p.outfits,
+                bible=bible,
+                series_id=p.series_id,
+                plot_mandates=mandates or None,
+            )
+            shot_list = build_shot_list(budget, beat_sheet)
+            char_statuses = {sheet.id: sheet.cast_status for sheet in sheets}
+            pinned_chars = [sheet.id for sheet in sheets if sheet.pinned and sheet.authority == "creator"]
+            continuity = audit_continuity(
+                beat_sheet=beat_sheet,
+                shot_list=shot_list,
+                outfits=p.outfits,
+                character_statuses=char_statuses,
+                pinned_characters=pinned_chars,
+                plot_mandates=mandates or None,
+            )
         shot_review = review_shot_plan(shot_list)
         qc_report = run_planning_qc(
             budget=budget, beat_sheet=beat_sheet, shot_list=shot_list, continuity=continuity
@@ -183,7 +215,10 @@ class ProductionDirector:
             "universe_id": p.universe_id,
             "channel": p.channel,
             "profile": p.profile,
+            "characters": list(p.characters),
+            "outfits": dict(p.outfits),
             "aspect_ratio": aspect,
+            "render_mode": render_mode,
             "voice_mode": voice_plan.mode,
             "fallback_reason": voice_plan.fallback_reason,
             "assembly_mode": assembly,

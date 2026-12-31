@@ -529,6 +529,12 @@ class UniverseRegistry:
             d.name for d in self.root.iterdir() if d.is_dir() and not d.name.startswith("_")
         )
 
+    def list_series(self, universe_id: str) -> list[str]:
+        spinoffs = self.universe_path(universe_id) / "spinoffs"
+        if not spinoffs.is_dir():
+            return []
+        return sorted(p.stem for p in spinoffs.glob("*.yaml") if not p.name.startswith("_"))
+
     def load_series(self, universe_id: str, series_id: str) -> SeriesArc:
         path = self.universe_path(universe_id) / "spinoffs" / f"{series_id}.yaml"
         if not path.is_file():

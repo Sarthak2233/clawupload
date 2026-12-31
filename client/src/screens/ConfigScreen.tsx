@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, formatApiError, type ConfigField } from "../api/client";
+import { RotateCcw, Search } from "lucide-react";
+import {
+  api,
+  formatApiError,
+  type ConfigField,
+  type EffectiveConfigPayload,
+} from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { EffectiveModelMap } from "../components/EffectiveModelMap";
 import { PlaylistEditorPanel } from "../components/PlaylistEditorPanel";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { Switch } from "../components/Switch";
 import { useToast } from "../components/Toast";
 import { useChannel } from "../state/channel";
+
+function normalizeComparable(v: unknown): string {
+  if (v === null || v === undefined) return "__NULL__";
+  return `${typeof v}:${String(v)}`;
+}
 
 export function ConfigScreen() {
   const { active } = useChannel();
   const { push } = useToast();
   const [fields, setFields] = useState<ConfigField[]>([]);
+  const [effective, setEffective] = useState<EffectiveConfigPayload | null>(null);
   const [baseline, setBaseline] = useState<Record<string, unknown>>({});
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [niches, setNiches] = useState<string[]>([]);
   const [musicTracks, setMusicTracks] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,15 +37,16 @@ export function ConfigScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [schema, cfg, n, mt] = await Promise.all([
+      const [schema, eff, n, mt] = await Promise.all([
         api.configFields(),
-        api.getConfig(active || undefined),
+        api.getEffectiveConfig(active || undefined),
         api.catalogNiches().catch(() => ({ niches: [] })),
         api.catalogMusic().catch(() => ({ tracks: [] })),
       ]);
       setFields(schema.fields);
-      setBaseline(cfg);
-      setDraft(cfg);
+      setEffective(eff);
+      setBaseline(eff.values);
+      setDraft(eff.values);
       setNiches(n.niches ?? []);
       setMusicTracks(mt.tracks ?? []);
     } catch (e) {
@@ -44,12 +61,12 @@ export function ConfigScreen() {
   const dirtyKeys = useMemo(
     () =>
       Object.keys(draft).filter(
-        (k) => String(draft[k] ?? "") !== String(baseline[k] ?? ""),
+        (k) => normalizeComparable(draft[k]) !== normalizeComparable(baseline[k]),
       ),
     [baseline, draft],
   );
 
-  const grouped = useMemo(() => {
+  const allGroups = useMemo(() => {
     const map = new Map<string, ConfigField[]>();
     for (const f of fields) {
       const g = f.group || "General";
@@ -60,6 +77,34 @@ export function ConfigScreen() {
     return Array.from(map.entries());
   }, [fields]);
 
+  const tabOptions = useMemo(() => {
+    const names = allGroups.map(([g]) => g);
+    return ["All", ...names, "Playlists"].map((name) => ({ value: name, label: name }));
+  }, [allGroups]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const visibleGroups = useMemo(() => {
+    return allGroups
+      .filter(([group]) => trimmedQuery || category === "All" || category === group)
+      .map(([group, groupFields]) => {
+        if (!trimmedQuery) return [group, groupFields] as const;
+        const matched = groupFields.filter(
+          (f) =>
+            f.label.toLowerCase().includes(trimmedQuery) ||
+            (f.help ?? "").toLowerCase().includes(trimmedQuery) ||
+            group.toLowerCase().includes(trimmedQuery),
+        );
+        return [group, matched] as const;
+      })
+      .filter(([, groupFields]) => groupFields.length > 0);
+  }, [allGroups, category, trimmedQuery]);
+
+  const showPlaylists =
+    category === "Playlists" ||
+    category === "All" ||
+    Boolean(trimmedQuery);
+
   const saveAll = async () => {
     if (!dirtyKeys.length) return;
     setBusy(true);
@@ -69,10 +114,22 @@ export function ConfigScreen() {
       for (const k of dirtyKeys) {
         patch[k] = draft[k];
       }
-      const next = await api.patchConfig(patch, active || undefined);
-      setBaseline(next);
-      setDraft(next);
+      await api.patchConfig(patch, active || undefined);
       push(`Saved ${dirtyKeys.length} setting(s) for ${active || "global"}`, "ok");
+      await load();
+    } catch (e) {
+      setError(formatApiError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const quickSwitchColab = async () => {
+    setBusy(true);
+    try {
+      await api.patchConfig({ "cinema.visual_backend": "colab_hub" }, active || undefined);
+      push("Cinema visual backend switched to colab_hub (with OpenRouter failover)", "ok");
+      await load();
     } catch (e) {
       setError(formatApiError(e));
     } finally {
@@ -99,49 +156,114 @@ export function ConfigScreen() {
     setDraft((prev) => ({ ...prev, [key]: val }));
   };
 
+  const sourceBadge = (key: string) => {
+    const meta = effective?.sources[key];
+    if (!meta) return null;
+    if (meta.source === "env") {
+      return (
+        <span className="badge badge--brand" title="Locked by environment variable in .env">
+          ENV: {meta.env_key}
+        </span>
+      );
+    }
+    if (meta.source === "channel") return <span className="badge badge--ok">Channel</span>;
+    if (meta.source === "global") return <span className="badge badge--info">Global</span>;
+    return <span className="badge">Default</span>;
+  };
+
   return (
     <section className="stack" aria-labelledby="config-heading">
-      <div className="panel">
-        <div className="panel__head">
-          <div>
-            <h1 id="config-heading">Config</h1>
-            <p className="muted">
-              Channel-scoped profile for <strong>{active || "global"}</strong>. Changing the header
-              channel switches its overrides independently.
-            </p>
-          </div>
+      <div className="page-header">
+        <div className="page-header__copy">
+          <h1 id="config-heading">Settings</h1>
+          <p className="muted">
+            Effective runtime values for <strong>{active || "global"}</strong>. Badges show whether
+            each setting comes from <code>.env</code>, this channel, global state, or defaults.
+          </p>
+        </div>
+        <div className="row-actions">
+          <span className="badge badge--info">{active || "Global"}</span>
           <button
             type="button"
             className="btn btn--danger btn--sm"
             disabled={busy}
             onClick={() => setConfirmReset(true)}
           >
-            Reset defaults
+            <RotateCcw size={14} aria-hidden="true" />
+            <span>Reset Defaults</span>
           </button>
         </div>
-        {error && <p className="badge badge--warn">{error}</p>}
       </div>
 
-      {grouped.map(([group, groupFields], idx) => (
-        <details key={group} className="disclosure" open={idx < 3}>
-          <summary>
-            <span>{group}</span>
-            <span className="muted">
+      {error && (
+        <p className="badge badge--err badge--wrap" role="alert">
+          {error}
+        </p>
+      )}
+
+      <EffectiveModelMap data={effective} onQuickFixBackend={() => void quickSwitchColab()} />
+
+      <div className="panel stack-sm">
+        <label className="field">
+          <span className="visually-hidden">Search settings</span>
+          <div className="search-palette__bar">
+            <Search size={16} aria-hidden="true" className="search-palette__icon" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search settings or playlists (e.g. voice, Colab, tags, budget)…"
+            />
+          </div>
+        </label>
+        <SegmentedControl
+          ariaLabel="Settings category"
+          options={tabOptions}
+          value={trimmedQuery ? "All" : category}
+          onChange={(next) => {
+            setQuery("");
+            setCategory(next);
+          }}
+        />
+      </div>
+
+      {visibleGroups.length === 0 && !showPlaylists && (
+        <div className="empty-state">
+          <p className="muted">No settings match “{query}”.</p>
+          <button type="button" className="btn btn--sm" onClick={() => setQuery("")}>
+            Clear Search
+          </button>
+        </div>
+      )}
+
+      {visibleGroups.map(([group, groupFields]) => (
+        <div key={group} className="panel">
+          <div className="panel__head">
+            <h2>{group}</h2>
+            <span className="badge">
               {groupFields[0]?.scope === "global" ? "Global" : `Per channel · ${active || "—"}`}
             </span>
-          </summary>
-          <div className="disclosure__body">
+          </div>
+          <div className="stack">
             {groupFields.map((field) => {
               const value = draft[field.key];
+              const envLocked = effective?.sources[field.key]?.source === "env";
               if (field.kind === "bool") {
                 return (
-                  <Switch
-                    key={field.key}
-                    label={field.label}
-                    description={field.help}
-                    checked={Boolean(value)}
-                    onChange={(checked) => setVal(field.key, checked)}
-                  />
+                  <div key={field.key} className="stack-xs">
+                    <Switch
+                      label={field.label}
+                      description={
+                        envLocked
+                          ? `Overridden by ${effective?.sources[field.key]?.env_key} in .env.`
+                          : field.help
+                      }
+                      checked={Boolean(value)}
+                      disabled={envLocked}
+                      onChange={(checked) => setVal(field.key, checked)}
+                    />
+                    <div className="row-actions">{sourceBadge(field.key)}</div>
+                  </div>
                 );
               }
               if (field.kind === "select") {
@@ -153,8 +275,12 @@ export function ConfigScreen() {
                       : (field.options ?? []);
                 return (
                   <label key={field.key} className="field">
-                    {field.label}
+                    <span className="field__label">
+                      <span>{field.label}</span>
+                      {sourceBadge(field.key)}
+                    </span>
                     <select
+                      disabled={envLocked}
                       value={value == null ? "" : String(value)}
                       onChange={(e) => setVal(field.key, e.target.value || null)}
                     >
@@ -171,8 +297,12 @@ export function ConfigScreen() {
               }
               return (
                 <label key={field.key} className="field">
-                  {field.label}
+                  <span className="field__label">
+                    <span>{field.label}</span>
+                    {sourceBadge(field.key)}
+                  </span>
                   <input
+                    disabled={envLocked}
                     type={field.kind === "number" ? "number" : "text"}
                     min={field.min}
                     max={field.max}
@@ -192,12 +322,12 @@ export function ConfigScreen() {
               );
             })}
           </div>
-        </details>
+        </div>
       ))}
 
       {dirtyKeys.length > 0 && (
         <div className="sticky-bar" role="region" aria-label="Unsaved changes">
-          <span>
+          <span className="tabular">
             <strong>{dirtyKeys.length}</strong> unsaved change{dirtyKeys.length === 1 ? "" : "s"}
           </span>
           <div className="row-actions">
@@ -215,13 +345,13 @@ export function ConfigScreen() {
               disabled={busy}
               onClick={() => void saveAll()}
             >
-              {busy ? "Saving…" : "Save changes"}
+              {busy ? "Saving…" : "Save Changes"}
             </button>
           </div>
         </div>
       )}
 
-      <PlaylistEditorPanel />
+      <PlaylistEditorPanel searchQuery={query} hidden={!showPlaylists} />
 
       <ConfirmDialog
         open={confirmReset}

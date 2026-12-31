@@ -96,10 +96,15 @@ def generate_long_youtube_title(
         excerpt or "(empty script)",
         "Write one YouTube title for this documentary video.",
     ]
+    from core.config import resolve_model_setting
+
     payload = {
-        "model": os.getenv(
-            "OPENROUTER_TITLE_MODEL",
-            os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+        "model": os.getenv("OPENROUTER_TITLE_MODEL", "").strip()
+        or resolve_model_setting(
+            "OPENROUTER_SCRIPT_MODEL",
+            "cinema.script_model",
+            "script_model",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         ),
         "messages": [
             {"role": "system", "content": _TITLE_SYSTEM},

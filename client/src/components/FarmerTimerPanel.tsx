@@ -209,7 +209,7 @@ export function FarmerTimerPanel() {
 
       {active && (
         <>
-          <hr style={{ border: "none", borderTop: "1px solid var(--border-subtle)", width: "100%" }} />
+          <hr className="divider" />
 
           <Switch
             label={`Enable farmer for ${active}`}
@@ -247,7 +247,7 @@ export function FarmerTimerPanel() {
                   </button>
                 ))}
               </div>
-              <label className="field" style={{ marginTop: "var(--space-2)" }}>
+              <label className="field mt-2">
                 Custom interval (minutes, min 15)
                 <input
                   type="number"

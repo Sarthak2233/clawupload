@@ -4,7 +4,7 @@ import time
 
 import requests
 
-from core.config import get_prompts_config
+from core.config import get_prompts_config, resolve_model_setting
 from core.constants import API_URL
 from core.logger import get_logger
 from services.observability.run_trace import emit_model_io, emit_route_decision
@@ -85,8 +85,10 @@ def write_short_script(
     except Exception as exc:
         logger.debug("Colab Hub short script skipped: %s", exc)
 
-    model_id = os.getenv(
+    model_id = resolve_model_setting(
         "OPENROUTER_SCRIPT_MODEL",
+        "cinema.script_model",
+        "script_model",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     )
     payload = {
@@ -221,7 +223,12 @@ def _call_long_script_api(topic: str, num_scenes: int, prompt_override: str | No
     except Exception as exc:
         logger.debug("Colab Hub long script skipped: %s", exc)
 
-    model_id = os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free")
+    model_id = resolve_model_setting(
+        "OPENROUTER_SCRIPT_MODEL",
+        "cinema.script_model",
+        "script_model",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    )
     payload = {
         "model": model_id,
         "max_tokens": 4000,
@@ -323,7 +330,12 @@ def _call_topic_generator_api(
         )
 
     payload = {
-        "model": os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-super-120b-a12b:free"),
+        "model": resolve_model_setting(
+            "OPENROUTER_SCRIPT_MODEL",
+            "cinema.script_model",
+            "script_model",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        ),
         "max_tokens": 1500,
         "messages": [
             {"role": "system", "content": system},

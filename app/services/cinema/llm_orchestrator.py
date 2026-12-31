@@ -104,29 +104,15 @@ def _parse_llm_json(content: str) -> dict | None:
 
 
 def _resolve_script_model() -> str:
-    env_val = os.getenv("OPENROUTER_SCRIPT_MODEL", "").strip()
-    if env_val:
-        return env_val
-    try:
-        from core.state import state
+    from core.config import resolve_model_setting
 
-        st_val = str(state.get("cinema.script_model") or "").strip()
-        if st_val:
-            return st_val
-    except Exception:
-        pass
-    try:
-        from core.config import load_config
-
-        caps = load_config("model_capabilities") or {}
-        budget = (caps.get("budget_defaults") or {}).get("script_model")
-        default = (caps.get("defaults") or {}).get("script_model")
-        chosen = str(budget or default or "").strip()
-        if chosen:
-            return chosen
-    except Exception:
-        pass
-    return "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    return resolve_model_setting(
+        "OPENROUTER_SCRIPT_MODEL",
+        "cinema.script_model",
+        "script_model",
+        "google/gemini-2.5-flash",
+        prefer_budget=True,
+    )
 
 
 def _request_llm_beat_sheet(

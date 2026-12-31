@@ -50,9 +50,9 @@ export function ConfirmDialog({
         }
       }}
     >
-      <h1 id={titleId}>{title}</h1>
+      <h2 id={titleId}>{title}</h2>
       <p className="muted">{body}</p>
-      <form method="dialog" className="row-actions" style={{ justifyContent: "flex-end" }}>
+      <form method="dialog" className="row-end">
         <button type="submit" value="cancel" className="btn" autoFocus={destructive}>
           {cancelLabel}
         </button>

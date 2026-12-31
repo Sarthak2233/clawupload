@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Lock } from "lucide-react";
 import { api, ApiError, formatApiError } from "../api/client";
 import { getApiBase, getBearerToken, isSameOriginApi, setApiBase, setBearerToken } from "../api/settings";
 
@@ -26,7 +27,7 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
         if (detail && detail !== "invalid or missing bearer token") {
           setError(detail);
         } else {
-          setError("That bearer password was not accepted.");
+          setError("That bearer password was not accepted. Check CONTROL_API_BEARER_TOKEN in your .env file.");
         }
       } else {
         setError(formatApiError(e));
@@ -38,38 +39,78 @@ export function SignInScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <main className="signin">
-      <section className="panel signin__card" aria-labelledby="signin-heading">
-        <h1 id="signin-heading">Sign in</h1>
-        <p className="muted">Enter the studio bearer password to open the dashboard.</p>
-        {!sameOrigin && (
+      <section className="signin__shell" aria-labelledby="signin-heading">
+        <div className="signin__brand">
+          <img
+            src="/app/brand/clawupload-mark-full.svg"
+            alt="ClawUpload arcade claw holding a vermilion play tile"
+            width={180}
+            height={216}
+            className="signin__stamp"
+          />
+          <p className="muted">
+            Self-hosted Shorts, educational Long-form, and AI cinema studio over Tailscale.
+          </p>
+        </div>
+
+        <form
+          className="signin__card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (token && !busy) void signIn();
+          }}
+        >
+          <div className="stack-xs">
+            <h1 id="signin-heading">Unlock Studio</h1>
+            <p className="muted">Enter your Control API bearer password to continue.</p>
+          </div>
+
+          {!sameOrigin && (
+            <label className="field">
+              Studio URL
+              <input
+                type="url"
+                name="apiBase"
+                value={base}
+                onChange={(e) => setBase(e.target.value)}
+                placeholder="https://vps.tailnet-name.ts.net:8080…"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+          )}
+
           <label className="field">
-            Studio URL
+            Bearer password
             <input
-              value={base}
-              onChange={(e) => setBase(e.target.value)}
-              placeholder="https://vps.tailnet-name.ts.net:8080"
-              autoComplete="off"
+              type="password"
+              name="bearerToken"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="Paste CONTROL_API_BEARER_TOKEN…"
+              autoComplete="current-password"
+              spellCheck={false}
             />
           </label>
-        )}
-        <label className="field">
-          Bearer password
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            autoComplete="current-password"
-          />
-        </label>
-        {error && <p className="badge badge--warn">{error}</p>}
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => void signIn()}
-          disabled={busy || !token}
-        >
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
+
+          {error && (
+            <p className="badge badge--err badge--wrap" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="btn btn--primary btn--full"
+            disabled={busy || !token}
+          >
+            <Lock size={16} aria-hidden="true" />
+            <span>{busy ? "Unlocking…" : "Unlock Studio"}</span>
+          </button>
+          <p className="hint">
+            Stored only in this browser session header; never placed in URLs or logs.
+          </p>
+        </form>
       </section>
     </main>
   );

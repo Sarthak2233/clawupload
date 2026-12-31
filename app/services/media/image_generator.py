@@ -20,27 +20,14 @@ logger = get_logger(__name__)
 
 def resolve_image_model() -> str:
     """Resolve image model dynamically on every call: env > StudioState > YAML > default."""
-    env_val = os.getenv("OPENROUTER_IMAGE_MODEL", "").strip()
-    if env_val:
-        return env_val
-    try:
-        from core.state import state
+    from core.config import resolve_model_setting
 
-        st_val = str(state.get("cinema.image_model") or "").strip()
-        if st_val:
-            return st_val
-    except Exception:
-        pass
-    try:
-        from core.config import load_config
-
-        caps = load_config("model_capabilities") or {}
-        model = str((caps.get("defaults") or {}).get("image_model") or "").strip()
-        if model:
-            return model
-    except Exception:
-        pass
-    return "google/gemini-2.5-flash-image"
+    return resolve_model_setting(
+        "OPENROUTER_IMAGE_MODEL",
+        "cinema.image_model",
+        "image_model",
+        "google/gemini-2.5-flash-image",
+    )
 
 
 IMAGE_MODEL = resolve_image_model()

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatApiError, type PlaylistProfile } from "../api/client";
 import { SegmentedControl } from "./SegmentedControl";
 import { useToast } from "./Toast";
@@ -10,13 +10,20 @@ type EditableRowProps = {
   onSaved: () => Promise<void>;
 };
 
+function readTags(item: PlaylistProfile): string {
+  const arr = Array.isArray(item.tags)
+    ? item.tags
+    : Array.isArray(item.default_tags)
+      ? item.default_tags
+      : [];
+  return arr.join(", ");
+}
+
 function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
   const { push } = useToast();
   const [title, setTitle] = useState(String(item.youtube_playlist ?? ""));
   const [mood, setMood] = useState(String(item.music_mood ?? ""));
-  const [tags, setTags] = useState(
-    Array.isArray(item.default_tags) ? item.default_tags.join(", ") : "",
-  );
+  const [tags, setTags] = useState(readTags(item));
   const [hashtags, setHashtags] = useState(
     Array.isArray(item.hashtags) ? item.hashtags.join(" ") : "",
   );
@@ -25,7 +32,7 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
   const dirty =
     title !== String(item.youtube_playlist ?? "") ||
     mood !== String(item.music_mood ?? "") ||
-    tags !== (Array.isArray(item.default_tags) ? item.default_tags.join(", ") : "") ||
+    tags !== readTags(item) ||
     hashtags !== (Array.isArray(item.hashtags) ? item.hashtags.join(" ") : "");
 
   const save = async () => {
@@ -34,7 +41,7 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
       await api.updatePlaylist(kind, rowKey, {
         youtube_playlist: title.trim(),
         music_mood: mood.trim(),
-        default_tags: tags
+        tags: tags
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
@@ -66,11 +73,15 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
           </label>
           <label className="field">
             Music mood
-            <input value={mood} onChange={(e) => setMood(e.target.value)} placeholder="inspirational" />
+            <input
+              value={mood}
+              onChange={(e) => setMood(e.target.value)}
+              placeholder="inspirational"
+            />
           </label>
         </div>
         <label className="field">
-          Default tags (comma separated)
+          Tags (comma separated)
           <input value={tags} onChange={(e) => setTags(e.target.value)} />
         </label>
         <label className="field">
@@ -84,7 +95,7 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
             disabled={busy || !dirty}
             onClick={() => void save()}
           >
-            {busy ? "Saving…" : "Save playlist"}
+            {busy ? "Saving…" : "Save Playlist"}
           </button>
         </div>
       </div>
@@ -92,7 +103,13 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
   );
 }
 
-export function PlaylistEditorPanel() {
+export function PlaylistEditorPanel({
+  searchQuery = "",
+  hidden = false,
+}: {
+  searchQuery?: string;
+  hidden?: boolean;
+}) {
   const { push } = useToast();
   const [kind, setKind] = useState<"shorts" | "long">("shorts");
   const [shorts, setShorts] = useState<PlaylistProfile[]>([]);
@@ -112,15 +129,30 @@ export function PlaylistEditorPanel() {
     void load();
   }, [load]);
 
-  const rows = kind === "shorts" ? shorts : longList;
+  const rows = useMemo(() => {
+    const src = kind === "shorts" ? shorts : longList;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return src;
+    return src.filter((item) => {
+      const key = String((kind === "shorts" ? item.channel : item.niche) ?? "");
+      return (
+        key.toLowerCase().includes(q) ||
+        String(item.youtube_playlist ?? "").toLowerCase().includes(q) ||
+        String(item.music_mood ?? "").toLowerCase().includes(q) ||
+        readTags(item).toLowerCase().includes(q) ||
+        (Array.isArray(item.hashtags) ? item.hashtags.join(" ") : "").toLowerCase().includes(q)
+      );
+    });
+  }, [kind, longList, searchQuery, shorts]);
 
   return (
-    <div className="panel">
+    <div className="panel" hidden={hidden}>
       <div className="panel__head">
         <div>
-          <h2>Playlist profiles</h2>
+          <h2>Playlist Profiles</h2>
           <p className="muted">
-            Edits <code>playlists.yaml</code> directly. Shorts match by channel name; Long-form matches by niche.
+            Edits <code>playlists.yaml</code> directly. Shorts match by channel name; Long-form
+            matches by niche.
           </p>
         </div>
         <SegmentedControl
@@ -134,7 +166,11 @@ export function PlaylistEditorPanel() {
         />
       </div>
       <div className="stack">
-        {rows.length === 0 && <p className="muted">No playlist entries yet.</p>}
+        {rows.length === 0 && (
+          <p className="muted">
+            {searchQuery.trim() ? "No playlists match your search." : "No playlist entries yet."}
+          </p>
+        )}
         {rows.map((item) => {
           const rowKey = String((kind === "shorts" ? item.channel : item.niche) ?? "default");
           return (

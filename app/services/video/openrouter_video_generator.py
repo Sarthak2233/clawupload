@@ -36,27 +36,14 @@ class I2VRejectedError(Exception):
 
 def resolve_video_model() -> str:
     """Resolve video model dynamically on every call: env > StudioState > YAML > default."""
-    env_val = os.getenv("OPENROUTER_VIDEO_MODEL", "").strip()
-    if env_val:
-        return env_val
-    try:
-        from core.state import state
+    from core.config import resolve_model_setting
 
-        st_val = str(state.get("cinema.video_model") or "").strip()
-        if st_val:
-            return st_val
-    except Exception:
-        pass
-    try:
-        from core.config import load_config
-
-        caps = load_config("model_capabilities") or {}
-        model = str((caps.get("defaults") or {}).get("video_model") or "").strip()
-        if model:
-            return model
-    except Exception:
-        pass
-    return "bytedance/seedance-1-5-pro"
+    return resolve_model_setting(
+        "OPENROUTER_VIDEO_MODEL",
+        "cinema.video_model",
+        "video_model",
+        "bytedance/seedance-1-5-pro",
+    )
 
 
 DEFAULT_VIDEO_MODEL = resolve_video_model()

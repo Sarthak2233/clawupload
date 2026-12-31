@@ -50,16 +50,19 @@ def execute_payload(payload: dict) -> None:
             if pipeline == "long":
                 from core.config import get_long_pipeline_config
                 from pipelines.long_video_pipeline import LongVideoPipeline
+                from services.control_plane.effective_config import apply_pipeline_state_overrides
 
-                cfg = dict(get_long_pipeline_config() or {})
-                if num_scenes:
-                    cfg["num_scenes"] = int(num_scenes)
-                if num_images:
-                    cfg["num_images"] = int(num_images)
-                if include_music is not None:
-                    cfg["include_music"] = bool(include_music)
-                if music_path:
-                    cfg["music_path"] = str(music_path)
+                cfg = apply_pipeline_state_overrides(
+                    "long",
+                    get_long_pipeline_config() or {},
+                    channel=channel,
+                    request_overrides={
+                        "num_scenes": num_scenes,
+                        "num_images": num_images,
+                        "include_music": include_music,
+                        "music_path": music_path,
+                    },
+                )
                 if topic:
                     os.environ["CLAWUPLOAD_TOPIC"] = str(topic)
                 LongVideoPipeline(
@@ -70,16 +73,19 @@ def execute_payload(payload: dict) -> None:
             else:
                 from core.config import get_shorts_idea_pipeline_config
                 from pipelines.shorts_pipeline import ShortsPipeline
+                from services.control_plane.effective_config import apply_pipeline_state_overrides
 
-                cfg = dict(get_shorts_idea_pipeline_config() or {})
-                if num_scenes:
-                    cfg["num_scenes"] = int(num_scenes)
-                if num_images:
-                    cfg["num_images"] = int(num_images)
-                if include_music is not None:
-                    cfg["include_music"] = bool(include_music)
-                if music_path:
-                    cfg["music_path"] = str(music_path)
+                cfg = apply_pipeline_state_overrides(
+                    "shorts",
+                    get_shorts_idea_pipeline_config() or {},
+                    channel=channel,
+                    request_overrides={
+                        "num_scenes": num_scenes,
+                        "num_images": num_images,
+                        "include_music": include_music,
+                        "music_path": music_path,
+                    },
+                )
                 ShortsPipeline(
                     config=cfg,
                     target_channel=channel,

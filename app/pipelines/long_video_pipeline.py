@@ -57,6 +57,7 @@ class LongVideoPipeline(BasePipeline):
         self.output_dir = output_dir
         self.target_niche = target_niche or os.getenv("CLAWUPLOAD_NICHE")
         self.prompt_override = prompt_override
+        self._topic_from_queue = False
 
     def _resolve_playlist_profile(self, niche: str) -> dict:
         """Resolve playlist profile for the target niche."""
@@ -84,8 +85,22 @@ class LongVideoPipeline(BasePipeline):
         explicit_topic = os.getenv("CLAWUPLOAD_TOPIC")
         if explicit_topic:
             logger.info("Using explicit topic from CLAWUPLOAD_TOPIC: %s", explicit_topic)
+            self._topic_from_queue = False
             return explicit_topic
-        
+
+        niche_name = str(playlist_profile.get("niche") or self.target_niche or "philosophy").strip()
+        try:
+            from services.content.topic_store import next_unprocessed_long_topic
+
+            queued = next_unprocessed_long_topic(niche_name, self.output_dir)
+            if queued:
+                logger.info("Using queued long-form topic for niche=%s: %s", niche_name, queued)
+                self._topic_from_queue = True
+                return queued
+        except Exception as exc:
+            logger.warning("Could not read long-form topic queue for '%s': %s", niche_name, exc)
+
+        self._topic_from_queue = False
         topic_domains = playlist_profile.get("topic_domains", [])
         if topic_domains:
             domain_str = ", ".join(topic_domains)
@@ -299,6 +314,13 @@ class LongVideoPipeline(BasePipeline):
                 else:
                     logger.warning("Failed to add video to playlist: %s", target_playlist)
             
+            if self._topic_from_queue:
+                try:
+                    from services.content.topic_store import mark_long_topic_processed
+
+                    mark_long_topic_processed(niche, topic, video_id=video_id, output_dir=self.output_dir)
+                except Exception as exc:
+                    logger.warning("Could not mark long-form topic processed: %s", exc)
             self.finalize_successful_run()
         else:
             logger.warning("Upload failed — video saved locally at %s", video_path)

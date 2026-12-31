@@ -1,11 +1,11 @@
 {
   "name": "ClawUpload Studio",
   "short_name": "ClawUpload",
-  "description": "Tailscale control plane for ClawUpload",
+  "description": "Self-hosted creator & AI cinema studio control plane",
   "start_url": "/app/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#1B1917",
+  "theme_color": "#1B1917",
   "icons": [
     {
       "src": "/app/icon-192.png",

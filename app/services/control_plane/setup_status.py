@@ -96,9 +96,9 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "label": "Preferred voice engine",
         "group": "Voice & Audio",
         "kind": "select",
-        "options": ["xtts", "gtts"],
+        "options": ["qwen3_tts", "kokoro", "zonos", "xtts", "gtts"],
         "scope": "channel",
-        "help": "XTTS when laptop voice server is online; otherwise gTTS.",
+        "help": "Fallback / preferred engine when Colab Hub TTS is offline or routed off (Colab Hub runs first when route.voice is ON).",
     },
     {
         "key": "voice.language",
@@ -280,7 +280,7 @@ CONFIG_FIELDS: list[dict[str, Any]] = [
         "group": "Cinema & Models",
         "kind": "bool",
         "scope": "global",
-        "help": "Experimental M9 planning graph with SQLite checkpoints and Vision Critic repair loop.",
+        "help": "When enabled, Cinema planning runs through the SQLite-checkpointed LangGraph crew graph (cast reconciliation + continuity supervisor).",
     },
     # Infrastructure (global)
     {
@@ -478,9 +478,9 @@ def _music_ok(channel: str | None) -> tuple[bool, str]:
 
 
 def build_setup_checklist(channel: str | None = None) -> dict[str, Any]:
-    status = build_studio_status()
-    infra = status.get("infra") or {}
     active = (channel or resolve_active_channel() or "").strip().upper() or None
+    status = build_studio_status(active)
+    infra = status.get("infra") or {}
     from services.storage.channel_credentials import resolve_openrouter_key
 
     openrouter = bool(resolve_openrouter_key(active))
@@ -489,6 +489,12 @@ def build_setup_checklist(channel: str | None = None) -> dict[str, Any]:
     voice_provider = infra.get("effective_voice_provider") or "gtts_fallback"
     voice_ok = bool(voice_provider)
     music_ok, music_hint = _music_ok(active)
+    if voice_provider.startswith("colab_hub_"):
+        voice_hint = f"Using Colab Hub voice ({voice_provider.removeprefix('colab_hub_')})."
+    elif infra.get("xtts_online"):
+        voice_hint = "Laptop XTTS is online."
+    else:
+        voice_hint = "Hub/laptop voice offline; the next run will use gTTS fallback."
     items = [
         {
             "id": "unlock",
@@ -512,15 +518,11 @@ def build_setup_checklist(channel: str | None = None) -> dict[str, Any]:
             "id": "voice",
             "label": "Voice for the next run",
             "ok": voice_ok,
-            "hint": (
-                "Laptop XTTS is online."
-                if infra.get("xtts_online")
-                else "Laptop voice is offline; the next run will use gTTS."
-            ),
+            "hint": voice_hint,
         },
         {
             "id": "music",
-            "label": "Background music",
+            "label": "Background music (optional)",
             "ok": music_ok,
             "hint": music_hint,
         },

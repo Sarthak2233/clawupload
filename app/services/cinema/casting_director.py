@@ -135,15 +135,15 @@ def _call_casting_llm(system_prompt: str, messages: list[dict[str, str]]) -> str
                 "proposals": [],
             }
         )
-    model_id = os.getenv("OPENROUTER_SCRIPT_MODEL", "").strip()
-    if not model_id:
-        try:
-            from core.state import state
+    from core.config import resolve_model_setting
 
-            model_id = str(state.get("cinema.script_model") or "").strip()
-        except Exception:
-            model_id = ""
-    model_id = model_id or "google/gemini-2.5-flash"
+    model_id = resolve_model_setting(
+        "OPENROUTER_SCRIPT_MODEL",
+        "cinema.script_model",
+        "script_model",
+        "google/gemini-2.5-flash",
+        prefer_budget=True,
+    )
 
     emit_route_decision(
         task_type="casting_director",
