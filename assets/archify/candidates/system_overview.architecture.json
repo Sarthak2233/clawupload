@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ClawUpload System Architecture Overview",
+    "locale": "en",
+    "output": "assets/archify/system_overview.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "UI"
+        },
+        "security": {
+          "label": "Auth & Creds"
+        },
+        "backend": {
+          "label": "Control & Pipelines"
+        },
+        "database": {
+          "label": "State & DB"
+        },
+        "cloud": {
+          "label": "Cloud & GPUs"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "CPU Host / VPS (Tailscale Private, $0 GPU)",
+      "wraps": [
+        "pwa",
+        "auth",
+        "api",
+        "routing",
+        "redis",
+        "pipelines",
+        "db",
+        "creds"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "On-Demand Compute (Zero Idle Storage)",
+      "wraps": [
+        "r2",
+        "colab",
+        "runpod"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "user",
+      "row": 0,
+      "col": 0,
+      "type": "frontend",
+      "icon": "person",
+      "label": "Creator",
+      "sublabel": "Desktop / Phone"
+    },
+    {
+      "id": "cli",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "terminal",
+      "label": "Studio CLI",
+      "sublabel": "./run.sh -> cli/main.py"
+    },
+    {
+      "id": "openrouter",
+      "row": 0,
+      "col": 2,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "OpenRouter API",
+      "sublabel": "LLMs \u00b7 Critic \u00b7 Fallback"
+    },
+    {
+      "id": "youtube",
+      "row": 0,
+      "col": 3,
+      "type": "cloud",
+      "icon": "globe",
+      "label": "YouTube Data API",
+      "sublabel": "per-channel OAuth"
+    },
+    {
+      "id": "pwa",
+      "row": 1,
+      "col": 0,
+      "type": "frontend",
+      "icon": "mobile",
+      "label": "React PWA",
+      "sublabel": "client/src (/app/)"
+    },
+    {
+      "id": "auth",
+      "row": 1,
+      "col": 1,
+      "type": "security",
+      "icon": "lock",
+      "label": "Bearer & Env Guard",
+      "sublabel": "require_bearer \u00b7 401"
+    },
+    {
+      "id": "api",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Control API",
+      "sublabel": "FastAPI :8080"
+    },
+    {
+      "id": "routing",
+      "row": 1,
+      "col": 3,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Routing Presets",
+      "sublabel": "4 presets \u00b7 8 tasks"
+    },
+    {
+      "id": "redis",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "queue",
+      "label": "Redis & Celery",
+      "sublabel": "Shorts Farmer jobs"
+    },
+    {
+      "id": "pipelines",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "server",
+      "label": "3 Pipelines",
+      "sublabel": "Shorts \u00b7 Long \u00b7 Movie"
+    },
+    {
+      "id": "db",
+      "row": 2,
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "SQLite & Traces",
+      "sublabel": "catalog \u00b7 cinema_graph \u00b7 JSONL"
+    },
+    {
+      "id": "creds",
+      "row": 2,
+      "col": 3,
+      "type": "security",
+      "icon": "key",
+      "label": "Channel Creds",
+      "sublabel": "output/channels/<CH>/ (0600)"
+    },
+    {
+      "id": "ffmpeg",
+      "row": 3,
+      "col": 0,
+      "type": "backend",
+      "icon": "tool",
+      "label": "FFmpeg Local",
+      "sublabel": "stitch \u00b7 $0 CPU edits"
+    },
+    {
+      "id": "r2",
+      "row": 3,
+      "col": 1,
+      "type": "cloud",
+      "icon": "bucket",
+      "label": "Cloudflare R2",
+      "sublabel": "10 GB free \u00b7 auto-clean"
+    },
+    {
+      "id": "colab",
+      "row": 3,
+      "col": 2,
+      "type": "cloud",
+      "icon": "sync",
+      "label": "Colab Hub (Opt)",
+      "sublabel": "Drive mailbox \u00b7 T4/TPU"
+    },
+    {
+      "id": "runpod",
+      "row": 3,
+      "col": 3,
+      "type": "cloud",
+      "icon": "server",
+      "label": "RunPod Ephemeral",
+      "sublabel": "4090/5090/L40S/H100 Spot"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Zero Idle Cloud Spend",
+      "items": [
+        "Text LLMs, casting, and Director Critique run while the GPU is OFF ($0/hr).",
+        "RunPod forces volumeInGb=0 and deletes pods on drain; R2 empties after local sync."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Strict Secret & Vertical Isolation",
+      "items": [
+        "Never pass OpenRouter or YouTube OAuth keys into RunPod or R2 job manifests.",
+        "Shorts and Long stay deterministic; LangGraph runs strictly inside Cinema."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "r1",
+      "from": "user",
+      "to": "pwa",
+      "label": "Tailscale",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r2",
+      "from": "pwa",
+      "to": "auth",
+      "label": "Bearer /v1/*",
+      "variant": "security"
+    },
+    {
+      "id": "r3",
+      "from": "auth",
+      "to": "api",
+      "label": "Allow",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r4",
+      "from": "cli",
+      "to": "pipelines",
+      "label": "Invoke",
+      "variant": "default"
+    },
+    {
+      "id": "r5",
+      "from": "api",
+      "to": "routing",
+      "label": "Resolve",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r6",
+      "from": "api",
+      "to": "pipelines",
+      "label": "Dispatch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r7",
+      "from": "api",
+      "to": "redis",
+      "label": "Schedule",
+      "variant": "dashed"
+    },
+    {
+      "id": "r8",
+      "from": "redis",
+      "to": "pipelines",
+      "label": "Run worker",
+      "variant": "dashed"
+    },
+    {
+      "id": "r9",
+      "from": "routing",
+      "to": "openrouter",
+      "label": "LLM & Critic",
+      "variant": "default"
+    },
+    {
+      "id": "r10",
+      "from": "pipelines",
+      "to": "db",
+      "label": "Catalog & Trace",
+      "variant": "default"
+    },
+    {
+      "id": "r11",
+      "from": "pipelines",
+      "to": "creds",
+      "label": "Scope keys",
+      "variant": "security"
+    },
+    {
+      "id": "r12",
+      "from": "pipelines",
+      "to": "r2",
+      "label": "Enqueue jobs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r13",
+      "from": "r2",
+      "to": "runpod",
+      "label": "Poll & upload",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r14",
+      "from": "pipelines",
+      "to": "colab",
+      "label": "Opt Drive job",
+      "variant": "dashed"
+    },
+    {
+      "id": "r15",
+      "from": "pipelines",
+      "to": "ffmpeg",
+      "label": "Assemble MP4",
+      "variant": "default"
+    },
+    {
+      "id": "r16",
+      "from": "ffmpeg",
+      "to": "youtube",
+      "label": "Upload",
+      "variant": "emphasis"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { SetupScreen } from "./screens/SetupScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 import { StatusScreen } from "./screens/StatusScreen";
 import { TopicsScreen } from "./screens/TopicsScreen";
+import { WorkflowsScreen } from "./screens/WorkflowsScreen";
 import { ChannelProvider } from "./state/channel";
 
 export default function App() {
@@ -62,6 +63,7 @@ export default function App() {
               <Route path="topics" element={<TopicsScreen />} />
               <Route path="produce" element={<ProduceScreen />} />
               <Route path="cinema" element={<CinemaScreen />} />
+              <Route path="workflows" element={<WorkflowsScreen />} />
               <Route path="guide" element={<GuideScreen />} />
               <Route path="infra" element={<Navigate to="/more/health" replace />} />
               <Route path="settings" element={<SettingsScreen />} />

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/langgraph_workflow_tracker.workflow.json",
+    "sha256": "08e01c274ba016ae4f6726fb8ae5a4ef14377bb0a61f730fdad1f3b2007282c2",
+    "bytes": 5272
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/langgraph_workflow_tracker.html",
+    "sha256": "5bfaf3bc9b0d62bcef7fca857290ce510eefd9988d6235b035d7b81e096fbd94",
+    "bytes": 872593
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/langgraph_workflow_tracker.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/langgraph_workflow_tracker.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/langgraph_workflow_tracker.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5332,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

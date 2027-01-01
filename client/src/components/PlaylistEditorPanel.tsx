@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, formatApiError, type PlaylistProfile } from "../api/client";
+import { useChannel } from "../state/channel";
 import { SegmentedControl } from "./SegmentedControl";
 import { useToast } from "./Toast";
 
@@ -7,6 +8,7 @@ type EditableRowProps = {
   kind: "shorts" | "long";
   rowKey: string;
   item: PlaylistProfile;
+  channel: string;
   onSaved: () => Promise<void>;
 };
 
@@ -19,7 +21,7 @@ function readTags(item: PlaylistProfile): string {
   return arr.join(", ");
 }
 
-function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
+function PlaylistRow({ kind, rowKey, item, channel, onSaved }: EditableRowProps) {
   const { push } = useToast();
   const [title, setTitle] = useState(String(item.youtube_playlist ?? ""));
   const [mood, setMood] = useState(String(item.music_mood ?? ""));
@@ -45,18 +47,23 @@ function PlaylistRow({ kind, rowKey, item, onSaved }: EditableRowProps) {
   const save = async () => {
     setBusy(true);
     try {
-      await api.updatePlaylist(kind, rowKey, {
-        youtube_playlist: title.trim(),
-        music_mood: mood.trim(),
-        tags: tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        hashtags: hashtags
-          .split(/\s+/)
-          .map((h) => h.trim())
-          .filter(Boolean),
-      });
+      await api.updatePlaylist(
+        kind,
+        rowKey,
+        {
+          youtube_playlist: title.trim(),
+          music_mood: mood.trim(),
+          tags: tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+          hashtags: hashtags
+            .split(/\s+/)
+            .map((h) => h.trim())
+            .filter(Boolean),
+        },
+        channel || undefined,
+      );
       push(`Updated ${rowKey} playlist profile`, "ok");
       await onSaved();
     } catch (e) {
@@ -117,20 +124,23 @@ export function PlaylistEditorPanel({
   searchQuery?: string;
   hidden?: boolean;
 }) {
+  const { active } = useChannel();
   const { push } = useToast();
   const [kind, setKind] = useState<"shorts" | "long">("shorts");
   const [shorts, setShorts] = useState<PlaylistProfile[]>([]);
   const [longList, setLongList] = useState<PlaylistProfile[]>([]);
 
   const load = useCallback(async () => {
+    setShorts([]);
+    setLongList([]);
     try {
-      const data = await api.catalogPlaylists();
+      const data = await api.catalogPlaylists(active || undefined);
       setShorts(data.shorts ?? []);
       setLongList(data.long ?? []);
     } catch (e) {
       push(formatApiError(e), "err");
     }
-  }, [push]);
+  }, [active, push]);
 
   useEffect(() => {
     void load();
@@ -158,8 +168,9 @@ export function PlaylistEditorPanel({
         <div>
           <h2>Playlist Profiles</h2>
           <p className="muted">
-            Edits <code>playlists.yaml</code> directly. Shorts match by channel name; Long-form
-            matches by niche.
+            Edits per-channel overrides at{" "}
+            <code>output/channels/{active || "<CH>"}/playlists.yaml</code>. Shorts match by channel
+            name; Long-form matches by niche.
           </p>
         </div>
         <SegmentedControl
@@ -182,10 +193,11 @@ export function PlaylistEditorPanel({
           const rowKey = String((kind === "shorts" ? item.channel : item.niche) ?? "default");
           return (
             <PlaylistRow
-              key={`${kind}-${rowKey}`}
+              key={`${active}-${kind}-${rowKey}`}
               kind={kind}
               rowKey={rowKey}
               item={item}
+              channel={active}
               onSaved={load}
             />
           );

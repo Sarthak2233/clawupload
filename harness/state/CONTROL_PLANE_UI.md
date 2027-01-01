@@ -19,7 +19,7 @@ Phase truth: [`phases.json`](phases.json) `product_invariants.control_plane_ui` 
 ## Navigation IA
 
 - **Desktop top bar (56px):** sidebar collapse toggle, `ClawMark` + `ClawUpload`, Quick Search (`⌘K` / `/`), `?` Guide shortcut, active channel avatar pill + switcher, vermilion `+ Create` menu.
-- **Desktop rail (240px / 64px collapsed):** Workspace (`Dashboard`, `Content`, `Create`), Cinema (`Cinema Studio`), Operate (`Health & Farmer`, `Setup`, `Guide`), Configure (`Settings`, `Secrets`, `Connection`).
+- **Desktop rail (240px / 64px collapsed):** Workspace (`Dashboard`, `Content`, `Create`), Cinema (`Cinema Studio`), Operate (`Workflows`, `Health & Farmer`, `Setup`, `Guide`), Configure (`Settings`, `Secrets`, `Connection`).
 - **Phone bottom nav:** **Home · Content · Create · Cinema · More** (with Setup, Health & Farmer, Guide, Settings, Secrets, Connection reachable from More and top bar).
 
 ## Screen contracts
@@ -27,6 +27,7 @@ Phase truth: [`phases.json`](phases.json) `product_invariants.control_plane_ui` 
 | Screen | Route | Must show | Must not |
 |--------|-------|-----------|----------|
 | Connection | `/settings` | Bearer password (surfaces exact server `401` detail; probes fast `/v1/channels`); remote URL only when the page is not served by this API | Commit secrets; mask missing server token as wrong password |
+| Workflows | `/workflows` | Channel-scoped live runs, read-only LangGraph `CinemaCrewGraph` / `CinemaReviewLoop` rail & inspector, gate approvals wired to `gate_source`, and authenticated Diagrams (12 SVGs) tab | Auto-create `cinema_graph.db` on GET; `dangerouslySetInnerHTML` for SVGs; raw `JSON.stringify` primary view |
 | Guide | `/guide` | Full brand stamp header, live setup/compute status dots, searchable workflow chapters with copyable `./run.sh` commands & deep links | Hardcode fake ready states; expose secrets |
 | Setup | `/more/setup` | Read-only channel-scoped checklist (`api.setup(active)`) with human labels + direct action links | Dotted StudioState keys; duplicate channel dropdown or credential panels |
 | Health & Farmer | `/more/health` | Per-channel Farmer timer panel, Colab Compute Hub card (`GET /v1/compute-hub/status`), Redis, OAuth, voice, continuity, cleanup & diagram sync | JSON dump as primary view; auto-enabling timers; tunnel controls |

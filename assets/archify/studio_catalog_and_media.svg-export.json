@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/studio_catalog_and_media.svg",
+      "bytes": 227853,
+      "sha256": "dd999ffd2ce3a49e77f8b07e7511ef1fc2dd7f2c80739c31bb9768b0d83e22d6",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 227853,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1B1917" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="ClawUpload Studio — self-hosted YouTube & Cinema automation for Shorts, Long-Form, and episodic AI universes at zero idle GPU spend."
+    />
+    <link rel="icon" type="image/svg+xml" href="/app/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <title>ClawUpload — Automated YouTube &amp; Cinema Studio</title>
+  </head>
+  <body>
+    <a class="lp-skip" href="#main">Skip to content</a>
+
+    <!-- Scroll-linked progress hairline -->
+    <div class="lp-progress" id="lp-progress" aria-hidden="true"></div>
+
+    <!-- Subtle offline SVG film grain overlay -->
+    <svg class="lp-grain" aria-hidden="true" focusable="false">
+      <filter id="lp-noise">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#lp-noise)" />
+    </svg>
+
+    <!-- Sticky shrinking header -->
+    <header class="lp-header" id="lp-header">
+      <div class="lp-header__inner">
+        <a class="lp-brand" href="/" translate="no">
+          <svg class="lp-brand__mark" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="20" fill="var(--bg-canvas)" stroke="var(--border-strong)" stroke-width="3" />
+            <path d="M50 8V30" stroke="var(--ink-primary)" stroke-width="6.5" stroke-linecap="round" />
+            <path d="M36 26H64L62 39H38Z" fill="var(--ink-primary)" />
+            <path d="M42 35C25 40 19 54 22 68C23 79 29 87 38 91M58 35C75 39 81 53 78 68C77 79 71 87 62 91" fill="none" stroke="var(--ink-primary)" stroke-width="7.5" stroke-linecap="round" />
+            <g transform="rotate(-6 50 66)">
+              <rect x="29" y="49" width="42" height="34" rx="6" fill="var(--brand-vermilion)" />
+              <path d="M45 58L61 66L45 74Z" fill="var(--bg-canvas)" />
+            </g>
+          </svg>
+          <span class="lp-wordmark">
+            <span class="lp-wordmark__claw">Claw</span><span class="lp-wordmark__upload">Upload</span>
+          </span>
+        </a>
+
+        <nav class="lp-nav" aria-label="Primary sections">
+          <a href="#formats">Formats</a>
+          <a href="#lifecycle">Cinema Loop</a>
+          <a href="#compute">Compute</a>
+          <a href="#safety">Invariants</a>
+        </nav>
+
+        <div class="lp-header__actions">
+          <button type="button" class="lp-btn lp-btn--ghost lp-btn--sm" id="lp-motion-toggle">
+            Pause motion
+          </button>
+          <a class="lp-btn lp-btn--primary lp-btn--sm" href="/app/" data-studio-cta>
+            Open Studio
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- 1. HERO: Pointer-reactive arcade-claw gantry + scroll-parallax layers -->
+      <section class="lp-hero" id="lp-hero" aria-labelledby="hero-title">
+        <div class="lp-container lp-hero__grid">
+          <div class="lp-hero__copy">
+            <div class="lp-health" id="lp-health" role="status" aria-live="polite">
+              <span class="lp-health__dot" aria-hidden="true"></span>
+              <span id="lp-health-text">Local studio server</span>
+            </div>
+
+            <h1 id="hero-title" class="lp-hero__title">
+              One claw.<br />
+              Three formats.<br />
+              Zero idle GPU spend.
+            </h1>
+
+            <p class="lp-hero__lead">
+              A self-hosted studio that produces Shorts, Long-Form explainers, and episodic AI cinema
+              from one control plane—running scripts and critics on CPU, renting Spot GPUs only when
+              frames render.
+            </p>
+
+            <div class="lp-hero__ctas">
+              <a class="lp-btn lp-btn--primary lp-btn--lg" href="/app/" data-studio-cta>
+                Open Studio
+              </a>
+              <a class="lp-btn lp-btn--surface lp-btn--lg" href="/app/workflows">
+                Live Workflows
+              </a>
+            </div>
+
+            <dl class="lp-hero__facts">
+              <div>
+                <dt>Control plane</dt>
+                <dd>CLI, FastAPI, Tailscale PWA</dd>
+              </div>
+              <div>
+                <dt>Idle GPU cost</dt>
+                <dd class="lp-mono">$0.00 / hr</dd>
+              </div>
+              <div>
+                <dt>Enforcement</dt>
+                <dd class="lp-mono">9 fitness sensors</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Focal visual: oversized arcade claw with layered depth -->
+          <div class="lp-stage" id="lp-stage" aria-hidden="true">
+            <div class="lp-stage__layer lp-stage__layer--back">
+              <div class="lp-stage__grid"></div>
+              <div class="lp-stage__glow"></div>
+            </div>
+
+            <div class="lp-stage__layer lp-stage__layer--mid">
+              <svg class="lp-claw-hero" viewBox="0 0 360 430" role="presentation">
+                <!-- Gantry cable + rail -->
+                <line x1="180" y1="0" x2="180" y2="122" stroke="var(--ink-primary)" stroke-width="5" />
+                <rect x="44" y="0" width="272" height="10" rx="5" fill="var(--border-strong)" />
+                <!-- Spatter accents grounded in assets/.html -->
+                <g fill="var(--brand-vermilion)" opacity="0.58">
+                  <circle cx="88" cy="112" r="5" />
+                  <circle cx="62" cy="138" r="2.5" />
+                  <circle cx="112" cy="96" r="3" />
+                  <circle cx="286" cy="306" r="6" />
+                  <circle cx="312" cy="274" r="3" />
+                  <circle cx="266" cy="336" r="2.8" />
+                </g>
+                <!-- Claw collar & curved arms -->
+                <g class="lp-claw-hero__rig">
+                  <path d="M138 112L222 108L218 148L142 152Z" fill="var(--ink-primary)" />
+                  <path
+                    d="M150 142C96 156 76 206 86 254C92 294 112 324 146 340M210 142C264 154 284 204 274 254C268 292 248 322 214 340"
+                    fill="none"
+                    stroke="var(--ink-primary)"
+                    stroke-width="18"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M160 146C114 166 96 208 100 250M200 148C246 166 264 206 262 238"
+                    fill="none"
+                    stroke="var(--bg-canvas)"
+                    stroke-width="2.5"
+                    opacity="0.7"
+                  />
+                  <!-- Lifted vermilion video tile -->
+                  <g class="lp-claw-hero__tile" transform="rotate(-6 180 252)">
+                    <rect x="108" y="190" width="144" height="122" rx="14" fill="var(--brand-vermilion)" />
+                    <path d="M162 222L218 251L162 280Z" fill="var(--bg-canvas)" />
+                    <path d="M120 212L172 198M196 300L240 282" stroke="var(--bg-canvas)" stroke-width="2.4" opacity="0.7" />
+                  </g>
+                </g>
+              </svg>
+            </div>
+
+            <div class="lp-stage__layer lp-stage__layer--front">
+              <div class="lp-float-tag lp-float-tag--a">
+                <span class="lp-mono">Gate A</span>
+                <span>Story interrupt</span>
+              </div>
+              <div class="lp-float-tag lp-float-tag--b">
+                <span class="lp-mono">volumeInGb: 0</span>
+                <span>Delete on drain</span>
+              </div>
+              <div class="lp-float-tag lp-float-tag--c">
+                <span class="lp-mono">RTX 4090 Spot</span>
+                <span>~$0.55 / 11m 480p</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. THREE PRODUCTION VERTICALS -->
+      <section class="lp-section" id="formats" aria-labelledby="formats-title">
+        <div class="lp-container">
+          <div class="lp-section__head lp-reveal">
+            <h2 id="formats-title">Three pipelines, kept deliberately separate</h2>
+            <p class="muted">
+              Shorts and Long-Form stay fast and deterministic. Agentic LangGraph loops, lip-sync,
+              and shot-to-shot continuity live strictly inside Cinema.
+            </p>
+          </div>
+
+          <div class="lp-verticals">
+            <article class="lp-card lp-card--spotlight lp-reveal" data-spotlight>
+              <div class="lp-card__frame lp-frame--9x16" aria-hidden="true">
+                <span class="lp-mono">9:16</span>
+              </div>
+              <h3>Shorts</h3>
+              <p>
+                Channel-keyed queues, burned subtitles, subtle Ken Burns motion, and a hard 180s
+                upload guard. Zero lip-sync overhead.
+              </p>
+              <ul class="lp-spec-list">
+                <li>Deterministic straight-line render</li>
+                <li>PublishReuseService lookup</li>
+                <li>Per-channel OAuth &amp; Farmer timer</li>
+              </ul>
+              <a class="lp-text-link" href="/app/produce?pipeline=shorts">Create a Short</a>
+            </article>
+
+            <article class="lp-card lp-card--spotlight lp-reveal" data-spotlight>
+              <div class="lp-card__frame lp-frame--16x9" aria-hidden="true">
+                <span class="lp-mono">16:9</span>
+              </div>
+              <h3>Long-Form</h3>
+              <p>
+                Thoughtful educational explainers backed by the upstream P10 AI topic curator,
+                emotion-shaped narration, and clean frames with no burned subtitles.
+              </p>
+              <ul class="lp-spec-list">
+                <li>Playlist routed by niche</li>
+                <li>Hybrid silent clips and stills</li>
+                <li>Content-hash voice cache</li>
+              </ul>
+              <a class="lp-text-link" href="/app/produce?pipeline=long">Create a Long Video</a>
+            </article>
+
+            <article class="lp-card lp-card--spotlight lp-card--feature lp-reveal" data-spotlight>
+              <div class="lp-card__frame lp-frame--cinema" aria-hidden="true">
+                <span class="lp-mono">24p · Universe</span>
+              </div>
+              <h3>Cinema Episodes</h3>
+              <p>
+                Episodic worlds with Look Bibles, a read-only Casting Room, DoP shot grammar,
+                first-frame I2V chaining, MuseTalk lip-sync, and selective dirty-shot re-edits.
+              </p>
+              <ul class="lp-spec-list">
+                <li>LangGraph Crew + Director Review loops</li>
+                <li>CinemaCanonReuseService isolation</li>
+                <li>$0 CPU FFmpeg patching before GPU repair</li>
+              </ul>
+              <a class="lp-text-link" href="/app/cinema">Open Cinema Studio</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SCROLLYTELLING: 4-ACT CINEMA LIFECYCLE -->
+      <section class="lp-section lp-section--alt" id="lifecycle" aria-labelledby="lifecycle-title">
+        <div class="lp-container">
+          <div class="lp-section__head lp-reveal">
+            <h2 id="lifecycle-title">How a Cinema episode runs while keeping the GPU off</h2>
+            <p class="muted">
+              Scroll through the four acts. Expensive silicon only turns on after story, cast,
+              continuity, and cost caps pass on CPU.
+            </p>
+          </div>
+
+          <div class="lp-scrolly">
+            <aside class="lp-scrolly__rail" aria-label="Active lifecycle stage">
+              <div class="lp-scrolly__display">
+                <div class="lp-mono lp-scrolly__badge" id="scrolly-badge">Act 1 of 4</div>
+                <h3 id="scrolly-title">Story &amp; Casting</h3>
+                <p id="scrolly-desc">
+                  CinemaCrewGraph plans beats, reconciles cast authority, audits continuity, and
+                  pauses at Gate A inside SQLite before touching a GPU.
+                </p>
+                <ol class="lp-scrolly__steps" aria-hidden="true">
+                  <li class="is-active" data-step-dot="0"><span>1</span> Story &amp; Gate A</li>
+                  <li data-step-dot="1"><span>2</span> Spot Batch Render</li>
+                  <li data-step-dot="2"><span>3</span> Critic &amp; Patch</li>
+                  <li data-step-dot="3"><span>4</span> Isolated Delivery</li>
+                </ol>
+                <a class="lp-text-link" href="/app/workflows">Inspect live graph</a>
+              </div>
+            </aside>
+
+            <div class="lp-scrolly__chapters">
+              <article class="lp-chapter is-active" data-chapter="0">
+                <span class="lp-mono lp-chapter__num">01</span>
+                <h3>Plan the episode at $0/hr</h3>
+                <p>
+                  Six checkpointed LangGraph nodes live inside <code class="lp-code">output/cinema_graph.db</code>.
+                  The screenwriter writes around creator-pinned characters and plot mandates, the
+                  continuity supervisor audits outfits and props, and the provider-aware cost gate
+                  halts cleanly before any spend exceeds your cap.
+                </p>
+                <div class="lp-chapter__meta">
+                  <span class="lp-pill">thread_id = run_id</span>
+                  <span class="lp-pill">interrupt("Story")</span>
+                </div>
+              </article>
+
+              <article class="lp-chapter" data-chapter="1">
+                <span class="lp-mono lp-chapter__num">02</span>
+                <h3>Rent Spot GPUs for the batch, then delete them</h3>
+                <p>
+                  Jobs queue through Cloudflare R2’s 10 GB free tier with zero OpenRouter or OAuth
+                  secrets in manifests. Ephemeral RunPod pods boot with <code class="lp-code">volumeInGb: 0</code>,
+                  run 11 staged passes, save every clip back to R2 for resume safety, and self-terminate
+                  via <code class="lp-code">DELETE /v2/pods/{id}</code> on drain or idle timeout.
+                </p>
+                <div class="lp-chapter__meta">
+                  <span class="lp-pill">RTX 4090 / 5090 Spot</span>
+                  <span class="lp-pill">Dead-Man Switch</span>
+                </div>
+              </article>
+
+              <article class="lp-chapter" data-chapter="2">
+                <span class="lp-mono lp-chapter__num">03</span>
+                <h3>Fix what FFmpeg can fix before re-rendering</h3>
+                <p>
+                  After assembly, <code class="lp-code">CinemaReviewLoop</code> evaluates frames on
+                  CPU and emits timed <code class="lp-code">edit_notes</code>. Trim, grade, and audio
+                  adjustments render non-destructively into <code class="lp-code">scene_XXX_patched.mp4</code>
+                  at $0. Only flagged <code class="lp-code">dirty_shots</code> ever trigger a repair
+                  gate, capped at two passes.
+                </p>
+                <div class="lp-chapter__meta">
+                  <span class="lp-pill">thread_id = run_id:review</span>
+                  <span class="lp-pill">max_review_passes: 2</span>
+                </div>
+              </article>
+
+              <article class="lp-chapter" data-chapter="3">
+                <span class="lp-mono lp-chapter__num">04</span>
+                <h3>Channel-isolated secrets and full audit trace</h3>
+                <p>
+                  Every YouTube channel keeps its OAuth tokens, OpenRouter key, and RunPod/R2 config
+                  strictly inside <code class="lp-code">output/channels/&lt;CH&gt;/</code> at mode
+                  <code class="lp-code">0600</code>. Runs emit secret-free JSONL traces to
+                  <code class="lp-code">events.jsonl</code> with optional OpenTelemetry export.
+                </p>
+                <div class="lp-chapter__meta">
+                  <span class="lp-pill">events.jsonl</span>
+                  <span class="lp-pill">0600 channel store</span>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. INTERACTIVE COMPUTE & COST ROUTER -->
+      <section class="lp-section" id="compute" aria-labelledby="compute-title">
+        <div class="lp-container">
+          <div class="lp-section__head lp-reveal">
+            <h2 id="compute-title">One preset switches every task across GPU, Colab, and API</h2>
+            <p class="muted">
+              Benchmarks pulled from <code class="lp-code">config/runpod/profiles.yaml</code> (Wan 2.2
+              14B FP8 4-step LightX2V). Precedence always follows env override, channel profile,
+              preset, then YAML default.
+            </p>
+          </div>
+
+          <div class="lp-router lp-reveal">
+            <div class="lp-router__controls" role="tablist" aria-label="Compute presets">
+              <button type="button" role="tab" class="lp-preset-btn" aria-selected="true" data-preset="runpod">
+                budget_batch_runpod
+              </button>
+              <button type="button" role="tab" class="lp-preset-btn" aria-selected="false" data-preset="colab">
+                free_colab
+              </button>
+              <button type="button" role="tab" class="lp-preset-btn" aria-selected="false" data-preset="openrouter">
+                api_only_openrouter
+              </button>
+            </div>
+
+            <div class="lp-router__body">
+              <div class="lp-router__summary">
+                <div class="lp-mono lp-router__cost" id="router-cost">~$0.55 / 11m 480p</div>
+                <p id="router-note" class="muted">
+                  Default preset: scripts &amp; critics stay on OpenRouter, heavy media batches on
+                  ephemeral RTX 4090 Spot (~$0.34/hr) or RTX 5090 Spot (~$0.69/hr, ~$2.95 720p).
+                </p>
+                <a class="lp-text-link" href="/app/more/config">Configure in Settings</a>
+              </div>
+
+              <table class="lp-table">
+                <caption class="lp-sr">Task routing matrix for selected preset</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Task</th>
+                    <th scope="col">Destination</th>
+                  </tr>
+                </thead>
+                <tbody id="router-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. HARD INVARIANTS BENTO -->
+      <section class="lp-section lp-section--alt" id="safety" aria-labelledby="safety-title">
+        <div class="lp-container">
+          <div class="lp-section__head lp-reveal">
+            <h2 id="safety-title">Safety invariants enforced by code, not reminders</h2>
+          </div>
+
+          <div class="lp-bento">
+            <article class="lp-bento__item lp-bento__item--wide lp-card--spotlight lp-reveal" data-spotlight>
+              <span class="lp-mono lp-bento__metric">9 / 9</span>
+              <h3>Automated fitness sensors</h3>
+              <p>
+                Every change runs through Ruff, MyPy, TypeScript, PyTest, and nine repo sensors
+                checking downward layering, brand tokens, catalog isolation, canon YAML, RunPod
+                wallet rules, and client UI invariants.
+              </p>
+            </article>
+
+            <article class="lp-bento__item lp-card--spotlight lp-reveal" data-spotlight>
+              <span class="lp-mono lp-bento__metric">0 GB</span>
+              <h3>Ephemeral volumes</h3>
+              <p>
+                RunPod REST v2 forces <code class="lp-code">volumeInGb: 0</code> and blocks
+                <code class="lp-code">stop_pod()</code> so you never pay doubled idle storage fees.
+              </p>
+            </article>
+
+            <article class="lp-bento__item lp-card--spotlight lp-reveal" data-spotlight>
+              <span class="lp-mono lp-bento__metric">mode=ro</span>
+              <h3>Read-only graph inspector</h3>
+              <p>
+                Viewing <code class="lp-code">/app/workflows</code> never creates or migrates
+                <code class="lp-code">cinema_graph.db</code> and degrades cleanly to trace events
+                if locked.
+              </p>
+            </article>
+
+            <article class="lp-bento__item lp-card--spotlight lp-reveal" data-spotlight>
+              <span class="lp-mono lp-bento__metric">0600</span>
+              <h3>Zero secrets in transit</h3>
+              <p>
+                <code class="lp-code">SecretInMailboxError</code> blocks API and OAuth keys from
+                R2/Drive manifests and RunPod pod environments.
+              </p>
+            </article>
+
+            <article class="lp-bento__item lp-bento__item--wide lp-card--spotlight lp-reveal" data-spotlight>
+              <span class="lp-mono lp-bento__metric">12 SVGs</span>
+              <h3>Living architecture &amp; workflow map</h3>
+              <p>
+                Browse all 12 Archify showcase diagrams right inside the authenticated PWA, inspect
+                real LangGraph checkpoints, or open the standalone offline tracker.
+              </p>
+              <a class="lp-text-link" href="/app/workflows?tab=diagrams">Open diagrams in Studio</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. FINAL CTA -->
+      <section class="lp-section lp-cta" aria-labelledby="cta-title">
+        <div class="lp-container lp-cta__inner lp-reveal">
+          <h2 id="cta-title">Ready to roll the next episode?</h2>
+          <p class="muted">
+            Unlock the Studio control plane with your bearer token, or run the server locally from
+            the repo root.
+          </p>
+
+          <div class="lp-hero__ctas">
+            <a class="lp-btn lp-btn--primary lp-btn--lg" href="/app/" data-studio-cta>
+              Open Studio
+            </a>
+            <a class="lp-btn lp-btn--surface lp-btn--lg" href="/app/guide">
+              Read Setup Guide
+            </a>
+          </div>
+
+          <div class="lp-cli">
+            <code id="lp-cli-cmd">PYTHONPATH=app python -m control_api.main</code>
+            <button type="button" class="lp-btn lp-btn--ghost lp-btn--sm" id="lp-copy-btn">
+              Copy
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lp-footer">
+      <div class="lp-container lp-footer__inner">
+        <span class="lp-muted">ClawUpload Studio — self-hosted, zero external CDNs.</span>
+        <nav class="lp-footer__links" aria-label="Studio destinations">
+          <a href="/app/">Dashboard</a>
+          <a href="/app/produce">Create</a>
+          <a href="/app/cinema">Cinema</a>
+          <a href="/app/workflows">Workflows</a>
+          <a href="/app/guide">Guide</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/landing/main.ts"></script>
+  </body>
+</html>

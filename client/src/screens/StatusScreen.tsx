@@ -60,21 +60,23 @@ export function StatusScreen() {
   const [loading, setLoading] = useState(false);
   const [traceRunId, setTraceRunId] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
+      const ch = active || undefined;
       const [s, sup, h, eff, r, c, sch, ps, cs] = await Promise.all([
-        api.status(active || undefined),
-        api.setup(active || undefined).catch(() => null),
+        api.status(ch),
+        api.setup(ch).catch(() => null),
         api.computeHubStatus().catch(() => null),
-        api.getEffectiveConfig(active || undefined).catch(() => null),
-        api.listRuns(),
-        api.capabilities(active || undefined),
-        api.scheduler(active || undefined),
-        api.publishCatalogStats().catch(() => null),
-        api.cinemaCatalogStats().catch(() => null),
+        api.getEffectiveConfig(ch).catch(() => null),
+        api.listRuns(ch, signal),
+        api.capabilities(ch),
+        api.scheduler(ch),
+        api.publishCatalogStats(ch, signal).catch(() => null),
+        api.cinemaCatalogStats(ch, signal).catch(() => null),
       ]);
+      if (signal?.aborted) return;
       setStatus(s);
       setSetup(sup);
       setHub(h);
@@ -85,15 +87,22 @@ export function StatusScreen() {
       setPubStats(ps);
       setCinStats(cs);
     } catch (e) {
+      if (signal?.aborted) return;
       setError(formatApiError(e));
       setStatus(null);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [active]);
 
   useEffect(() => {
-    void refresh();
+    setStatus(null);
+    setRuns([]);
+    setPubStats(null);
+    setCinStats(null);
+    const ctrl = new AbortController();
+    void refresh(ctrl.signal);
+    return () => ctrl.abort();
   }, [refresh]);
 
   const vc = (caps?.visual_continuity as Record<string, unknown> | undefined) ?? {};
@@ -330,6 +339,12 @@ export function StatusScreen() {
                   </div>
                   <div className="row-actions">
                     <span className={`badge ${runStatusBadge(run.status)}`}>{run.status}</span>
+                    <Link
+                      className="btn btn--sm btn--ghost"
+                      to={`/workflows?tab=map&run=${encodeURIComponent(run.run_id)}`}
+                    >
+                      Graph
+                    </Link>
                     <button
                       type="button"
                       className="btn btn--sm"

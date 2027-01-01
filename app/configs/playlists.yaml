@@ -75,6 +75,23 @@ shorts_playlists:
 
 
     #Shorts #Viral #Trending #AI'
+- name: Alpha Shorts
+  type: shorts
+  channel: ALPHA
+  youtube_playlist: Alpha Shorts
+  category_id: '24'
+  tags:
+  - Shorts
+  - Viral
+  - Alpha
+  style: viral_fast
+  pipeline: shorts_idea
+  topics_file: topics/shorts_ALPHA.txt
+  title_template: '{topic} #Shorts #Viral'
+  description_template: '{script}
+
+
+    #Shorts #Viral #Trending #AI'
 long_playlists:
 - name: Mind Bending Ideas
   type: long

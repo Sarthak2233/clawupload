@@ -18,9 +18,10 @@ from langgraph.types import Command, interrupt
 from core.logger import get_logger
 from services.cinema.casting_director import reconcile_script_cast
 from services.cinema.continuity_supervisor import audit_continuity
-from services.cinema.cost_estimator import estimate_movie_cost
 from services.cinema.duration_budgeter import compute_budget
+from services.cinema.provider_cost_gate import evaluate_movie_cost_gate
 from services.cinema.shot_planner import build_shot_list
+from services.observability.run_trace import emit_graph_node
 from services.universe.registry import UniverseRegistry
 
 logger = get_logger(__name__)
@@ -31,6 +32,7 @@ DEFAULT_CHECKPOINT_DB = Path("output") / "cinema_graph.db"
 class MovieProductionState(TypedDict, total=False):
     run_id: str
     universe_id: str
+    channel: str
     premise: str
     characters: list[str]
     outfits: dict[str, str]
@@ -38,11 +40,13 @@ class MovieProductionState(TypedDict, total=False):
     render_mode: str
     phase: str
     active_plot_mandates: list[str]
+    prior_episodes_context: str
     beat_sheet: dict[str, Any]
     shot_list: dict[str, Any]
     casting_report: dict[str, Any]
     continuity_report: dict[str, Any]
     cost_estimate: dict[str, Any]
+    cost_gate_decision: dict[str, Any]
     approvals: dict[str, dict[str, Any]]
     updated_at: str
 
@@ -117,39 +121,64 @@ class CinemaCrewGraph:
         reg = self.registry
 
         def screenwriter(state: MovieProductionState) -> dict[str, Any]:
-            if writer_fn is not None:
-                beat_sheet = writer_fn(dict(state))
-            else:
-                from services.cinema.llm_orchestrator import build_beat_sheet
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="screenwriter", status="enter", phase=state.get("phase"), thread_id=rid)
+            try:
+                if writer_fn is not None:
+                    beat_sheet = writer_fn(dict(state))
+                else:
+                    from services.cinema.llm_orchestrator import build_beat_sheet
 
-                bible = reg.load_bible(state["universe_id"])
-                dur = float(state["duration_sec"])
-                budget = compute_budget(dur, {"max_duration_seconds": max(dur, 60.0)})
-                beat_sheet = build_beat_sheet(
-                    premise=state["premise"],
-                    budget=budget,
-                    universe_id=state["universe_id"],
-                    characters=state["characters"],
-                    outfits=state["outfits"],
-                    bible=bible,
-                    plot_mandates=state.get("active_plot_mandates") or None,
-                )
-            return {
-                "beat_sheet": beat_sheet,
-                "phase": "story_planned",
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-            }
+                    bible = reg.load_bible(state["universe_id"])
+                    dur = float(state["duration_sec"])
+                    budget = compute_budget(dur, {"max_duration_seconds": max(dur, 60.0)})
+                    prior = state.get("prior_episodes_context") or reg.get_recent_sequel_context(
+                        state["universe_id"], limit=3
+                    )
+                    ep_num = reg.next_episode_number(state["universe_id"])
+                    beat_sheet = build_beat_sheet(
+                        premise=state["premise"],
+                        budget=budget,
+                        universe_id=state["universe_id"],
+                        characters=state["characters"],
+                        outfits=state["outfits"],
+                        bible=bible,
+                        plot_mandates=state.get("active_plot_mandates") or None,
+                        prior_episodes_context=prior,
+                        story_mode=bible.story_mode,
+                        episode_number=ep_num,
+                        planned_episodes=bible.planned_episodes,
+                    )
+                emit_graph_node(graph="CinemaCrewGraph", node="screenwriter", status="exit", phase="story_planned", thread_id=rid)
+                return {
+                    "beat_sheet": beat_sheet,
+                    "phase": "story_planned",
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                }
+            except Exception as exc:
+                emit_graph_node(graph="CinemaCrewGraph", node="screenwriter", status="error", thread_id=rid, detail={"error": str(exc)[:240]})
+                raise
 
         def cast_reconcile(state: MovieProductionState) -> dict[str, Any]:
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="cast_reconcile", status="enter", phase=state.get("phase"), thread_id=rid)
             report = reconcile_script_cast(
                 state["universe_id"],
                 state["beat_sheet"],
                 episode_ref=state["run_id"],
                 registry=reg,
             )
+            next_phase = "awaiting_casting" if report["paused_for_casting"] else "cast_reconciled"
+            emit_graph_node(
+                graph="CinemaCrewGraph",
+                node="cast_reconcile",
+                status="interrupt" if report["paused_for_casting"] else "exit",
+                phase=next_phase,
+                thread_id=rid,
+            )
             return {
                 "casting_report": report,
-                "phase": "awaiting_casting" if report["paused_for_casting"] else "cast_reconciled",
+                "phase": next_phase,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
 
@@ -159,11 +188,17 @@ class CinemaCrewGraph:
             return "director_dp"
 
         def director_dp(state: MovieProductionState) -> dict[str, Any]:
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="director_dp", status="enter", phase=state.get("phase"), thread_id=rid)
             dur = float(state["duration_sec"])
             budget = compute_budget(dur, {"max_duration_seconds": max(dur, 60.0)})
-            return {"shot_list": build_shot_list(budget, state["beat_sheet"])}
+            out = build_shot_list(budget, state["beat_sheet"])
+            emit_graph_node(graph="CinemaCrewGraph", node="director_dp", status="exit", phase="shots_planned", thread_id=rid)
+            return {"shot_list": out}
 
         def script_supervisor(state: MovieProductionState) -> dict[str, Any]:
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="script_supervisor", status="enter", phase=state.get("phase"), thread_id=rid)
             uid = state["universe_id"]
             statuses: dict[str, str] = {}
             pinned: list[str] = []
@@ -180,17 +215,29 @@ class CinemaCrewGraph:
                 pinned_characters=pinned,
                 plot_mandates=state.get("active_plot_mandates") or None,
             )
+            emit_graph_node(graph="CinemaCrewGraph", node="script_supervisor", status="exit", phase="continuity_checked", thread_id=rid)
             return {"continuity_report": report}
 
         def cost_gate(state: MovieProductionState) -> dict[str, Any]:
-            est = estimate_movie_cost(
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="cost_gate", status="enter", phase=state.get("phase"), thread_id=rid)
+            decision = evaluate_movie_cost_gate(
                 duration_sec=float(state["duration_sec"]),
                 scene_count=len((state.get("beat_sheet") or {}).get("scenes") or []) or 1,
                 render_mode=str(state.get("render_mode") or "hybrid"),
             )
+            next_phase = "awaiting_story_approval" if decision.within_cap else "blocked_budget_cap"
+            emit_graph_node(
+                graph="CinemaCrewGraph",
+                node="cost_gate",
+                status="exit" if decision.within_cap else "error",
+                phase=next_phase,
+                thread_id=rid,
+            )
             return {
-                "cost_estimate": est.to_dict(),
-                "phase": "awaiting_story_approval" if est.within_cap else "blocked_budget_cap",
+                "cost_estimate": decision.breakdown,
+                "cost_gate_decision": decision.to_dict(),
+                "phase": next_phase,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
 
@@ -200,6 +247,8 @@ class CinemaCrewGraph:
             return "human_story_approval"
 
         def human_story_approval(state: MovieProductionState) -> dict[str, Any]:
+            rid = state.get("run_id")
+            emit_graph_node(graph="CinemaCrewGraph", node="human_story_approval", status="interrupt", phase="awaiting_story_approval", thread_id=rid)
             decision = interrupt(
                 {
                     "gate": "Story",
@@ -216,9 +265,17 @@ class CinemaCrewGraph:
                 "note": note,
                 "at": datetime.now(timezone.utc).isoformat(),
             }
+            next_phase = "ready_for_render" if approved else "story_rejected"
+            emit_graph_node(
+                graph="CinemaCrewGraph",
+                node="human_story_approval",
+                status="exit" if approved else "error",
+                phase=next_phase,
+                thread_id=rid,
+            )
             return {
                 "approvals": approvals,
-                "phase": "ready_for_render" if approved else "story_rejected",
+                "phase": next_phase,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
 
@@ -249,14 +306,22 @@ class CinemaCrewGraph:
         outfits: dict[str, str],
         duration_sec: float,
         render_mode: str = "hybrid",
+        channel: str | None = None,
         plot_prompt: str | None = None,
+        prior_episodes_context: str | None = None,
         writer_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Run graph until cast pause, budget block, or LangGraph human Gate A interrupt()."""
         mandates = self._gather_mandates(universe_id, plot_prompt)
+        prior = (
+            prior_episodes_context
+            if prior_episodes_context is not None
+            else self.registry.get_recent_sequel_context(universe_id, limit=3)
+        )
         initial: MovieProductionState = {
             "run_id": run_id,
             "universe_id": universe_id,
+            "channel": (channel or "").strip().upper(),
             "premise": premise,
             "characters": list(characters),
             "outfits": dict(outfits),
@@ -264,6 +329,7 @@ class CinemaCrewGraph:
             "render_mode": render_mode,
             "phase": "intake",
             "active_plot_mandates": mandates,
+            "prior_episodes_context": prior,
             "approvals": {},
         }
         config: Any = {"configurable": {"thread_id": run_id}}

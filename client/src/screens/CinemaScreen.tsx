@@ -48,69 +48,105 @@ export function CinemaScreen() {
   const [traceRunId, setTraceRunId] = useState<string | null>(null);
   const [runs, setRuns] = useState<MovieRun[]>([]);
   const [selected, setSelected] = useState<MovieRun | null>(null);
+  const [episodes, setEpisodes] = useState<
+    Awaited<ReturnType<typeof api.getUniverseEpisodes>>["episodes"]
+  >([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const previews = useCharacterPreviews(universe, detail?.characters ?? EMPTY_CHARACTERS);
 
-  const loadDetail = useCallback(async (id: string) => {
-    if (!id) {
-      setDetail(null);
-      return;
-    }
-    const data = await api.getCinemaUniverse(id);
-    setDetail(data);
-    setProfile(data.default_aspect_ratio === "9:16" ? "movie_9x16" : "movie_16x9");
-    setDuration(data.default_aspect_ratio === "9:16" ? 120 : 180);
-    if (data.characters.length > 0) {
-      setSelectedChars((prev) => {
-        const valid = prev.filter((cid) => data.characters.some((c) => c.id === cid));
-        return valid.length > 0 ? valid : [data.characters[0].id];
-      });
-      const nextOutfits: Record<string, string> = {};
-      for (const c of data.characters) {
-        nextOutfits[c.id] = Object.keys(c.outfits)[0] ?? "default";
+  const loadDetail = useCallback(
+    async (id: string, signal?: AbortSignal) => {
+      if (!id || !active) {
+        setDetail(null);
+        setEpisodes([]);
+        return;
       }
-      setOutfits(nextOutfits);
-    } else {
-      setSelectedChars([]);
-      setOutfits({});
-    }
-  }, []);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [u, r, eff] = await Promise.all([
-        api.listCinemaUniverses(),
-        api.listMovieRuns(),
-        api.getEffectiveConfig(active || undefined).catch(() => null),
+      const [data, epRes] = await Promise.all([
+        api.getCinemaUniverse(id, active, signal),
+        api.getUniverseEpisodes(id, active, signal).catch(() => ({ episodes: [] })),
       ]);
-      if (eff?.values["cinema.render_mode"] === "all_video" || eff?.values["cinema.render_mode"] === "hybrid") {
-        setRenderMode(eff.values["cinema.render_mode"]);
+      if (signal?.aborted) return;
+      setDetail(data);
+      setEpisodes(epRes.episodes ?? []);
+      setProfile(data.default_aspect_ratio === "9:16" ? "movie_9x16" : "movie_16x9");
+      setDuration(data.default_aspect_ratio === "9:16" ? 120 : 180);
+      if (data.characters.length > 0) {
+        setSelectedChars((prev) => {
+          const valid = prev.filter((cid) => data.characters.some((c) => c.id === cid));
+          return valid.length > 0 ? valid : [data.characters[0].id];
+        });
+        const nextOutfits: Record<string, string> = {};
+        for (const c of data.characters) {
+          nextOutfits[c.id] = Object.keys(c.outfits)[0] ?? "default";
+        }
+        setOutfits(nextOutfits);
+      } else {
+        setSelectedChars([]);
+        setOutfits({});
       }
-      if (eff?.values["cinema.visual_backend"]) {
-        setVisualBackend(String(eff.values["cinema.visual_backend"]));
+    },
+    [active],
+  );
+
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!active) {
+        setUniverses([]);
+        setUniverse("");
+        setDetail(null);
+        setEpisodes([]);
+        setRuns([]);
+        setSelected(null);
+        return;
       }
-      if (typeof eff?.values["cinema.require_script_approval"] === "boolean") {
-        setReviewOnly(eff.values["cinema.require_script_approval"]);
+      setError(null);
+      try {
+        const [u, r, eff] = await Promise.all([
+          api.listCinemaUniverses(active, signal),
+          api.listMovieRuns(active, signal),
+          api.getEffectiveConfig(active).catch(() => null),
+        ]);
+        if (signal?.aborted) return;
+        if (eff?.values["cinema.render_mode"] === "all_video" || eff?.values["cinema.render_mode"] === "hybrid") {
+          setRenderMode(eff.values["cinema.render_mode"]);
+        }
+        if (eff?.values["cinema.visual_backend"]) {
+          setVisualBackend(String(eff.values["cinema.visual_backend"]));
+        }
+        if (typeof eff?.values["cinema.require_script_approval"] === "boolean") {
+          setReviewOnly(eff.values["cinema.require_script_approval"]);
+        }
+        setUniverses(u.universes);
+        setUniverse((current) => {
+          const next = current && u.universes.includes(current) ? current : u.universes[0] || "";
+          if (next) void loadDetail(next, signal);
+          else {
+            setDetail(null);
+            setEpisodes([]);
+          }
+          return next;
+        });
+        setRuns(r.runs as MovieRun[]);
+      } catch (e) {
+        if (!signal?.aborted) setError(formatApiError(e));
       }
-      setUniverses(u.universes);
-      setUniverse((current) => {
-        const next = current && u.universes.includes(current) ? current : u.universes[0] || "";
-        if (next) void loadDetail(next);
-        else setDetail(null);
-        return next;
-      });
-      setRuns(r.runs as MovieRun[]);
-    } catch (e) {
-      setError(formatApiError(e));
-    }
-  }, [active, loadDetail]);
+    },
+    [active, loadDetail],
+  );
 
   useEffect(() => {
-    void load();
+    setUniverses([]);
+    setUniverse("");
+    setDetail(null);
+    setEpisodes([]);
+    setRuns([]);
+    setSelected(null);
+    const ctrl = new AbortController();
+    void load(ctrl.signal);
+    return () => ctrl.abort();
   }, [load]);
 
   useEffect(() => {
@@ -176,7 +212,7 @@ export function CinemaScreen() {
 
   const openRun = async (row: MovieRun) => {
     try {
-      setSelected((await api.getMovieRun(row.universe_id, row.run_id)) as MovieRun);
+      setSelected((await api.getMovieRun(row.universe_id, row.run_id, active || undefined)) as MovieRun);
     } catch (e) {
       setError(formatApiError(e));
     }
@@ -248,6 +284,35 @@ export function CinemaScreen() {
             {detail && (
               <div className="row-actions">
                 <span className="badge">{detail.default_aspect_ratio}</span>
+                <span className="badge badge--info">
+                  {detail.story_mode === "standalone"
+                    ? "Standalone Film"
+                    : detail.story_mode === "limited_series"
+                      ? `Part ${Math.min(
+                          (detail.episode_count ?? 0) + (detail.universe_status === "completed" ? 0 : 1),
+                          detail.planned_episodes ?? 2,
+                        )} of ${detail.planned_episodes ?? 2}`
+                      : "Episodic"}
+                </span>
+                {detail.universe_status === "completed" && (
+                  <>
+                    <span className="badge badge--ok">Completed</span>
+                    <button
+                      type="button"
+                      className="btn btn--sm"
+                      disabled={busy}
+                      onClick={() =>
+                        withBusy(async () => {
+                          await api.extendUniverse(universe, 1, active || undefined);
+                          push("Extended universe by +1 episode", "ok");
+                          await loadDetail(universe);
+                        })
+                      }
+                    >
+                      Extend +1 Episode
+                    </button>
+                  </>
+                )}
                 <span className="badge badge--info tabular">{detail.characters.length} cast</span>
                 <span className="badge tabular">
                   {detail.locations?.length ?? 0} location(s)
@@ -256,6 +321,24 @@ export function CinemaScreen() {
               </div>
             )}
           </div>
+          {episodes.length > 0 && (
+            <details className="disclosure">
+              <summary>Episode sequel timeline ({episodes.length})</summary>
+              <div className="disclosure__body">
+                <ol className="stack-xs">
+                  {episodes.map((ep) => (
+                    <li key={ep.run_id} className="muted">
+                      <strong>
+                        Ep {ep.episode_number}: {ep.title}
+                      </strong>
+                      {ep.summary ? ` — ${ep.summary}` : ""}
+                      {ep.cliffhanger ? ` (Cliffhanger: ${ep.cliffhanger})` : ""}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </details>
+          )}
           {error && (
             <p className="badge badge--err badge--wrap" role="alert">
               {error}
@@ -312,7 +395,10 @@ export function CinemaScreen() {
           }
           onCreateUniverse={(payload) =>
             withBusy(async () => {
-              await api.createCinemaUniverse(payload);
+              await api.createCinemaUniverse({
+                ...payload,
+                owner_channel: active || undefined,
+              });
               setUniverse(payload.id);
               push("Universe created", "ok");
               await load();
@@ -320,7 +406,10 @@ export function CinemaScreen() {
           }
           onAddCharacter={(payload) =>
             withBusy(async () => {
-              await api.createCinemaCharacter(universe, payload);
+              await api.createCinemaCharacter(universe, {
+                ...payload,
+                channel: active || undefined,
+              });
               push("Character added", "ok");
               await loadDetail(universe);
             })
@@ -438,6 +527,14 @@ export function CinemaScreen() {
             })
           }
           onResume={resume}
+          onReleased={async () => {
+            if (selected) await openRun(selected);
+            await load();
+          }}
+          onScriptSaved={async () => {
+            if (selected) await openRun(selected);
+            await load();
+          }}
           onOpenTrace={setTraceRunId}
           onJumpToLaunch={() => setTab("launch")}
         />

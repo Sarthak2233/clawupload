@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/shorts_pipeline_flow.workflow.json",
+    "sha256": "ed990962f1b82d248928418d605f3604dd7913b77c06e51ccbffc18c9838b7ce",
+    "bytes": 3991
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/shorts_pipeline_flow.html",
+    "sha256": "ba337dc8bac02d49b0b964f6507240f4f217d78804314b07f2995cda7625c011",
+    "bytes": 873346
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/shorts_pipeline_flow.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/shorts_pipeline_flow.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/shorts_pipeline_flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3767,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Movie Pipeline & Director Re-Edit Architecture (M3–M10+)",
+    "locale": "en",
+    "output": "docs/archify/movie_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "Creator Gates" },
+        "backend": { "label": "Deterministic Core" },
+        "cloud": { "label": "Agentic / GPU Stages" },
+        "security": { "label": "Block / Cap / Pause" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "pre", "label": "Pre-Prod (GPU OFF)" },
+    { "id": "ren", "label": "Render (Cache-Safe)" },
+    { "id": "rev", "label": "Director Loop (GPU OFF)" },
+    { "id": "EX", "label": "Blocks / Gates", "variant": "exception" }
+  ],
+  "mainPath": ["brief", "crew", "ledger", "gate_a", "assemble", "critic", "patch"],
+  "nodes": [
+    { "id": "brief", "lane": "pre", "col": 0, "type": "frontend", "icon": "edit", "label": "Brief & Cast", "sublabel": "LookBible · Mandates" },
+    { "id": "crew", "lane": "pre", "col": 1, "type": "cloud", "icon": "bot", "label": "Crew Graph", "sublabel": "LangGraph · 6 nodes" },
+    { "id": "ledger", "lane": "pre", "col": 2, "type": "backend", "icon": "doc", "label": "State & Prompts", "sublabel": "Ledger · PromptCompiler" },
+    { "id": "gate_a", "lane": "pre", "col": 3, "type": "frontend", "icon": "eye", "label": "Gate A Approval", "sublabel": "Story · Cost Gate" },
+
+    { "id": "assemble", "lane": "ren", "col": 3, "type": "cloud", "icon": "server", "label": "Compose Movie", "sublabel": "I2V chain · MuseTalk" },
+    { "id": "critic", "lane": "rev", "col": 4, "type": "cloud", "icon": "search", "label": "Director Critic", "sublabel": "Frames -> edit_notes" },
+    { "id": "patch", "lane": "rev", "col": 5, "type": "backend", "icon": "tool", "label": "CPU FFmpeg Fix", "sublabel": "trim · slip · grade ($0)" },
+
+    { "id": "blocked", "lane": "EX", "col": 3, "type": "security", "icon": "lock", "label": "Cap / I2V Pause", "sublabel": "blocked_budget_cap" },
+    { "id": "rep_gate", "lane": "EX", "col": 5, "type": "security", "icon": "waiting", "label": "Repair Gate", "sublabel": "Approve dirty_shots" }
+  ],
+  "edges": [
+    { "id": "m1", "from": "brief", "to": "crew", "label": "Premise", "variant": "emphasis" },
+    { "id": "m2", "from": "crew", "to": "ledger", "label": "beat_sheet", "variant": "emphasis" },
+    { "id": "m3", "from": "ledger", "to": "gate_a", "label": "QC + Cost", "variant": "emphasis" },
+    { "id": "m4", "from": "gate_a", "to": "assemble", "label": "Approved", "variant": "emphasis" },
+    { "id": "m5", "from": "gate_a", "to": "blocked", "label": "Over cap", "role": "error", "variant": "security" },
+    { "id": "m6", "from": "assemble", "to": "critic", "label": "final.mp4", "variant": "emphasis" },
+    { "id": "m7", "from": "critic", "to": "patch", "label": "edit_notes", "variant": "emphasis" },
+    { "id": "m8", "from": "patch", "to": "rep_gate", "label": "GPU repairs", "role": "branch", "variant": "security" },
+    { "id": "m9", "from": "rep_gate", "to": "assemble", "label": "dirty_shots", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Cinema Realism Invariants",
+      "items": [
+        "zoom_ratio=0.0 (director_camera_mode=True); burn_subtitles=false; cinema_only catalog reuse.",
+        "Caches both scene_XXX.png and scene_XXX.mp4 — repair runs regenerate dirty_shots only."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Known Opt-In / Pending Hooks",
+      "items": [
+        "expand_shots_with_dop() and audit_continuity(state_ledger=...) are ready in services/cinema/ for wiring into director.py.",
+        "Movie YouTube upload + episode ledger remains pending in Phase M3."
+      ]
+    }
+  ]
+}

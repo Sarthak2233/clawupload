@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "LangGraph Dual-Thread Execution & Human Interrupt Map",
+    "locale": "en",
+    "output": "docs/archify/langgraph_workflow_tracker.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "cloud": { "label": "AI / Critic Nodes" },
+        "backend": { "label": "Deterministic Nodes" },
+        "frontend": { "label": "Human Interrupt Gates" },
+        "security": { "label": "Hard Stop / Cap Exits" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "crew", "label": "CinemaCrewGraph (thread: run_id)" },
+    { "id": "review", "label": "CinemaReviewLoop (thread: run_id:review)" },
+    { "id": "EX", "label": "Interrupt / Stop", "variant": "exception" }
+  ],
+  "mainPath": ["screenwriter", "cast_reconcile", "director_dp", "script_supervisor", "cost_gate", "human_story_approval"],
+  "nodes": [
+    { "id": "screenwriter", "lane": "crew", "col": 0, "type": "cloud", "icon": "ai", "label": "screenwriter", "sublabel": "build_beat_sheet" },
+    { "id": "cast_reconcile", "lane": "crew", "col": 1, "type": "backend", "icon": "person", "label": "cast_reconcile", "sublabel": "auto_cast_policy" },
+    { "id": "director_dp", "lane": "crew", "col": 2, "type": "backend", "icon": "edit", "label": "director_dp", "sublabel": "build_shot_list" },
+    { "id": "script_supervisor", "lane": "crew", "col": 3, "type": "backend", "icon": "search", "label": "script_supervisor", "sublabel": "audit_continuity" },
+    { "id": "cost_gate", "lane": "crew", "col": 4, "type": "backend", "icon": "lock", "label": "cost_gate", "sublabel": "provider-aware cap" },
+    { "id": "human_story_approval", "lane": "crew", "col": 5, "type": "frontend", "icon": "eye", "label": "human_story_approval", "sublabel": "interrupt(Story)" },
+
+    { "id": "critic", "lane": "review", "col": 0, "type": "cloud", "icon": "search", "label": "critic", "sublabel": "edit_notes_vN.json" },
+    { "id": "apply_cpu_patches", "lane": "review", "col": 1, "type": "backend", "icon": "tool", "label": "apply_cpu_patches", "sublabel": "$0 FFmpeg edits" },
+    { "id": "gpu_cost_gate", "lane": "review", "col": 2, "type": "backend", "icon": "lock", "label": "gpu_cost_gate", "sublabel": "repair_jobs vs cap" },
+    { "id": "human_repair_approval", "lane": "review", "col": 3, "type": "frontend", "icon": "eye", "label": "human_repair_approval", "sublabel": "interrupt(Repair)" },
+    { "id": "rerender_dirty_shots", "lane": "review", "col": 4, "type": "cloud", "icon": "server", "label": "rerender_dirty_shots", "sublabel": "dirty_shots only" },
+    { "id": "mark_done", "lane": "review", "col": 5, "type": "backend", "icon": "success", "label": "passed / max_passes", "sublabel": "max_review_passes=2" },
+
+    { "id": "cast_pause", "lane": "EX", "col": 1, "type": "security", "icon": "waiting", "label": "awaiting_casting", "sublabel": "Casting Room lock" },
+    { "id": "cap_block", "lane": "EX", "col": 4, "type": "security", "icon": "stop", "label": "blocked_budget_cap", "sublabel": "Over provider cap" }
+  ],
+  "edges": [
+    { "id": "g1", "from": "screenwriter", "to": "cast_reconcile", "label": "story_planned", "variant": "emphasis" },
+    { "id": "g2", "from": "cast_reconcile", "to": "cast_pause", "label": "paused", "role": "error", "variant": "security" },
+    { "id": "g3", "from": "cast_reconcile", "to": "director_dp", "label": "reconciled", "variant": "emphasis" },
+    { "id": "g4", "from": "director_dp", "to": "script_supervisor", "label": "shot_list", "variant": "emphasis" },
+    { "id": "g5", "from": "script_supervisor", "to": "cost_gate", "label": "continuity", "variant": "emphasis" },
+    { "id": "g6", "from": "cost_gate", "to": "cap_block", "label": "over cap", "role": "error", "variant": "security" },
+    { "id": "g7", "from": "cost_gate", "to": "human_story_approval", "label": "within cap", "variant": "emphasis" },
+
+    { "id": "r1", "from": "human_story_approval", "to": "critic", "label": "After render", "variant": "dashed" },
+    { "id": "r2", "from": "critic", "to": "apply_cpu_patches", "label": "needs_reedit", "variant": "emphasis" },
+    { "id": "r3", "from": "apply_cpu_patches", "to": "gpu_cost_gate", "label": "gpu_notes", "variant": "emphasis" },
+    { "id": "r4", "from": "gpu_cost_gate", "to": "human_repair_approval", "label": "auto=false", "variant": "emphasis" },
+    { "id": "r5", "from": "human_repair_approval", "to": "rerender_dirty_shots", "label": "approved", "variant": "emphasis" },
+    { "id": "r6", "from": "rerender_dirty_shots", "to": "mark_done", "label": "pass >= max", "variant": "emphasis" },
+    { "id": "r7", "from": "rerender_dirty_shots", "to": "critic", "label": "loop", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Checkpointed Persistence",
+      "items": [
+        "Both graphs persist in output/cinema_graph.db via SqliteSaver with distinct thread_ids.",
+        "Resuming Gate A (Command(resume=...)) never re-runs screenwriter or wastes LLM tokens."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Live Workflow Tracking",
+      "items": [
+        "Use docs/workflow_tracker.html to step through every node or load real output/traces/<pipeline>/<run_id>/events.jsonl."
+      ]
+    }
+  ]
+}

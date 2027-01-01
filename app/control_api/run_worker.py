@@ -32,7 +32,7 @@ def execute_payload(payload: dict) -> None:
     dry_run = payload.get("dry_run")
 
     from core.state import state
-    from services.observability.run_trace import bind_run_trace
+    from services.observability.run_trace import bind_run_trace, emit_graph_node
 
     if run_id:
         os.environ["CLAWUPLOAD_RUN_ID"] = run_id
@@ -45,6 +45,12 @@ def execute_payload(payload: dict) -> None:
             channel=channel or None,
             config_snapshot={"niche": niche, "num_scenes": num_scenes, "num_images": num_images, "dry_run": dry_run},
         ):
+            emit_graph_node(
+                graph=pipeline,
+                node="topic_curator" if pipeline == "long" else "topic_store",
+                status="enter",
+                phase="started",
+            )
             if dry_run is not None:
                 os.environ["CLAWUPLOAD_DRY_RUN"] = "1" if dry_run else "0"
             if pipeline == "long":
@@ -93,9 +99,11 @@ def execute_payload(payload: dict) -> None:
                     prompt_override=prompt_override,
                     from_file=from_file and not topic,
                 ).run()
+            emit_graph_node(graph=pipeline, node="youtube_uploader", status="exit", phase="done")
         if run_id:
             update_run(run_id, status="completed", stage="done")
     except Exception as exc:
+        emit_graph_node(graph=pipeline, node="pipeline", status="error", phase="failed", detail={"error": str(exc)[:240]})
         logger.error("Isolated run worker failed (channel=%s run_id=%s): %s", channel, run_id, exc)
         if run_id:
             update_run(run_id, status="failed", error=str(exc))

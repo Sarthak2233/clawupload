@@ -262,6 +262,13 @@ def estimate_vertical_cost(
         "total_1x_usd": total_1x,
         "total_with_retakes_usd": total_retakes,
         "if_colab_offline_usd": if_colab_offline_usd,
+        "runpod_batch_estimate": _estimate_runpod_equiv(
+            stills=stills,
+            video_clips=video_clips,
+            tts_lines=max(1, scenes),
+            lipsync_clips=int(round(video_secs * 0.35 / 5.0)) if pipe == "movie" else 0,
+            openrouter_usd=if_colab_offline_usd if if_colab_offline_usd > 0 else total_1x,
+        ),
         "max_movie_cost_usd": round(cap_usd, 2) if cap_usd is not None else None,
         "within_cap": within_cap,
         "colab_hub_online": hub_online,
@@ -273,3 +280,47 @@ def estimate_vertical_cost(
         },
         "items": items,
     }
+
+
+def _estimate_runpod_equiv(
+    *,
+    stills: int,
+    video_clips: int,
+    tts_lines: int,
+    lipsync_clips: int,
+    openrouter_usd: float,
+) -> dict[str, Any]:
+    try:
+        from services.compute_hub.models import HubJob
+        from services.runpod.api_client import pick_gpu_candidate
+        from services.runpod.batch_planner import build_batch_plan
+
+        pref, _ = resolve_setting_with_source("runpod.gpu_preference")
+        spot, _ = resolve_setting_with_source("runpod.prefer_spot")
+        mode, _ = resolve_setting_with_source("runpod.storage_mode")
+        cap, _ = resolve_setting_with_source("runpod.max_session_usd")
+        jobs = (
+            [HubJob(job_id=f"s{i}", project="clawupload", task_type="comfy_still") for i in range(max(0, stills))]
+            + [HubJob(job_id=f"v{i}", project="clawupload", task_type="tts_batch") for i in range(max(0, tts_lines))]
+            + [HubJob(job_id=f"c{i}", project="clawupload", task_type="comfy_clip") for i in range(max(0, video_clips))]
+            + [HubJob(job_id=f"l{i}", project="clawupload", task_type="musetalk_lipsync") for i in range(max(0, lipsync_clips))]
+        )
+        chosen = pick_gpu_candidate(str(pref or "auto_value"), prefer_spot=bool(True if spot is None else spot))
+        plan = build_batch_plan(
+            jobs,
+            gpu_key=str(chosen["key"]),
+            spot=bool(True if spot is None else spot),
+            storage_mode=str(mode or "ephemeral"),
+            max_session_usd=float(cap or 5.0),
+        )
+        savings = round(((openrouter_usd - plan.estimated_usd) / openrouter_usd) * 100.0, 1) if openrouter_usd > 0 else 0.0
+        return {
+            "gpu_key": plan.gpu_key,
+            "gpu_label": plan.gpu_label,
+            "spot": plan.spot,
+            "estimated_usd": plan.estimated_usd,
+            "total_minutes": plan.total_minutes,
+            "savings_pct": max(0.0, savings),
+        }
+    except Exception:
+        return {}

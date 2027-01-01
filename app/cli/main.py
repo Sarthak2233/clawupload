@@ -687,14 +687,27 @@ def universe_init(
     universe_id: str = typer.Argument(...),
     display_name: Optional[str] = typer.Option(None, "--display-name"),
     aspect: str = typer.Option("16:9", "--aspect", help="default_aspect_ratio"),
+    owner_channel: Optional[str] = typer.Option(None, "--channel", "--owner-channel", help="Owning channel ID"),
+    story_mode: str = typer.Option("episodic", "--story-mode", help="standalone | limited_series | episodic"),
+    planned_episodes: Optional[int] = typer.Option(None, "--planned-episodes", help="Total parts for limited_series"),
 ):
     from services.universe.registry import UniverseRegistry
 
     reg = UniverseRegistry()
     try:
-        path = reg.init_universe(universe_id, display_name=display_name, default_aspect_ratio=aspect)
+        path = reg.init_universe(
+            universe_id,
+            display_name=display_name,
+            default_aspect_ratio=aspect,
+            owner_channel=owner_channel,
+            story_mode=story_mode,
+            planned_episodes=planned_episodes,
+        )
     except FileExistsError:
         rprint(f"[red]Universe already exists:[/red] {universe_id}")
+        raise typer.Exit(code=1)
+    except ValueError as exc:
+        rprint(f"[red]Invalid universe config:[/red] {exc}")
         raise typer.Exit(code=1)
     rprint(f"[green]Created universe at[/green] {path}")
 
@@ -1127,6 +1140,63 @@ def channels_activate(channel: str = typer.Argument(..., help="Channel id, e.g. 
     os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = ch
     state.set("active_configurations.active_channel_id", ch)
     rprint(f"[green]Active channel:[/green] {ch}")
+
+
+@channels_app.command("claim")
+def channels_claim(
+    channel: str = typer.Option(..., "--channel", help="Target owning channel ID"),
+    universe: Optional[str] = typer.Option(None, "--universe", help="Legacy universe ID to assign"),
+    movie_run: Optional[str] = typer.Option(None, "--movie-run", help="Legacy movie run as <universe>/<run_id>"),
+    long_niche: Optional[str] = typer.Option(None, "--long-niche", help="Copy global topics/long_<niche>.txt into channel queue"),
+):
+    """Explicitly claim legacy unowned universes, movie runs, or Long queues into one channel."""
+    import json as _json
+    import shutil as _shutil
+    from pathlib import Path as _Path
+
+    ch = channel.strip().upper()
+    if not ch:
+        rprint("[red]--channel is required[/red]")
+        raise typer.Exit(code=1)
+    if not any((universe, movie_run, long_niche)):
+        rprint("[yellow]Specify at least one of --universe, --movie-run, or --long-niche.[/yellow]")
+        raise typer.Exit(code=1)
+
+    if universe:
+        from services.universe.registry import UniverseRegistry
+
+        try:
+            UniverseRegistry().assign_universe_channel(universe, ch)
+            rprint(f"[green]Claimed universe[/green] {universe} -> {ch}")
+        except Exception as exc:
+            rprint(f"[red]Failed claiming universe {universe}:[/red] {exc}")
+            raise typer.Exit(code=1)
+
+    if movie_run:
+        parts = movie_run.split("/", 1)
+        if len(parts) != 2:
+            rprint("[red]--movie-run must be formatted as <universe>/<run_id>[/red]")
+            raise typer.Exit(code=1)
+        mp = _Path("output") / "movies" / parts[0] / parts[1] / "manifest.json"
+        if not mp.is_file():
+            rprint(f"[red]Missing manifest:[/red] {mp}")
+            raise typer.Exit(code=1)
+        data = _json.loads(mp.read_text(encoding="utf-8"))
+        data["channel"] = ch
+        mp.write_text(_json.dumps(data, indent=2), encoding="utf-8")
+        rprint(f"[green]Claimed movie run[/green] {movie_run} -> {ch}")
+
+    if long_niche:
+        from services.content.topic_store import long_topics_file_path
+
+        src = long_topics_file_path(long_niche)
+        if not src.is_file():
+            rprint(f"[red]Global Long queue not found:[/red] {src}")
+            raise typer.Exit(code=1)
+        dst = long_topics_file_path(long_niche, channel=ch)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        _shutil.copy2(src, dst)
+        rprint(f"[green]Copied Long queue[/green] {src.name} -> {dst.name}")
 
 
 catalog_app = typer.Typer(help="Studio catalog (publish reuse DB)")
@@ -1578,6 +1648,185 @@ def hub_ingest(
 
     copied = ComputeHubClient().ingest_job(job_id, dest, project=project)
     rprint(f"[green]Ingested {len(copied)} file(s)[/green] into {dest}")
+
+
+runpod_app = typer.Typer(help="Ephemeral RunPod batch GPU plane (REST API v2 + R2 mailbox)")
+app.add_typer(runpod_app, name="runpod")
+
+
+@runpod_app.command("status")
+def runpod_status_cmd(channel: Optional[str] = typer.Option(None, "--channel")):
+    """Show active RunPod pods, pending R2 queue count, and spend cap."""
+    from services.runpod.watchdog import build_default_watchdog
+
+    wd = build_default_watchdog(channel)
+    active = wd.active_sessions()
+    pending = wd.mailbox.list_pending_jobs()
+    rprint(f"Pending batch jobs: {len(pending)} | Active pods: {len(active)}")
+    for s in active:
+        rprint(
+            f"  [yellow]{s['pod_id']}[/yellow] ({s['gpu_key']}) "
+            f"{s['elapsed_minutes']}m · ${s['estimated_usd']:.4f} / ${s['max_session_usd']:.2f}"
+        )
+
+
+@runpod_app.command("plan")
+def runpod_plan_cmd(
+    channel: Optional[str] = typer.Option(None, "--channel"),
+    spot: bool = typer.Option(True, "--spot/--on-demand"),
+):
+    """Compare stage-batched RunPod cost across RTX 4090, L40S, and H100 vs. OpenRouter."""
+    from services.runpod.batch_planner import build_batch_plan
+    from services.runpod.watchdog import build_default_watchdog
+
+    wd = build_default_watchdog(channel)
+    jobs = wd.mailbox.list_pending_jobs()
+    for gpu_key in ("rtx_4090", "l40s", "h100_80gb"):
+        p = build_batch_plan(jobs, gpu_key=gpu_key, spot=spot)
+        rprint(
+            f"{p.gpu_label}: ~{p.total_minutes:.1f} min · ${p.estimated_usd:.2f} "
+            f"(vs OpenRouter ${p.equivalent_openrouter_usd:.2f}, save {p.savings_pct:.0f}%)"
+        )
+
+
+@runpod_app.command("launch")
+def runpod_launch_cmd(
+    channel: Optional[str] = typer.Option(None, "--channel"),
+    gpu: Optional[str] = typer.Option(None, "--gpu", help="l40s | h100_80gb | rtx_4090"),
+    spot: bool = typer.Option(True, "--spot/--on-demand"),
+    max_usd: float = typer.Option(5.0, "--max-usd", help="Hard cap blocking launch & auto-terminating pod"),
+):
+    """Launch an ephemeral RunPod batch pod (REST v2, volumeInGb=0, auto-terminate on drain)."""
+    from services.runpod.watchdog import build_default_watchdog
+    from services.storage.channel_credentials import resolve_r2_config
+
+    wd = build_default_watchdog(channel)
+    r2 = resolve_r2_config(channel)
+    res = wd.launch_batch_session(
+        channel=channel,
+        gpu_key=gpu,
+        spot=spot,
+        max_session_usd=max_usd,
+        r2_env={
+            "R2_ENDPOINT": r2.get("endpoint", ""),
+            "R2_BUCKET": r2.get("bucket", ""),
+            "R2_ACCESS_KEY_ID": r2.get("access_key_id", ""),
+            "R2_SECRET_ACCESS_KEY": r2.get("secret_access_key", ""),
+        },
+    )
+    rprint(f"[green]Launched {res['session']['pod_id']}[/green] ({res['session']['gpu_key']})")
+
+
+@runpod_app.command("stop")
+def runpod_stop_cmd(channel: Optional[str] = typer.Option(None, "--channel")):
+    """Emergency-terminate all active RunPod batch pods ($0/hr, $0/mo)."""
+    stopped = build_default_watchdog_cli(channel).emergency_stop_all()
+    rprint(f"[green]Terminated {len(stopped)} pod(s):[/green] {', '.join(stopped) or 'none active'}")
+
+
+@runpod_app.command("enqueue")
+def runpod_enqueue_cmd(
+    universe: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+    dirty_only: bool = typer.Option(False, "--dirty-only"),
+    resolution: str = typer.Option("480p", "--resolution"),
+    channel: Optional[str] = typer.Option(None, "--channel"),
+):
+    """Queue a movie run (or only its dirty shots from latest edit_notes) for RunPod."""
+    import json as _json
+    from pathlib import Path as _Path
+
+    from services.runpod.producer_bridge import enqueue_movie_batch
+    from services.storage.channel_credentials import resolve_r2_config
+
+    run_dir = _Path("output/movies") / universe / run_id
+    beat_sheet = _json.loads((run_dir / "beat_sheet.json").read_text(encoding="utf-8"))
+    shot_list = _json.loads((run_dir / "shot_list.json").read_text(encoding="utf-8"))
+    dirty: set[int] | None = None
+    edit_notes = None
+    if dirty_only:
+        notes_files = sorted(run_dir.glob("edit_notes_v*.json"))
+        if notes_files:
+            latest = _json.loads(notes_files[-1].read_text(encoding="utf-8"))
+            dirty = {int(x) for x in (latest.get("dirty_shots") or [])}
+            edit_notes = [x for x in (latest.get("gpu_notes") or [])]
+    res = enqueue_movie_batch(
+        run_id=run_id,
+        beat_sheet=beat_sheet,
+        shot_list=shot_list,
+        dirty_shots=dirty,
+        edit_notes=edit_notes,
+        resolution=resolution,
+        r2_config=resolve_r2_config(channel),
+    )
+    rprint(f"[green]Enqueued {res['enqueued']} job(s)[/green] (skipped={res['skipped']})")
+
+
+@runpod_app.command("sync")
+def runpod_sync_cmd(
+    universe: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+    channel: Optional[str] = typer.Option(None, "--channel"),
+    keep_remote: bool = typer.Option(False, "--keep-remote"),
+):
+    """Pull completed RunPod outputs into temp/movies/<run_id>/ and clean R2 transit."""
+    from services.runpod.producer_bridge import sync_movie_outputs
+    from services.storage.channel_credentials import resolve_r2_config
+
+    _ = universe
+    res = sync_movie_outputs(
+        run_id=run_id,
+        dest_root=f"temp/movies/{run_id}",
+        r2_config=resolve_r2_config(channel),
+        cleanup_remote=not keep_remote,
+    )
+    rprint(f"[green]Synced {res['files_synced']} file(s)[/green] for run {run_id}")
+
+
+@movie_app.command("review")
+def movie_review_cmd(
+    universe: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+):
+    """Run the CPU/Vision Director Critic loop (GPU OFF) and write edit_notes_vN.json."""
+    import json as _json
+    from pathlib import Path as _Path
+
+    from services.production_harness.review_loop import CinemaReviewLoop
+
+    run_dir = _Path("output/movies") / universe / run_id
+    beat_sheet = _json.loads((run_dir / "beat_sheet.json").read_text(encoding="utf-8"))
+    shot_list = _json.loads((run_dir / "shot_list.json").read_text(encoding="utf-8"))
+    st = CinemaReviewLoop().start(
+        run_id=run_id,
+        run_dir=str(run_dir),
+        clips_dir=f"temp/movies/{run_id}/clips",
+        video_path=str(run_dir / "final.mp4"),
+        beat_sheet=beat_sheet,
+        shot_list=shot_list,
+    )
+    rprint(f"Review phase: [cyan]{st.get('phase')}[/cyan] · dirty_shots={st.get('dirty_shots')}")
+
+
+@movie_app.command("approve-repair")
+def movie_approve_repair_cmd(
+    universe: str = typer.Option(..., "--universe"),
+    run_id: str = typer.Option(..., "--run-id"),
+    reject: bool = typer.Option(False, "--reject"),
+    note: str = typer.Option("", "--note"),
+):
+    """Approve or reject a pending GPU repair batch after Director Critic review."""
+    from services.production_harness.review_loop import CinemaReviewLoop
+
+    _ = universe
+    st = CinemaReviewLoop().resume_after_repair_approval(run_id, approved=not reject, note=note)
+    rprint(f"Repair decision recorded · phase=[cyan]{st.get('phase')}[/cyan]")
+
+
+def build_default_watchdog_cli(channel: Optional[str]):
+    from services.runpod.watchdog import build_default_watchdog
+
+    return build_default_watchdog(channel)
 
 
 if __name__ == "__main__":

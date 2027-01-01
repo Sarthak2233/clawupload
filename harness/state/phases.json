@@ -93,7 +93,7 @@
         "all_video"
       ],
       "default_mode": "hybrid",
-      "primary_video_model": "bytedance/seedance-1-5-pro",
+      "primary_video_model": "bytedance/seedance-2.5-flash",
       "max_movie_cost_usd_default": 20.0,
       "allow_t2v_fallback_default": false,
       "lipsync_failover": {

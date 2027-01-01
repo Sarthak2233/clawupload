@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/control_plane_and_state.architecture.json",
+    "sha256": "378ed76cc7b70dc1077995ae1caa96e8cf0ca74042e4156556f62f77b772d900",
+    "bytes": 5858
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/control_plane_and_state.html",
+    "sha256": "83ce6be30ffbe4de1f05fb9626f12b9b3e3378c779a23d9870500a4ce10f0870",
+    "bytes": 888244
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"PATCH /v1/config\" line runs 3 px from the top edge of \"Secrets Screen\" for 211 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 1,
+        "id": "c2",
+        "from": "routing_ui",
+        "to": "api_cfg",
+        "path": "/connections/1"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "secrets_ui",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 3,
+            "overlapLengthPx": 211
+          },
+          {
+            "componentId": "secrets_ui",
+            "side": "left",
+            "segmentIndex": 1,
+            "distancePx": 3,
+            "overlapLengthPx": 17
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"PUT redacted\" line runs 2 px from the top edge of \"Isolated Per-Channel Execution\" for 99 px (closest of 5 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 2,
+        "id": "c3",
+        "from": "secrets_ui",
+        "to": "ch_creds",
+        "path": "/connections/2"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "Isolated Per-Channel Execution",
+            "frameKind": "security-group",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 3,
+            "distancePx": 2,
+            "overlapLengthPx": 99
+          },
+          {
+            "componentId": "state",
+            "side": "right",
+            "segmentIndex": 2,
+            "distancePx": 3,
+            "overlapLengthPx": 60
+          },
+          {
+            "frameLabel": "Single Precedence: .env > Channel > Global > Default",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "top",
+            "segmentIndex": 1,
+            "distancePx": 8,
+            "overlapLengthPx": 443
+          },
+          {
+            "frameLabel": "Single Precedence: .env > Channel > Global > Default",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "right",
+            "segmentIndex": 2,
+            "distancePx": 15,
+            "overlapLengthPx": 96
+          },
+          {
+            "componentId": "ch_creds",
+            "side": "top",
+            "segmentIndex": 3,
+            "distancePx": 24,
+            "overlapLengthPx": 99
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Top override\" line runs 2 px from the top edge of \"Single Precedence: .env > Channel > Global > Default\" for 494 px (closest of 3 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 6,
+        "id": "c7",
+        "from": "env",
+        "to": "eff",
+        "path": "/connections/6"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "Single Precedence: .env > Channel > Global > Default",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 2,
+            "overlapLengthPx": 494
+          },
+          {
+            "componentId": "presets",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "eff",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 78
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"PUT /scheduler\" line runs 19 px from the bottom edge of \"ComputeRoutingPanel\" for 212 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "id": "c8",
+        "from": "api_cfg",
+        "to": "sched",
+        "path": "/connections/7"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "routing_ui",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 19,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "secrets_ui",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 19,
+            "overlapLengthPx": 212
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Fallback\" line runs 8 px from the top edge of \"Isolated Per-Channel Execution\" for 661 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 11,
+        "id": "c12",
+        "from": "env",
+        "to": "ch_creds",
+        "path": "/connections/11"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "Isolated Per-Channel Execution",
+            "frameKind": "security-group",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 8,
+            "overlapLengthPx": 661
+          },
+          {
+            "componentId": "ch_creds",
+            "side": "left",
+            "segmentIndex": 3,
+            "distancePx": 24,
+            "overlapLengthPx": 13
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 5,
+    "shown": 5,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/control_plane_and_state.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/control_plane_and_state.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/control_plane_and_state.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5137,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 4,
+      "routesOverSuggestedBends": 5
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "c3",
+            "from": "secrets_ui",
+            "to": "ch_creds",
+            "label": "PUT redacted",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "c4",
+            "from": "api_cfg",
+            "to": "eff",
+            "label": "GET /effective",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            924,
+            202
+          ]
+        },
+        {
+          "left": {
+            "id": "c3",
+            "from": "secrets_ui",
+            "to": "ch_creds",
+            "label": "PUT redacted",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "c8",
+            "from": "api_cfg",
+            "to": "sched",
+            "label": "PUT /scheduler",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            826,
+            123
+          ]
+        },
+        {
+          "left": {
+            "id": "c7",
+            "from": "env",
+            "to": "eff",
+            "label": "Top override",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "right": {
+            "id": "c8",
+            "from": "api_cfg",
+            "to": "sched",
+            "label": "PUT /scheduler",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            347,
+            212
+          ]
+        },
+        {
+          "left": {
+            "id": "c8",
+            "from": "api_cfg",
+            "to": "sched",
+            "label": "PUT /scheduler",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "right": {
+            "id": "c12",
+            "from": "env",
+            "to": "ch_creds",
+            "label": "Fallback",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            347,
+            286.02943725152284
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "c2",
+            "from": "routing_ui",
+            "to": "api_cfg",
+            "label": "PATCH /v1/config",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 4,
+          "stretch": 1.079,
+          "directCorridorBlockers": [
+            {
+              "id": "secrets_ui",
+              "label": "Secrets Screen",
+              "box": [
+                712,
+                28,
+                228,
+                76
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "c3",
+            "from": "secrets_ui",
+            "to": "ch_creds",
+            "label": "PUT redacted",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "bends": 4,
+          "stretch": 1.331
+        },
+        {
+          "relationship": {
+            "id": "c7",
+            "from": "env",
+            "to": "eff",
+            "label": "Top override",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 3,
+          "stretch": 1.085,
+          "directCorridorBlockers": [
+            {
+              "id": "presets",
+              "label": "routing_presets.py",
+              "box": [
+                376,
+                236,
+                228,
+                76
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "c8",
+            "from": "api_cfg",
+            "to": "sched",
+            "label": "PUT /scheduler",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "c12",
+            "from": "env",
+            "to": "ch_creds",
+            "label": "Fallback",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 4,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "secrets_ui → ch_creds crosses api_cfg → eff. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "secrets_ui → ch_creds crosses api_cfg → sched. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "env → eff crosses api_cfg → sched. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "api_cfg → sched crosses env → ch_creds. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "secrets_ui → ch_creds needs 4 bends. If the detour is confusing, move node secrets_ui or ch_creds to align their centers on one row or column.",
+      "api_cfg → sched needs 4 bends. If the detour is confusing, move node api_cfg or sched to align their centers on one row or column.",
+      "env → ch_creds needs 4 bends. If the detour is confusing, move node env or ch_creds to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

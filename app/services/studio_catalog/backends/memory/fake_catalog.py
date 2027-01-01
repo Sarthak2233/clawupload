@@ -188,6 +188,41 @@ class FakeStudioCatalog:
             cinema_generations=len(self._cinema_generations),
         )
 
+    def publish_stats(self, *, channel: str | None = None) -> dict[str, int]:
+        ch = (channel or "").strip().upper()
+        if not ch:
+            c = self.table_counts()
+            return {
+                "publish_runs": c.publish_runs,
+                "generations": c.publish_generations,
+                "blobs": c.media_blobs,
+            }
+        run_ids = {rid for rid, r in self.runs.items() if (r.channel or "").strip().upper() == ch}
+        gens = [g for g in self.generations if g.run_id in run_ids]
+        blob_ids = {g.blob_id for g in gens if g.blob_id}
+        return {
+            "publish_runs": len(run_ids),
+            "generations": len(gens),
+            "blobs": len(blob_ids),
+        }
+
+    def cinema_stats(self, *, universe_ids: list[str] | None = None) -> dict[str, int]:
+        if universe_ids is None:
+            c = self.table_counts()
+            return {
+                "cinema_universes": c.cinema_universes,
+                "cinema_runs": c.cinema_runs,
+                "cinema_generations": c.cinema_generations,
+            }
+        allowed = set(universe_ids)
+        if not allowed:
+            return {"cinema_universes": 0, "cinema_runs": 0, "cinema_generations": 0}
+        return {
+            "cinema_universes": sum(1 for uid in self._cinema_universes if uid in allowed),
+            "cinema_runs": sum(1 for r in self._cinema_runs.values() if r.universe_id in allowed),
+            "cinema_generations": sum(1 for g in self._cinema_generations if g.universe_id in allowed),
+        }
+
     def create_run(self, run: PublishRun) -> None:
         self.runs[run.id] = run
 

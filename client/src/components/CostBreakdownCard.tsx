@@ -183,6 +183,22 @@ export function CostBreakdownCard({
           If Colab goes offline: ~${data.if_colab_offline_usd.toFixed(3)} via OpenRouter failover.
         </p>
       )}
+
+      {data.runpod_batch_estimate && data.runpod_batch_estimate.estimated_usd > 0 && (
+        <div className="row-between hint tabular">
+          <span>
+            RunPod Batch ({data.runpod_batch_estimate.gpu_key}
+            {data.runpod_batch_estimate.spot ? " Spot" : ""}): ~
+            {data.runpod_batch_estimate.total_minutes.toFixed(0)}m
+          </span>
+          <span className="badge badge--ok">
+            ~${data.runpod_batch_estimate.estimated_usd.toFixed(2)}
+            {data.runpod_batch_estimate.savings_pct > 0
+              ? ` · save ${data.runpod_batch_estimate.savings_pct.toFixed(0)}%`
+              : ""}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

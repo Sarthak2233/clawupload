@@ -1,0 +1,170 @@
+# Non-secret RunPod hardware profiles and budget-saving defaults.
+# Never store RUNPOD_API_KEY, R2 keys, OPENROUTER_API_KEY, or OAuth tokens here.
+# Note: RTX 5090 (Blackwell sm_120) requires PyTorch cu128+ inside a custom worker_image.
+
+api_base_url: "https://api.runpod.io/v2"
+default_image: "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
+
+defaults:
+  storage_mode: "ephemeral"          # ephemeral ($0 idle) | network_volume
+  auto_launch_pod: false             # strictly manual launch unless user opts in
+  auto_resume_spot: false            # notify + 1-click resume on Spot preemption
+  auto_terminate_on_drain: true      # DELETE /v2/pods/{id} when queue drains
+  r2_keep_outputs_after_sync: false  # auto-clean R2 transit box to stay in 10 GB free tier
+  max_session_usd: 5.0
+  max_session_minutes: 90
+  idle_timeout_sec: 120
+  container_disk_gb: 80
+  download_minutes_ephemeral: 2.5
+  download_minutes_network_volume: 0.5
+
+gpu_preference_orders:
+  auto_value: [rtx_5090, rtx_4090, l40s, h100_80gb]
+  fastest: [h100_80gb, rtx_5090, l40s, rtx_4090]
+  cheapest: [rtx_4090, rtx_5090, l40s, h100_80gb]
+
+gpus:
+  rtx_4090:
+    runpod_id: "NVIDIA GeForce RTX 4090"
+    label: "RTX 4090 (24 GB · Cheapest Draft)"
+    vram_gb: 24
+    spot_hourly_usd: 0.34
+    ondemand_hourly_usd: 0.69
+    recommended_resolution: "480p"
+    sec_per_still: 4.0
+    sec_per_tts_line: 3.0
+    sec_per_5s_clip: 159.0
+    sec_per_5s_clip_480p: 43.0
+    sec_per_5s_clip_720p: 159.0
+    sec_per_lipsync_clip: 15.0
+    sec_per_whisper_job: 4.0
+    sec_per_inpaint: 10.0
+    sec_per_ipadapter: 12.0
+    sec_per_controlnet: 150.0
+    sec_per_upscale: 8.0
+    sec_per_rife: 5.0
+
+  rtx_5090:
+    runpod_id: "NVIDIA GeForce RTX 5090"
+    label: "RTX 5090 (32 GB · Best Balance, cu128+)"
+    vram_gb: 32
+    spot_hourly_usd: 0.69
+    ondemand_hourly_usd: 1.39
+    recommended_resolution: "720p"
+    requires_cuda_min: "12.8"
+    sec_per_still: 2.5
+    sec_per_tts_line: 2.0
+    sec_per_5s_clip: 116.0
+    sec_per_5s_clip_480p: 32.0
+    sec_per_5s_clip_720p: 116.0
+    sec_per_lipsync_clip: 9.0
+    sec_per_whisper_job: 2.5
+    sec_per_inpaint: 7.0
+    sec_per_ipadapter: 8.0
+    sec_per_controlnet: 110.0
+    sec_per_upscale: 5.0
+    sec_per_rife: 3.5
+
+  l40s:
+    runpod_id: "NVIDIA L40S"
+    label: "L40S (48 GB · High VRAM)"
+    vram_gb: 48
+    spot_hourly_usd: 0.79
+    ondemand_hourly_usd: 1.19
+    recommended_resolution: "720p"
+    sec_per_still: 2.5
+    sec_per_tts_line: 2.0
+    sec_per_5s_clip: 143.0
+    sec_per_5s_clip_480p: 40.0
+    sec_per_5s_clip_720p: 143.0
+    sec_per_lipsync_clip: 8.0
+    sec_per_whisper_job: 2.5
+    sec_per_inpaint: 7.0
+    sec_per_ipadapter: 9.0
+    sec_per_controlnet: 135.0
+    sec_per_upscale: 6.0
+    sec_per_rife: 4.0
+
+  h100_80gb:
+    runpod_id: "NVIDIA H100 80GB HBM3"
+    label: "H100 (80 GB · Fastest)"
+    vram_gb: 80
+    spot_hourly_usd: 1.99
+    ondemand_hourly_usd: 3.51
+    recommended_resolution: "720p"
+    sec_per_still: 1.5
+    sec_per_tts_line: 1.2
+    sec_per_5s_clip: 74.0
+    sec_per_5s_clip_480p: 20.0
+    sec_per_5s_clip_720p: 74.0
+    sec_per_lipsync_clip: 5.0
+    sec_per_whisper_job: 1.5
+    sec_per_inpaint: 4.0
+    sec_per_ipadapter: 5.0
+    sec_per_controlnet: 68.0
+    sec_per_upscale: 3.5
+    sec_per_rife: 2.0
+
+stage_order:
+  - comfy_still
+  - comfy_inpaint
+  - comfy_ipadapter
+  - tts_batch
+  - tts_voice_design
+  - comfy_clip
+  - comfy_controlnet
+  - musetalk_lipsync
+  - comfy_upscale
+  - rife_interpolate
+  - whisper_transcribe
+
+# Models downloaded on demand per present stage (ephemeral /tmp/models -> $0 when terminated).
+model_manifest:
+  comfy_still:
+    repo_id: "black-forest-labs/FLUX.1-schnell"
+    approx_gb: 12
+  comfy_inpaint:
+    repo_id: "black-forest-labs/FLUX.1-Fill-dev"
+    approx_gb: 12
+  comfy_ipadapter:
+    repo_id: "XLabs-AI/flux-ip-adapter"
+    approx_gb: 2
+  tts_batch:
+    repo_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    approx_gb: 4
+  tts_voice_design:
+    repo_id: "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    approx_gb: 4
+  comfy_clip:
+    repo_id: "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
+    lora_repo: "lightx2v/Wan2.2-Lightning"
+    approx_gb: 18
+  comfy_controlnet:
+    repo_id: "Wan-AI/Wan2.2-Fun-Control"
+    approx_gb: 18
+  musetalk_lipsync:
+    repo_id: "TMElyralab/MuseTalk"
+    approx_gb: 3
+  comfy_upscale:
+    repo_id: "ai-forever/Real-ESRGAN"
+    approx_gb: 1
+  rife_interpolate:
+    repo_id: "hzwer/Practical-RIFE"
+    approx_gb: 1
+  whisper_transcribe:
+    repo_id: "Systran/faster-whisper-large-v3-turbo"
+    approx_gb: 2
+
+openrouter_comparison_usd:
+  comfy_still: 0.0336
+  comfy_inpaint: 0.04
+  comfy_ipadapter: 0.04
+  tts_batch: 0.012
+  tts_voice_design: 0.02
+  comfy_clip: 0.715           # 5s @ $0.143/s (seedance-2.5-flash 720p)
+  comfy_clip_480p: 0.3363     # 5s @ $0.06726/s (seedance-2.5-flash 480p)
+  comfy_controlnet: 0.715
+  musetalk_lipsync: 0.3475    # 5s @ $0.0695/s (gemini-omni-1.2-flash)
+  comfy_upscale: 0.03
+  rife_interpolate: 0.02
+  whisper_transcribe: 0.005

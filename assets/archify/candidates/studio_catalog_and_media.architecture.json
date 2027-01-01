@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Studio Catalog, studio_media Spine & 9 Fitness Sensors",
+    "locale": "en",
+    "output": "assets/archify/studio_catalog_and_media.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Vertical Callers & Spine"
+        },
+        "security": {
+          "label": "Strict Boundaries & Sensors"
+        },
+        "database": {
+          "label": "SQLite & Blob Store"
+        },
+        "cloud": {
+          "label": "Visual Backends"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "studio_catalog (Single api.py Import Boundary)",
+      "wraps": [
+        "pub_svc",
+        "cin_svc",
+        "db",
+        "blobs"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "studio_media Visual Spine",
+      "wraps": [
+        "router",
+        "or_b",
+        "hub_b",
+        "comfy_b"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "shorts_long",
+      "row": 0,
+      "col": 0,
+      "type": "backend",
+      "icon": "server",
+      "label": "Shorts & Long",
+      "sublabel": "publish vertical only"
+    },
+    {
+      "id": "movie",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "star",
+      "label": "Movie Pipeline",
+      "sublabel": "cinema_only mode"
+    },
+    {
+      "id": "api_gate",
+      "row": 0,
+      "col": 2,
+      "type": "security",
+      "icon": "security",
+      "label": "services.studio_catalog.api",
+      "sublabel": "Only allowed import"
+    },
+    {
+      "id": "sensors",
+      "row": 0,
+      "col": 3,
+      "type": "security",
+      "icon": "eye",
+      "label": "9 Fitness Sensors",
+      "sublabel": "harness/verify.sh Layer 1"
+    },
+    {
+      "id": "pub_svc",
+      "row": 1,
+      "col": 0,
+      "type": "backend",
+      "icon": "search",
+      "label": "PublishReuseService",
+      "sublabel": "cross-channel hash + sim"
+    },
+    {
+      "id": "cin_svc",
+      "row": 1,
+      "col": 1,
+      "type": "backend",
+      "icon": "lock",
+      "label": "CinemaCanonReuse",
+      "sublabel": "universe_id scoped"
+    },
+    {
+      "id": "db",
+      "row": 1,
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "clawupload_studio.db",
+      "sublabel": "14 tables \u00b7 3 migrations"
+    },
+    {
+      "id": "blobs",
+      "row": 1,
+      "col": 3,
+      "type": "database",
+      "icon": "bucket",
+      "label": "media_blobs Archive",
+      "sublabel": "output/archive/blobs/ SHA-256"
+    },
+    {
+      "id": "router",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "studio_media.router",
+      "sublabel": "resolve_visual_backend"
+    },
+    {
+      "id": "or_b",
+      "row": 2,
+      "col": 1,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "OpenRouter Backend",
+      "sublabel": "seedance-2.5 \u00b7 gemini-3.1"
+    },
+    {
+      "id": "hub_b",
+      "row": 2,
+      "col": 2,
+      "type": "cloud",
+      "icon": "sync",
+      "label": "Colab Hub Backend",
+      "sublabel": "Drive mailbox failover"
+    },
+    {
+      "id": "comfy_b",
+      "row": 2,
+      "col": 3,
+      "type": "cloud",
+      "icon": "tool",
+      "label": "ComfyUI Backend",
+      "sublabel": "HTTP /prompt /view"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Zero Cross-Vertical Lookup",
+      "items": [
+        "media_blobs deduplicates bytes only; publish and cinema reuse tables never query each other.",
+        "vertical_blob_bridge_audit logs any explicit cross-vertical bridge request."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "9 Fitness Sensors in Layer 1",
+      "items": [
+        "architecture \u00b7 token \u00b7 catalog \u00b7 canon_yaml \u00b7 episode_standards \u00b7 pairing \u00b7 compute_hub \u00b7 runpod_safety \u00b7 client."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sc1",
+      "from": "shorts_long",
+      "to": "pub_svc",
+      "label": "via api.py",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc2",
+      "from": "movie",
+      "to": "cin_svc",
+      "label": "cinema_only",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc3",
+      "from": "pub_svc",
+      "to": "db",
+      "label": "publish_*",
+      "variant": "default"
+    },
+    {
+      "id": "sc4",
+      "from": "cin_svc",
+      "to": "db",
+      "label": "cinema_*",
+      "variant": "default"
+    },
+    {
+      "id": "sc5",
+      "from": "db",
+      "to": "blobs",
+      "label": "Dedup SHA-256",
+      "variant": "default"
+    },
+    {
+      "id": "sc6",
+      "from": "api_gate",
+      "to": "pub_svc",
+      "label": "Enforce",
+      "variant": "security"
+    },
+    {
+      "id": "sc7",
+      "from": "sensors",
+      "to": "api_gate",
+      "label": "Verify",
+      "variant": "security"
+    },
+    {
+      "id": "sc8",
+      "from": "movie",
+      "to": "router",
+      "label": "Visual gen",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc9",
+      "from": "router",
+      "to": "or_b",
+      "label": "API",
+      "variant": "default"
+    },
+    {
+      "id": "sc10",
+      "from": "router",
+      "to": "hub_b",
+      "label": "Colab",
+      "variant": "dashed"
+    },
+    {
+      "id": "sc11",
+      "from": "router",
+      "to": "comfy_b",
+      "label": "ComfyUI",
+      "variant": "dashed"
+    }
+  ]
+}

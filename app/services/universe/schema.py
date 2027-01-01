@@ -10,6 +10,24 @@ class OutfitPreset:
 
 
 @dataclass
+class VisualLookBible:
+    color_palette: dict[str, str] = field(default_factory=dict)
+    grade_lut: str = ""
+    lens_kit: list[str] = field(default_factory=list)
+    lighting_philosophy: str = ""
+    contrast_key: str = ""
+    film_texture: str = ""
+    negative_prompt: str = ""
+    theme_tone: str = ""
+
+
+@dataclass
+class SoundBible:
+    music_arc: dict[str, str] = field(default_factory=dict)
+    default_ambient_db: float = -24.0
+
+
+@dataclass
 class CharacterSheet:
     id: str
     display_name: str
@@ -32,6 +50,10 @@ class CharacterSheet:
     departed_in: str | None = None
     personality_notes: str = ""
     relationships: dict[str, str] = field(default_factory=dict)
+    # Cinematography / continuity extensions (optional, backward-compatible)
+    physical_profile: str = ""
+    signature_props: list[str] = field(default_factory=list)
+    default_body_language: str = ""
 
 
 @dataclass
@@ -42,6 +64,8 @@ class LocationSheet:
     lighting_default: str = ""
     time_of_day_variants: dict[str, str] = field(default_factory=dict)
     reference_images: list[str] = field(default_factory=list)
+    ambient_sfx: str = ""
+    geography_notes: str = ""
 
 
 @dataclass
@@ -56,6 +80,20 @@ class PlotMandate:
 
 
 @dataclass
+class EpisodeLogEntry:
+    episode_number: int
+    run_id: str
+    title: str
+    premise: str = ""
+    summary: str = ""
+    ending_state: str = ""
+    cliffhanger: str = ""
+    characters_seen: list[str] = field(default_factory=list)
+    series_id: str | None = None
+    created_at: str = ""
+
+
+@dataclass
 class UniverseBible:
     id: str
     display_name: str
@@ -65,6 +103,12 @@ class UniverseBible:
     narrator_speaker_wav: str | None = None
     default_music_path: str | None = None
     auto_cast_policy: str = "confirm_all"  # confirm_all | auto_minor_only | auto_all
+    owner_channel: str | None = None
+    story_mode: str = "episodic"  # standalone | limited_series | episodic
+    planned_episodes: int | None = None
+    universe_status: str = "active"  # active | completed | archived
+    visual_look: VisualLookBible = field(default_factory=VisualLookBible)
+    sound_bible: SoundBible = field(default_factory=SoundBible)
 
 
 @dataclass

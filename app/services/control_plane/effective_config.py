@@ -61,6 +61,11 @@ CONFIG_ALLOWLIST: list[str] = [
     "cinema.allow_t2v_fallback",
     "cinema.lipsync_failover_model",
     "cinema.use_langgraph_crew",
+    "cinema.max_review_passes",
+    "cinema.critic_model",
+    "cinema.auto_reedit_gpu",
+    "cinema.draft_resolution",
+    "cinema.enable_final_upscale",
     "runtime_overrides.pause_all_uploads",
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
@@ -83,9 +88,45 @@ CONFIG_ALLOWLIST: list[str] = [
     "compute_hub.wait_seconds",
     "compute_hub.hub_dir",
     "scheduler.enabled",
+    "compute.preset",
+    "compute.routes",
+    "compute_provider",
+    "runpod.enabled",
+    "runpod.auto_launch_pod",
+    "runpod.storage_mode",
+    "runpod.network_volume_id",
+    "runpod.gpu_preference",
+    "runpod.prefer_spot",
+    "runpod.auto_resume_spot",
+    "runpod.auto_terminate_on_drain",
+    "runpod.r2_keep_outputs_after_sync",
+    "runpod.max_session_usd",
+    "runpod.max_session_minutes",
+    "runpod.idle_timeout_sec",
+    "runpod.container_disk_gb",
+    "runpod.worker_image",
+    "runpod.r2_sync_dir",
 ]
 
 GLOBAL_CONFIG_KEYS: set[str] = {
+    "compute.preset",
+    "compute.routes",
+    "compute_provider",
+    "runpod.enabled",
+    "runpod.auto_launch_pod",
+    "runpod.storage_mode",
+    "runpod.network_volume_id",
+    "runpod.gpu_preference",
+    "runpod.prefer_spot",
+    "runpod.auto_resume_spot",
+    "runpod.auto_terminate_on_drain",
+    "runpod.r2_keep_outputs_after_sync",
+    "runpod.max_session_usd",
+    "runpod.max_session_minutes",
+    "runpod.idle_timeout_sec",
+    "runpod.container_disk_gb",
+    "runpod.worker_image",
+    "runpod.r2_sync_dir",
     "active_configurations.active_channel_id",
     "cinema.continuity_mode",
     "cinema.visual_backend",
@@ -136,6 +177,10 @@ ENV_OVERRIDE_MAP: dict[str, tuple[str, str]] = {
     "cinema.video_model": ("OPENROUTER_VIDEO_MODEL", "str"),
     "cinema.max_movie_cost_usd": ("CLAWUPLOAD_MAX_MOVIE_COST_USD", "float"),
     "cinema.lipsync_failover_model": ("CLAWUPLOAD_LIPSYNC_FAILOVER_MODEL", "str"),
+    "cinema.max_review_passes": ("CLAWUPLOAD_MAX_REVIEW_PASSES", "int"),
+    "cinema.critic_model": ("CLAWUPLOAD_CRITIC_MODEL", "str"),
+    "cinema.draft_resolution": ("CLAWUPLOAD_DRAFT_RESOLUTION", "str"),
+    "runpod.worker_image": ("CLAWUPLOAD_RUNPOD_WORKER_IMAGE", "str"),
     "infrastructure.redis_url": ("REDIS_URL", "str"),
     "infrastructure.celery_broker_url": ("CELERY_BROKER_URL", "str"),
     "compute_hub.enabled": ("COLAB_HUB_ENABLED", "bool"),
@@ -154,6 +199,13 @@ ENV_OVERRIDE_MAP: dict[str, tuple[str, str]] = {
     "compute_hub.heartbeat_stale_sec": ("COLAB_HUB_HEARTBEAT_STALE_SEC", "int"),
     "compute_hub.wait_seconds": ("COLAB_HUB_WAIT_SECONDS", "int"),
     "compute_hub.hub_dir": ("COLAB_HUB_DIR", "str"),
+    "compute_provider": ("CLAWUPLOAD_COMPUTE_PROVIDER", "str"),
+    "runpod.storage_mode": ("RUNPOD_STORAGE_MODE", "str"),
+    "runpod.gpu_preference": ("RUNPOD_GPU_PREFERENCE", "str"),
+    "runpod.prefer_spot": ("RUNPOD_PREFER_SPOT", "bool"),
+    "runpod.max_session_usd": ("RUNPOD_MAX_SESSION_USD", "float"),
+    "runpod.max_session_minutes": ("RUNPOD_MAX_SESSION_MINUTES", "int"),
+    "runpod.idle_timeout_sec": ("RUNPOD_IDLE_TIMEOUT_SEC", "int"),
 }
 
 _SENTINEL = object()
@@ -598,10 +650,22 @@ def build_effective_config(channel: str | None = None) -> dict[str, Any]:
             f"{len(env_locked)} setting(s) are overridden by environment variables (.env) and ignore UI edits."
         )
 
+    from services.control_plane.routing_presets import compile_effective_routing
+
+    routing = compile_effective_routing(
+        {
+            "compute": {
+                "preset": values.get("compute.preset") or "budget_batch_runpod",
+                "routes": values.get("compute.routes") or {},
+            }
+        }
+    )
+
     return {
         "channel": ch,
         "values": values,
         "sources": sources,
+        "routing": routing,
         "model_map": build_effective_model_map(ch),
         "voice_effective": voice_info["effective_voice_provider"],
         "voice": voice_info,

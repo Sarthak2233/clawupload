@@ -70,7 +70,7 @@ export function ProduceScreen() {
       const [s, n, pl, mt, sup, eff] = await Promise.all([
         api.status(active || undefined),
         api.catalogNiches(),
-        api.catalogPlaylists().catch(() => ({ shorts: [], long: [] })),
+        api.catalogPlaylists(active || undefined).catch(() => ({ shorts: [], long: [] })),
         api.catalogMusic().catch(() => ({ tracks: [] })),
         api.setup(active || undefined).catch(() => ({ ready_to_produce: false })),
         api.getEffectiveConfig(active || undefined).catch(() => null),
@@ -120,15 +120,21 @@ export function ProduceScreen() {
   }, [refresh]);
 
   useEffect(() => {
-    if (pipeline !== "long" || !niche) {
+    if (pipeline !== "long" || !niche || !active) {
       setLongQueueCount(0);
       return;
     }
+    const ctrl = new AbortController();
     void api
-      .listLongTopics(niche)
-      .then((res) => setLongQueueCount(res.pending_count ?? 0))
-      .catch(() => setLongQueueCount(0));
-  }, [niche, pipeline]);
+      .listLongTopics(niche, active, ctrl.signal)
+      .then((res) => {
+        if (!ctrl.signal.aborted) setLongQueueCount(res.pending_count ?? 0);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setLongQueueCount(0);
+      });
+    return () => ctrl.abort();
+  }, [active, niche, pipeline]);
 
   useEffect(() => {
     if (!run || run.status === "completed" || run.status === "failed") return;

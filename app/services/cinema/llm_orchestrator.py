@@ -33,6 +33,9 @@ def _deterministic_beat_sheet(
     outfits: dict[str, str],
     bible: UniverseBible,
     series_id: str | None = None,
+    story_mode: str | None = None,
+    episode_number: int | None = None,
+    planned_episodes: int | None = None,
 ) -> dict:
     per_scene = max(1, int(budget.words_per_scene_ceiling))
     scenes = []
@@ -58,7 +61,7 @@ def _deterministic_beat_sheet(
                 "camera_movement": "static",
             }
         )
-    return {
+    out = {
         "title": premise[:80],
         "premise": premise,
         "acts": [
@@ -75,6 +78,13 @@ def _deterministic_beat_sheet(
         "scenes": scenes,
         "source": "deterministic_stub",
     }
+    if story_mode is not None:
+        out["story_mode"] = story_mode
+    if episode_number is not None:
+        out["episode_number"] = episode_number
+    if planned_episodes is not None:
+        out["planned_episodes"] = planned_episodes
+    return out
 
 
 def _load_beat_sheet_prompts() -> tuple[str, str]:
@@ -125,6 +135,7 @@ def _request_llm_beat_sheet(
     bible: UniverseBible,
     series_id: str | None,
     plot_mandates: list[str] | None = None,
+    prior_episodes_context: str | None = None,
 ) -> dict | None:
     system, user_tmpl = _load_beat_sheet_prompts()
     user_content = user_tmpl.format(
@@ -142,6 +153,11 @@ def _request_llm_beat_sheet(
         bullets = "\n".join(f"- {m.strip()}" for m in plot_mandates if m and m.strip())
         if bullets:
             user_content += f"\n\nCreator Plot Mandates (MUST honor in the story):\n{bullets}"
+    if prior_episodes_context and prior_episodes_context.strip():
+        user_content += (
+            "\n\nPreviously on this universe & Story Format Directive:\n"
+            f"{prior_episodes_context.strip()}"
+        )
     # Try Colab Compute Hub LLM first (GPU Ollama or TPU v5e-1 transformers)
     try:
         from services.compute_hub.llm_hook import try_hub_llm
@@ -268,6 +284,10 @@ def build_beat_sheet(
     bible: UniverseBible,
     series_id: str | None = None,
     plot_mandates: list[str] | None = None,
+    prior_episodes_context: str | None = None,
+    story_mode: str | None = None,
+    episode_number: int | None = None,
+    planned_episodes: int | None = None,
     force_stub: bool = False,
 ) -> dict:
     """Beat sheet via LLM when configured; deterministic stub fallback."""
@@ -281,8 +301,15 @@ def build_beat_sheet(
             bible=bible,
             series_id=series_id,
             plot_mandates=plot_mandates,
+            prior_episodes_context=prior_episodes_context,
         )
         if llm_sheet:
+            if story_mode is not None:
+                llm_sheet.setdefault("story_mode", story_mode)
+            if episode_number is not None:
+                llm_sheet.setdefault("episode_number", episode_number)
+            if planned_episodes is not None:
+                llm_sheet.setdefault("planned_episodes", planned_episodes)
             return llm_sheet
     return _deterministic_beat_sheet(
         premise=premise,
@@ -292,4 +319,7 @@ def build_beat_sheet(
         outfits=outfits,
         bible=bible,
         series_id=series_id,
+        story_mode=story_mode,
+        episode_number=episode_number,
+        planned_episodes=planned_episodes,
     )

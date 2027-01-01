@@ -81,6 +81,32 @@ def get_playlists_by_type(playlist_type: str) -> list[dict]:
     return []
 
 
+def _scoped_playlists_override(kind: str, key: str) -> dict | None:
+    """Apply output/channels/<CH>/playlists.yaml override when CLAWUPLOAD_CHANNEL_SCOPE is set."""
+    scoped = os.getenv("CLAWUPLOAD_CHANNEL_SCOPE", "").strip().upper()
+    if not scoped:
+        return None
+    override_path = os.path.join(
+        os.getenv("CLAWUPLOAD_CHANNELS_DIR", "").strip() or os.path.join("output", "channels"),
+        scoped,
+        "playlists.yaml",
+    )
+    if not os.path.isfile(override_path):
+        return None
+    try:
+        with open(override_path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        bucket = raw.get(kind) if isinstance(raw, dict) else None
+        if isinstance(bucket, dict):
+            norm = key.strip().upper() if kind == "shorts" else key.strip().lower()
+            hit = bucket.get(norm)
+            if isinstance(hit, dict):
+                return hit
+    except Exception:
+        return None
+    return None
+
+
 def get_playlist_for_channel(channel: str) -> dict | None:
     """
     Find a shorts playlist profile matching the given channel.
@@ -90,10 +116,17 @@ def get_playlist_for_channel(channel: str) -> dict | None:
     if not channel:
         return None
     cleaned = channel.strip().upper()
+    base: dict | None = None
     for playlist in get_shorts_playlists():
         if str(playlist.get("channel", "")).strip().upper() == cleaned:
-            return playlist
-    return register_new_channel(cleaned)
+            base = dict(playlist)
+            break
+    if base is None:
+        base = dict(register_new_channel(cleaned))
+    ov = _scoped_playlists_override("shorts", cleaned)
+    if ov:
+        base.update(ov)
+    return base
 
 
 def get_playlist_for_domain(domain: str) -> dict | None:
@@ -221,10 +254,17 @@ def get_playlist_for_niche(niche: str) -> dict | None:
     if not niche:
         return None
     cleaned_niche = niche.strip().lower()
+    base: dict | None = None
     for playlist in get_long_playlists():
         if playlist.get("niche") == cleaned_niche:
-            return playlist
-    return register_new_niche(cleaned_niche)
+            base = dict(playlist)
+            break
+    if base is None:
+        base = dict(register_new_niche(cleaned_niche))
+    ov = _scoped_playlists_override("long", cleaned_niche)
+    if ov:
+        base.update(ov)
+    return base
 
 
 def get_default_shorts_profile() -> dict:

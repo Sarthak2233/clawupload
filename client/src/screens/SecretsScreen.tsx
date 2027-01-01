@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { NewChannelSetupPanel } from "../components/NewChannelSetupPanel";
+import { RunPodSecretsCard } from "../components/RunPodSecretsCard";
 import { YoutubeConnectPanel } from "../components/YoutubeConnectPanel";
 import { useChannel } from "../state/channel";
 
@@ -28,6 +29,7 @@ export function SecretsScreen() {
       </ol>
 
       <YoutubeConnectPanel channel={active} />
+      <RunPodSecretsCard channel={active} />
       <NewChannelSetupPanel />
     </section>
   );

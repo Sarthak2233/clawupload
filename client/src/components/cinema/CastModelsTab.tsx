@@ -24,6 +24,8 @@ type Props = {
     display_name: string;
     default_aspect_ratio: string;
     style_prefix: string;
+    story_mode: "standalone" | "limited_series" | "episodic";
+    planned_episodes: number | null;
   }) => Promise<void>;
   onAddCharacter: (p: {
     id: string;
@@ -48,6 +50,8 @@ export function CastModelsTab(props: Props) {
   const [newName, setNewName] = useState("");
   const [newAspect, setNewAspect] = useState("16:9");
   const [newStyle, setNewStyle] = useState("");
+  const [newStoryMode, setNewStoryMode] = useState<"standalone" | "limited_series" | "episodic">("episodic");
+  const [newPlannedEpisodes, setNewPlannedEpisodes] = useState("3");
   const [seriesId, setSeriesId] = useState("");
   const [seriesName, setSeriesName] = useState("");
   const [seriesDesc, setSeriesDesc] = useState("");
@@ -432,6 +436,33 @@ export function CastModelsTab(props: Props) {
                 <option value="9:16">9:16</option>
               </select>
             </label>
+            <label className="field">
+              Story format
+              <select
+                value={newStoryMode}
+                onChange={(e) =>
+                  setNewStoryMode(
+                    e.target.value as "standalone" | "limited_series" | "episodic",
+                  )
+                }
+              >
+                <option value="episodic">Ongoing Episodic</option>
+                <option value="standalone">Standalone (1-Part Film)</option>
+                <option value="limited_series">Limited Series (Fixed Parts)</option>
+              </select>
+            </label>
+            {newStoryMode === "limited_series" && (
+              <label className="field">
+                Planned parts
+                <input
+                  type="number"
+                  min={2}
+                  max={50}
+                  value={newPlannedEpisodes}
+                  onChange={(e) => setNewPlannedEpisodes(e.target.value)}
+                />
+              </label>
+            )}
           </div>
           <label className="field">
             Style prefix
@@ -443,15 +474,25 @@ export function CastModelsTab(props: Props) {
               className="btn btn--primary"
               disabled={busy || !newId.trim()}
               onClick={async () => {
+                const parsedPlanned =
+                  newStoryMode === "standalone"
+                    ? 1
+                    : newStoryMode === "limited_series"
+                      ? Math.max(2, Number(newPlannedEpisodes) || 2)
+                      : null;
                 await props.onCreateUniverse({
                   id: newId.trim(),
                   display_name: newName.trim() || newId.trim(),
                   default_aspect_ratio: newAspect,
                   style_prefix: newStyle.trim(),
+                  story_mode: newStoryMode,
+                  planned_episodes: parsedPlanned,
                 });
                 setNewId("");
                 setNewName("");
                 setNewStyle("");
+                setNewStoryMode("episodic");
+                setNewPlannedEpisodes("3");
               }}
             >
               Create universe

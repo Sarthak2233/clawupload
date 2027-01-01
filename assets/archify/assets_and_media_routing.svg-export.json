@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "tree",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/assets_and_media_routing.tree.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/assets_and_media_routing.svg",
+      "bytes": 237221,
+      "sha256": "474d5669488b2dfa55d35c7e410eed267624f789552804293e6bffc693517fe5",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 237221,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

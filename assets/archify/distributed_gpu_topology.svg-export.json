@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/distributed_gpu_topology.architecture.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/distributed_gpu_topology.svg",
+      "bytes": 227206,
+      "sha256": "aad8d6fe717d11fb3ebc6b8096e070c6787b7ceb3fc39560a88d45a47ac02d20",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 227206,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

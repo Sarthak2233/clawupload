@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClawUpload — LangGraph &amp; Pipeline Workflow Tracker</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --duration-fast: 140ms;
+      --duration-base: 220ms;
+      --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "IBM Plex Mono", "Liberation Mono", ui-monospace, SFMono-Regular, monospace;
+
+      --bg-canvas: #141210;
+      --bg-base: #1b1917;
+      --bg-surface: #23201d;
+      --bg-elevated: #2c2824;
+      --bg-hover: #35302b;
+      --border-subtle: #332e29;
+      --border-strong: #474039;
+
+      --ink-primary: #ede3cf;
+      --ink-secondary: #b5a996;
+      --ink-tertiary: #968a7a;
+      --ink-on-brand: #fff7ea;
+
+      --brand-vermilion: #d9432b;
+      --brand-vermilion-solid: #c83a23;
+      --brand-vermilion-hover: #b6331e;
+      --brand-vermilion-text: #eb725c;
+      --brand-vermilion-soft: rgba(217, 67, 43, 0.14);
+      --brand-vermilion-border: rgba(217, 67, 43, 0.48);
+
+      --status-ok: #62be93;
+      --status-ok-soft: rgba(98, 190, 147, 0.14);
+      --status-ok-border: rgba(98, 190, 147, 0.45);
+      --status-warn: #e5aa47;
+      --status-warn-soft: rgba(229, 170, 71, 0.15);
+      --status-warn-border: rgba(229, 170, 71, 0.5);
+      --status-info: #7ab3d9;
+      --status-info-soft: rgba(122, 179, 217, 0.14);
+      --status-info-border: rgba(122, 179, 217, 0.45);
+      --status-err: #f06a6a;
+      --status-err-soft: rgba(240, 106, 106, 0.15);
+      --status-err-border: rgba(240, 106, 106, 0.5);
+
+      --focus-ring: #eb725c;
+      --shadow-card: 0 12px 32px rgba(8, 7, 6, 0.48);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    a {
+      color: var(--brand-vermilion-text);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--ink-primary);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    .topbar {
+      background-color: var(--bg-base);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: var(--space-3) var(--space-5);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-base);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .top-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      padding: 6px var(--space-3);
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+    }
+
+    .nav-link:hover {
+      background-color: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+      text-decoration: none;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: var(--space-4) var(--space-5) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .track-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3);
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .tab-btn {
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+    }
+
+    .tab-btn:active {
+      transform: scale(0.98);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--brand-vermilion-soft);
+      border-color: var(--brand-vermilion-border);
+      color: var(--ink-primary);
+    }
+
+    .tag-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-tertiary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .kpi {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-tertiary);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .controls-panel {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .btn {
+      padding: 7px var(--space-3);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--brand-vermilion-solid);
+      border-color: var(--brand-vermilion);
+      color: var(--ink-on-brand);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--brand-vermilion-hover);
+    }
+
+    .btn-ok {
+      background-color: var(--status-ok-soft);
+      border-color: var(--status-ok-border);
+      color: var(--status-ok);
+    }
+
+    .btn-warn {
+      background-color: var(--status-warn-soft);
+      border-color: var(--status-warn-border);
+      color: var(--status-warn);
+    }
+
+    .btn-err {
+      background-color: var(--status-err-soft);
+      border-color: var(--status-err-border);
+      color: var(--status-err);
+    }
+
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .input, .select, .textarea {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
+    }
+
+    .textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      background-color: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--brand-vermilion);
+      background-color: var(--brand-vermilion-soft);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-header {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .dot-running { background-color: var(--status-info); }
+    .dot-waiting_gate { background-color: var(--status-warn); }
+    .dot-completed { background-color: var(--status-ok); }
+    .dot-blocked, .dot-failed { background-color: var(--status-err); }
+    .dot-skipped { background-color: var(--ink-tertiary); }
+
+    .flow-canvas {
+      padding: var(--space-5) var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-height: 430px;
+      background-color: var(--bg-canvas);
+    }
+
+    .gate-banner {
+      display: none;
+      margin: 0 var(--space-4) var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--status-warn-border);
+      background-color: var(--status-warn-soft);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    .gate-banner.is-visible {
+      display: flex;
+    }
+
+    .gate-banner-text {
+      font-size: 13px;
+      color: var(--ink-primary);
+    }
+
+    .node-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .node-card {
+      text-align: left;
+      width: 100%;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .node-card:hover {
+      background-color: var(--bg-elevated);
+      transform: translateY(-1px);
+    }
+
+    .node-card.is-selected {
+      box-shadow: 0 0 0 2px var(--brand-vermilion-border);
+    }
+
+    .node-card.status-running {
+      border-color: var(--status-info-border);
+      background-color: var(--status-info-soft);
+    }
+
+    .node-card.status-waiting_gate {
+      border-color: var(--status-warn-border);
+      background-color: var(--status-warn-soft);
+    }
+
+    .node-card.status-completed {
+      border-color: var(--status-ok-border);
+      background-color: var(--status-ok-soft);
+    }
+
+    .node-card.status-blocked,
+    .node-card.status-failed {
+      border-color: var(--status-err-border);
+      background-color: var(--status-err-soft);
+    }
+
+    .node-card.status-skipped {
+      opacity: 0.6;
+      border-style: dashed;
+    }
+
+    .node-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .node-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+    }
+
+    .node-status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-canvas);
+      color: var(--ink-secondary);
+    }
+
+    .status-running .node-status-pill { color: var(--status-info); border-color: var(--status-info-border); }
+    .status-waiting_gate .node-status-pill { color: var(--status-warn); border-color: var(--status-warn-border); }
+    .status-completed .node-status-pill { color: var(--status-ok); border-color: var(--status-ok-border); }
+    .status-blocked .node-status-pill, .status-failed .node-status-pill { color: var(--status-err); border-color: var(--status-err-border); }
+
+    .node-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .node-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .node-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      word-break: break-all;
+    }
+
+    .node-branch {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--brand-vermilion-text);
+      font-family: var(--font-mono);
+    }
+
+    .connector-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .edge-chip {
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .panel {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      font-size: 12px;
+    }
+
+    .kv-key {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-tertiary);
+    }
+
+    .kv-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .event-item {
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .event-item.is-active {
+      border-color: var(--status-info-border);
+      background-color: var(--status-info-soft);
+    }
+
+    .event-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand-vermilion-text);
+    }
+
+    .event-detail {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      word-break: break-word;
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      padding: var(--space-3) var(--space-5);
+      font-size: 12px;
+      color: var(--ink-tertiary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 100 120" aria-hidden="true">
+        <rect width="100" height="120" rx="8" fill="#1b1917"></rect>
+        <path d="M50 4V30" stroke="#ede3cf" stroke-width="5"></path>
+        <path d="M36 28H64L62 41H38Z" fill="#ede3cf"></path>
+        <path d="M41 37C24 42 18 56 22 71C24 83 30 92 40 97M59 37C76 42 82 56 78 71C76 83 70 92 60 97" fill="none" stroke="#ede3cf" stroke-width="7" stroke-linecap="round"></path>
+        <g transform="rotate(-6 50 68)">
+          <rect x="28" y="50" width="44" height="36" rx="5" fill="#d9432b"></rect>
+          <path d="M44 59L63 68L44 78Z" fill="#1b1917"></path>
+        </g>
+      </svg>
+      <div>
+        <div class="brand-title">ClawUpload Workflow Tracker</div>
+        <div class="brand-sub">LangGraph dual-thread debugger &amp; deterministic pipeline replay (offline-safe)</div>
+      </div>
+    </div>
+    <nav class="top-links" aria-label="Documentation navigation">
+      <a class="nav-link" href="../README.md">README</a>
+      <a class="nav-link" href="architecture_viewer.html">Architecture Viewer</a>
+      <a class="nav-link" href="LANGGRAPH_AND_WORKFLOW_TRACKING.md">Tracking Guide</a>
+      <a class="nav-link" href="../assets/archify/langgraph_workflow_tracker.html">Archify Dual-Thread Map</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="track-bar" aria-label="Pipeline track selector">
+      <div class="tab-group" role="tablist" aria-label="Execution tracks">
+        <button class="tab-btn" role="tab" aria-selected="true" data-track="crew">
+          CinemaCrewGraph <span class="tag-pill">LangGraph · 6 nodes</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-track="review">
+          CinemaReviewLoop <span class="tag-pill">LangGraph · cycle</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-track="shorts">
+          Shorts Pipeline <span class="tag-pill">Deterministic</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-track="long">
+          Long-Form Pipeline <span class="tag-pill">Deterministic + P10</span>
+        </button>
+      </div>
+      <div class="tab-group" role="group" aria-label="Data source mode">
+        <button class="tab-btn" aria-selected="true" data-mode="demo">Demo / Step</button>
+        <button class="tab-btn" aria-selected="false" data-mode="file">Load events.jsonl</button>
+        <button class="tab-btn" aria-selected="false" data-mode="live">Live API Poll</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Run summary metrics">
+      <div class="kpi"><span class="kpi-label">Active Track</span><span class="kpi-value" id="kpi-track">CinemaCrewGraph</span></div>
+      <div class="kpi"><span class="kpi-label">Current Node</span><span class="kpi-value" id="kpi-node">—</span></div>
+      <div class="kpi"><span class="kpi-label">Gate / Run State</span><span class="kpi-value" id="kpi-state">ready</span></div>
+      <div class="kpi"><span class="kpi-label">Thread / State File</span><span class="kpi-value" id="kpi-thread">output/cinema_graph.db</span></div>
+      <div class="kpi"><span class="kpi-label">Events Loaded</span><span class="kpi-value" id="kpi-events">0</span></div>
+      <div class="kpi"><span class="kpi-label">Estimated USD</span><span class="kpi-value" id="kpi-usd">$0.0000</span></div>
+    </section>
+
+    <section class="controls-panel" aria-label="Playback and trace source controls">
+      <div id="mode-demo" class="controls-row">
+        <label class="field">Scenario
+          <select id="scenario-select" class="select"></select>
+        </label>
+        <button class="btn" id="btn-prev" type="button">Step Back</button>
+        <button class="btn btn-primary" id="btn-next" type="button">Step Next</button>
+        <button class="btn" id="btn-play" type="button">Auto-Play</button>
+        <button class="btn" id="btn-reset" type="button">Reset</button>
+        <span class="status-note" id="demo-status">Select Step Next or Auto-Play to walk through node transitions.</span>
+      </div>
+
+      <div id="mode-file" class="hidden">
+        <div id="dropzone" class="dropzone">
+          <div class="controls-row">
+            <strong>Drop <code>output/traces/&lt;pipeline&gt;/&lt;run_id&gt;/events.jsonl</code> here</strong>
+            <label class="btn" for="jsonl-file">Choose File</label>
+            <input id="jsonl-file" type="file" accept=".jsonl,.json,.txt" class="hidden">
+            <button class="btn btn-primary" id="btn-parse-paste" type="button">Parse Pasted JSONL</button>
+            <button class="btn" id="btn-clear-trace" type="button">Clear</button>
+          </div>
+          <textarea id="jsonl-paste" class="textarea" placeholder='Paste JSONL lines from events.jsonl (processed 100% locally in your browser)...'></textarea>
+          <span class="status-note" id="file-status">No trace loaded yet.</span>
+        </div>
+      </div>
+
+      <div id="mode-live" class="hidden controls-row">
+        <label class="field">API URL
+          <input id="live-url" class="input" type="url" value="http://127.0.0.1:8080" size="24">
+        </label>
+        <label class="field">Run ID
+          <input id="live-run-id" class="input" type="text" placeholder="movie_20270101_001" size="20">
+        </label>
+        <label class="field">Bearer Token (memory only)
+          <input id="live-token" class="input" type="password" placeholder="CONTROL_API_BEARER_TOKEN" size="22" autocomplete="off">
+        </label>
+        <button class="btn btn-primary" id="btn-poll-start" type="button">Start Polling (2s)</button>
+        <button class="btn" id="btn-poll-stop" type="button" disabled>Stop</button>
+        <span class="status-note" id="live-status">Polls GET /v1/runs/{run_id}/trace without storing tokens.</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="stage-card" aria-label="Graph execution canvas">
+        <div class="stage-header">
+          <div>
+            <h1 class="stage-title" id="stage-title">CinemaCrewGraph — Pre-GPU Story &amp; Cost Graph</h1>
+            <div class="brand-sub" id="stage-sub">Runs on CPU + OpenRouter APIs while RunPod GPU is OFF ($0/hr).</div>
+          </div>
+          <div class="legend" aria-label="Node status legend">
+            <span class="legend-item"><span class="dot"></span>idle</span>
+            <span class="legend-item"><span class="dot dot-running"></span>running</span>
+            <span class="legend-item"><span class="dot dot-waiting_gate"></span>waiting_gate</span>
+            <span class="legend-item"><span class="dot dot-completed"></span>completed</span>
+            <span class="legend-item"><span class="dot dot-blocked"></span>blocked/failed</span>
+            <span class="legend-item"><span class="dot dot-skipped"></span>skipped</span>
+          </div>
+        </div>
+
+        <div id="gate-banner" class="gate-banner" role="alert">
+          <div class="gate-banner-text" id="gate-banner-text">Paused at human interrupt gate.</div>
+          <div class="controls-row">
+            <button class="btn btn-ok" id="btn-gate-approve" type="button">Approve &amp; Resume</button>
+            <button class="btn btn-err" id="btn-gate-reject" type="button">Reject &amp; Stop</button>
+            <button class="btn btn-warn" id="btn-gate-overcap" type="button">Simulate Over-Cap</button>
+          </div>
+        </div>
+
+        <div class="flow-canvas">
+          <div id="node-grid" class="node-grid"></div>
+          <div id="edges-bar" class="connector-row"></div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Node inspector and trace timeline">
+        <section class="panel">
+          <h2 class="panel-title">Node Inspector <span class="tag-pill" id="insp-badge">idle</span></h2>
+          <div class="kv-list">
+            <div><div class="kv-key">Node ID</div><div class="kv-val" id="insp-id">—</div></div>
+            <div><div class="kv-key">Module / Function</div><div class="kv-val" id="insp-module">—</div></div>
+            <div><div class="kv-key">Artifact / State Output</div><div class="kv-val" id="insp-artifact">—</div></div>
+            <div><div class="kv-key">Routing / Gate Rule</div><div class="kv-val" id="insp-rule">—</div></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Event Timeline <span class="tag-pill" id="events-badge">0 events</span></h2>
+          <div id="event-list" class="event-list">
+            <div class="status-note">Step through a scenario, load an <code>events.jsonl</code> file, or start live polling.</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    <span>ClawUpload · Authoritative sources: <code>app/services/production_harness/{crew_graph,review_loop}.py</code> &amp; <code>app/services/observability/run_trace.py</code></span>
+    <span>Zero external CDNs · All trace parsing runs locally in-browser</span>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const TRACKS = {
+        crew: {
+          label: "CinemaCrewGraph",
+          title: "CinemaCrewGraph — Pre-GPU Story & Cost Graph",
+          sub: "Runs on CPU + OpenRouter APIs while RunPod GPU is OFF ($0/hr).",
+          thread: "cinema_graph.db · thread_id = run_id",
+          edges: [
+            "screenwriter → cast_reconcile",
+            "route_after_cast: paused_for_casting → END (awaiting_casting)",
+            "cast_reconcile → director_dp → script_supervisor → cost_gate",
+            "route_after_cost: blocked_budget_cap → END",
+            "cost_gate → human_story_approval (interrupt Story)"
+          ],
+          nodes: [
+            { id: "screenwriter", title: "screenwriter", sub: "Drafts episode beat sheet", module: "crew_graph.py → build_beat_sheet()", artifact: "beat_sheet.json (phase='story_planned')", rule: "Unconditional → cast_reconcile" },
+            { id: "cast_reconcile", title: "cast_reconcile", sub: "Enforces auto_cast_policy & authority", module: "casting_director.py → reconcile_script_cast()", artifact: "casting_report.json, casting_ledger.yaml", rule: "If paused_for_casting → END (awaiting_casting)", branch: "exit: awaiting_casting" },
+            { id: "director_dp", title: "director_dp", sub: "Plans shots, lenses & framing", module: "shot_planner.py → build_shot_list()", artifact: "shot_list.json", rule: "Unconditional → script_supervisor" },
+            { id: "script_supervisor", title: "script_supervisor", sub: "Audits continuity, props & mandates", module: "continuity_supervisor.py → audit_continuity()", artifact: "continuity_report.json", rule: "Unconditional → cost_gate" },
+            { id: "cost_gate", title: "cost_gate", sub: "Provider-aware cap check (RunPod/API/Colab)", module: "provider_cost_gate.py → evaluate_movie_cost_gate()", artifact: "cost_estimate.json", rule: "If phase == 'blocked_budget_cap' → END", branch: "exit: blocked_budget_cap" },
+            { id: "human_story_approval", title: "human_story_approval", sub: "LangGraph interrupt({'gate': 'Story'})", module: "crew_graph.py → Command(resume=...)", artifact: "gate_a_approved in SqliteSaver", rule: "Waits for CLI / PWA Approve or Reject", branch: "interrupt: Gate A" }
+          ],
+          scenarios: {
+            happy: {
+              label: "Happy Path (Gate A Approve)",
+              steps: [
+                { node: "screenwriter", status: "running", msg: "Drafting episode beat sheet..." },
+                { node: "screenwriter", status: "completed", next: "cast_reconcile", nextStatus: "running", msg: "Beat sheet saved; reconciling cast." },
+                { node: "cast_reconcile", status: "completed", next: "director_dp", nextStatus: "running", msg: "Cast locked; planning shots." },
+                { node: "director_dp", status: "completed", next: "script_supervisor", nextStatus: "running", msg: "Shot list created; checking continuity." },
+                { node: "script_supervisor", status: "completed", next: "cost_gate", nextStatus: "running", msg: "Continuity OK; checking provider cost gate." },
+                { node: "cost_gate", status: "completed", next: "human_story_approval", nextStatus: "waiting_gate", gate: "Story Gate (Gate A): Review beat sheet, cast, and estimate before launching GPU.", msg: "Paused at interrupt({'gate': 'Story'})." }
+              ]
+            },
+            casting_pause: {
+              label: "Paused for Casting Confirmation",
+              steps: [
+                { node: "screenwriter", status: "completed", next: "cast_reconcile", nextStatus: "running", msg: "New character detected by screenwriter." },
+                { node: "cast_reconcile", status: "waiting_gate", gate: "Casting Gate: confirm_all policy paused run before director_dp.", skip: ["director_dp", "script_supervisor", "cost_gate", "human_story_approval"], msg: "route_after_cast → END (awaiting_casting)." }
+              ]
+            },
+            over_cap: {
+              label: "Blocked Over Budget Cap",
+              steps: [
+                { node: "screenwriter", status: "completed", msg: "beat_sheet.json written." },
+                { node: "cast_reconcile", status: "completed", msg: "Cast approved." },
+                { node: "director_dp", status: "completed", msg: "shot_list.json generated." },
+                { node: "script_supervisor", status: "completed", msg: "Continuity clean." },
+                { node: "cost_gate", status: "blocked", skip: ["human_story_approval"], msg: "Estimate exceeded cap → route_after_cost → END (blocked_budget_cap)." }
+              ]
+            }
+          }
+        },
+        review: {
+          label: "CinemaReviewLoop",
+          title: "CinemaReviewLoop — Director Critic & Re-Edit Cycle",
+          sub: "Reuses prior clips via dirty_shots + $0 CPU FFmpeg patching before GPU repair.",
+          thread: "cinema_graph.db · thread_id = {run_id}:review",
+          edges: [
+            "critic → pass → mark_passed | >max → mark_max_passes | edits → apply_cpu_patches",
+            "apply_cpu_patches → gpu_cost_gate",
+            "route_after_gate: no GPU notes → END | over cap → blocked | auto_reedit_gpu → rerender",
+            "human_repair_approval (interrupt Repair) → rerender_dirty_shots",
+            "rerender_dirty_shots → pass_index < max ? critic : mark_max_passes"
+          ],
+          nodes: [
+            { id: "critic", title: "critic", sub: "Samples frames (≤24 shots) & scores edits", module: "director_critic.py → evaluate_movie_cut()", artifact: "edit_notes_v{pass}.json", rule: "Branches to mark_passed, mark_max_passes, or apply_cpu_patches", branch: "exit: pass / max" },
+            { id: "apply_cpu_patches", title: "apply_cpu_patches", sub: "$0 CPU FFmpeg trim/color/audio fixes", module: "ffmpeg_patcher.py → apply_cpu_edit_notes()", artifact: "scene_XXX_patched.mp4 (originals kept)", rule: "Unconditional → gpu_cost_gate" },
+            { id: "gpu_cost_gate", title: "gpu_cost_gate", sub: "Prices exact repair_jobs vs cap", module: "provider_cost_gate.py → evaluate_movie_cost_gate()", artifact: "repair cost gate verdict", rule: "No GPU notes → END; over cap → blocked_repair_budget_cap", branch: "exit: blocked / done" },
+            { id: "human_repair_approval", title: "human_repair_approval", sub: "LangGraph interrupt({'gate': 'Repair'})", module: "review_loop.py → approve-repair resume", artifact: "repair approval in SqliteSaver", rule: "Skipped if auto_reedit_gpu=True", branch: "interrupt: Repair" },
+            { id: "rerender_dirty_shots", title: "rerender_dirty_shots", sub: "Re-renders only dirty_shots", module: "review_loop.py → rerender_fn(dirty_shots)", artifact: "repair_manifest.json", rule: "Loops to critic if pass_index < max_review_passes (2)", branch: "loop → critic" },
+            { id: "mark_passed", title: "mark_passed", sub: "Final cut passed Director Critic", module: "review_loop.py → END", artifact: "phase='review_passed'", rule: "Terminal node" },
+            { id: "mark_max_passes", title: "mark_max_passes", sub: "Stopped at max_review_passes cap", module: "review_loop.py → END", artifact: "phase='review_max_passes'", rule: "Terminal node" }
+          ],
+          scenarios: {
+            repair_approve: {
+              label: "CPU Patch + GPU Repair Gate",
+              steps: [
+                { node: "critic", status: "running", msg: "Pass 1: inspecting sampled frames..." },
+                { node: "critic", status: "completed", next: "apply_cpu_patches", nextStatus: "running", msg: "Wrote edit_notes_v1.json (1 CPU, 2 GPU)." },
+                { node: "apply_cpu_patches", status: "completed", next: "gpu_cost_gate", nextStatus: "running", msg: "Patched scene_003_patched.mp4 at $0 CPU." },
+                { node: "gpu_cost_gate", status: "completed", next: "human_repair_approval", nextStatus: "waiting_gate", gate: "Repair Gate: Approve 2 dirty_shots GPU re-render before launching pod/API.", msg: "Paused at interrupt({'gate': 'Repair'})." }
+              ]
+            },
+            clean_pass: {
+              label: "Clean Pass (No Edits Needed)",
+              steps: [
+                { node: "critic", status: "running", msg: "Evaluating assembled cut..." },
+                { node: "critic", status: "completed", next: "mark_passed", nextStatus: "completed", skip: ["apply_cpu_patches", "gpu_cost_gate", "human_repair_approval", "rerender_dirty_shots", "mark_max_passes"], msg: "Zero blockers → mark_passed." }
+              ]
+            }
+          }
+        },
+        shorts: {
+          label: "Shorts Pipeline",
+          title: "Shorts Pipeline — Deterministic 9:16 Vertical",
+          sub: "No lip-sync, no last-frame chaining, no LangGraph loop inside rendering.",
+          thread: "temp/run_state.json (channel-scoped)",
+          edges: [
+            "topic_store → script_writer → scene_builder → image_generator → voice_generator → composer → duration_guard → youtube_uploader",
+            "duration_guard: >180s aborts YouTube upload"
+          ],
+          nodes: [
+            { id: "topic_store", title: "topic_store", sub: "Claims next pending Shorts idea", module: "topic_store.py → next_unprocessed_topic()", artifact: "topics/shorts_<CH>.txt + processed CSV", rule: "Straight-line" },
+            { id: "script_writer", title: "script_writer", sub: "Generates hook-driven script", module: "script_writer.py → generate_script()", artifact: "script JSON + trace model_io", rule: "Straight-line" },
+            { id: "scene_builder", title: "scene_builder", sub: "Splits script into timed scenes", module: "scene_builder.py", artifact: "scene plan", rule: "Straight-line" },
+            { id: "image_generator", title: "image_generator", sub: "9:16 stills / clips via hub or API", module: "image_generator.py + studio_catalog", artifact: "temp/images/*.png", rule: "Vertical-local PublishReuseService" },
+            { id: "voice_generator", title: "voice_generator", sub: "Single-engine TTS (Hub / OR / gTTS)", module: "voice_generator.py", artifact: "temp/audio/*.wav", rule: "Content-hash voice_cache" },
+            { id: "composer", title: "composer", sub: "FFmpeg 9:16 + burned subtitles + music", module: "composer.py → create_video()", artifact: "final MP4", rule: "zoom_ratio=0.02" },
+            { id: "duration_guard", title: "duration_guard", sub: "Blocks Shorts > 180s", module: "shorts_pipeline.py", artifact: "validation verdict", rule: "Abort upload if >180s", branch: "guard: ≤180s" },
+            { id: "youtube_uploader", title: "youtube_uploader", sub: "Uploads to channel OAuth + playlist", module: "youtube_uploader.py", artifact: "YouTube video ID + run_end trace", rule: "Terminal" }
+          ],
+          scenarios: {
+            happy: {
+              label: "Standard Shorts Run",
+              steps: [
+                { node: "topic_store", status: "completed", msg: "Topic claimed from queue." },
+                { node: "script_writer", status: "completed", msg: "Script generated." },
+                { node: "scene_builder", status: "completed", msg: "Scenes built." },
+                { node: "image_generator", status: "completed", msg: "9:16 visuals ready." },
+                { node: "voice_generator", status: "completed", msg: "Voiceover synthesized." },
+                { node: "composer", status: "completed", msg: "MP4 rendered with burned subs." },
+                { node: "duration_guard", status: "completed", msg: "Duration 54s ≤ 180s." },
+                { node: "youtube_uploader", status: "completed", msg: "Uploaded to matched playlist." }
+              ]
+            },
+            too_long: {
+              label: "Aborted (>180s Guard)",
+              steps: [
+                { node: "topic_store", status: "completed", msg: "Topic claimed." },
+                { node: "script_writer", status: "completed", msg: "Script generated." },
+                { node: "scene_builder", status: "completed", msg: "Scenes built." },
+                { node: "image_generator", status: "completed", msg: "Visuals ready." },
+                { node: "voice_generator", status: "completed", msg: "Voiceover ready." },
+                { node: "composer", status: "completed", msg: "Rendered 194s MP4." },
+                { node: "duration_guard", status: "failed", skip: ["youtube_uploader"], msg: "Aborted upload: duration 194s exceeds 180s Shorts limit." }
+              ]
+            }
+          }
+        },
+        long: {
+          label: "Long-Form Pipeline",
+          title: "Long-Form Pipeline — Deterministic 16:9 + Upstream P10 Curator",
+          sub: "Educational deep-dives; playlist selected by --niche independently of channel.",
+          thread: "temp/run_state.json",
+          edges: [
+            "topic_curator (optional P10) → script_writer → scene_builder → visual_assets → voice_generator → composer → youtube_uploader"
+          ],
+          nodes: [
+            { id: "topic_curator", title: "topic_curator", sub: "Optional P10 upstream queue writer", module: "topic_curator.py", artifact: "topics/long_<NICHE>.txt", rule: "Upstream only; never inside render" },
+            { id: "script_writer", title: "script_writer", sub: "Long-form educational narrative", module: "script_writer.py", artifact: "script + chapters", rule: "Straight-line" },
+            { id: "scene_builder", title: "scene_builder", sub: "Structured visual beats", module: "scene_builder.py", artifact: "scene plan", rule: "Straight-line" },
+            { id: "visual_assets", title: "visual_assets", sub: "Hybrid 16:9 silent clips + stills", module: "image_generator.py + openrouter_video_generator.py", artifact: "16:9 media clips", rule: "PublishReuseService only" },
+            { id: "voice_generator", title: "voice_generator", sub: "Emotion/pace shaped single engine", module: "voice_generator.py + audio_shaper.py", artifact: "narration WAV", rule: "Content-hash cache" },
+            { id: "composer", title: "composer", sub: "16:9 assembly, NO burned subs", module: "composer.py → create_video()", artifact: "final 16:9 MP4", rule: "zoom_ratio=0.02" },
+            { id: "youtube_uploader", title: "youtube_uploader", sub: "Uploads to niche-matched playlist", module: "youtube_uploader.py", artifact: "YouTube video ID", rule: "Terminal" }
+          ],
+          scenarios: {
+            happy: {
+              label: "Standard Long-Form Run",
+              steps: [
+                { node: "topic_curator", status: "completed", msg: "Queued niche topic." },
+                { node: "script_writer", status: "completed", msg: "Narrative script ready." },
+                { node: "scene_builder", status: "completed", msg: "Visual beats built." },
+                { node: "visual_assets", status: "completed", msg: "16:9 clips/stills ready." },
+                { node: "voice_generator", status: "completed", msg: "Shaped narration complete." },
+                { node: "composer", status: "completed", msg: "16:9 MP4 rendered (no burned subs)." },
+                { node: "youtube_uploader", status: "completed", msg: "Uploaded to niche playlist." }
+              ]
+            }
+          }
+        }
+      };
+
+      const state = {
+        track: "crew",
+        mode: "demo",
+        scenario: "happy",
+        stepIndex: -1,
+        selectedNode: "screenwriter",
+        nodeStatus: {},
+        events: [],
+        usd: 0,
+        playTimer: null,
+        pollTimer: null
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      function clearStatuses() {
+        state.nodeStatus = {};
+        TRACKS[state.track].nodes.forEach((n) => {
+          state.nodeStatus[n.id] = "idle";
+        });
+      }
+
+      function setTrack(trackKey) {
+        stopTimers();
+        state.track = trackKey;
+        const track = TRACKS[trackKey];
+        const scenarioKeys = Object.keys(track.scenarios);
+        state.scenario = scenarioKeys[0];
+        state.stepIndex = -1;
+        state.selectedNode = track.nodes[0].id;
+        clearStatuses();
+        state.events = [];
+        state.usd = 0;
+
+        document.querySelectorAll("[data-track]").forEach((btn) => {
+          btn.setAttribute("aria-selected", String(btn.dataset.track === trackKey));
+        });
+
+        const sel = el("scenario-select");
+        sel.innerHTML = "";
+        scenarioKeys.forEach((k) => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = track.scenarios[k].label;
+          sel.appendChild(opt);
+        });
+
+        render();
+      }
+
+      function setMode(modeKey) {
+        stopTimers();
+        state.mode = modeKey;
+        document.querySelectorAll("[data-mode]").forEach((btn) => {
+          btn.setAttribute("aria-selected", String(btn.dataset.mode === modeKey));
+        });
+        ["demo", "file", "live"].forEach((m) => {
+          el("mode-" + m).classList.toggle("hidden", m !== modeKey);
+        });
+        render();
+      }
+
+      function stopTimers() {
+        if (state.playTimer) {
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+          el("btn-play").textContent = "Auto-Play";
+        }
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          el("btn-poll-start").disabled = false;
+          el("btn-poll-stop").disabled = true;
+        }
+      }
+
+      function applyDemoStep(targetIndex) {
+        const track = TRACKS[state.track];
+        const scenario = track.scenarios[state.scenario];
+        clearStatuses();
+        el("gate-banner").classList.remove("is-visible");
+        state.events = [];
+        state.usd = 0;
+
+        const clamped = Math.max(-1, Math.min(targetIndex, scenario.steps.length - 1));
+        state.stepIndex = clamped;
+
+        for (let i = 0; i <= clamped; i++) {
+          const s = scenario.steps[i];
+          state.nodeStatus[s.node] = s.status;
+          state.selectedNode = s.node;
+          if (s.next) {
+            state.nodeStatus[s.next] = s.nextStatus || "running";
+            state.selectedNode = s.next;
+          }
+          if (Array.isArray(s.skip)) {
+            s.skip.forEach((sk) => { state.nodeStatus[sk] = "skipped"; });
+          }
+          const fakeUsd = s.status === "completed" ? 0.004 : 0;
+          state.usd += fakeUsd;
+          state.events.push({
+            event_type: s.status === "waiting_gate" ? "interrupt_gate" : s.status === "blocked" ? "spend_gate" : "node_step",
+            detail: s.node + ": " + s.msg
+          });
+          if (i === clamped && s.gate) {
+            el("gate-banner-text").textContent = s.gate;
+            el("gate-banner").classList.add("is-visible");
+            stopTimers();
+          }
+        }
+
+        const curMsg = clamped >= 0 ? scenario.steps[clamped].msg : "Select Step Next or Auto-Play to walk through node transitions.";
+        el("demo-status").textContent = curMsg;
+        render();
+      }
+
+      function mapEventToNode(ev) {
+        const t = state.track;
+        const evType = String(ev.event_type || ev.type || "");
+        const task = String(ev.task_type || ev.stage || ev.node || ev.step || "").toLowerCase();
+        const reason = String(ev.reason || ev.model || "").toLowerCase();
+        if (TRACKS[t].nodes.some((n) => n.id === task)) return task;
+        if (t === "crew") {
+          if (task.includes("script") || task.includes("beat") || reason.includes("screen")) return "screenwriter";
+          if (task.includes("cast")) return "cast_reconcile";
+          if (task.includes("shot") || task.includes("dop")) return "director_dp";
+          if (task.includes("cont") || task.includes("superv")) return "script_supervisor";
+          if (evType === "spend_gate" || task.includes("cost")) return "cost_gate";
+          if (evType.includes("interrupt") || task.includes("gate")) return "human_story_approval";
+          return "screenwriter";
+        }
+        if (t === "review") {
+          if (task.includes("critic")) return "critic";
+          if (task.includes("patch") || task.includes("ffmpeg")) return "apply_cpu_patches";
+          if (evType === "spend_gate" || task.includes("cost")) return "gpu_cost_gate";
+          if (task.includes("rerender") || task.includes("dirty")) return "rerender_dirty_shots";
+          return "critic";
+        }
+        if (t === "shorts") {
+          if (task.includes("topic")) return "topic_store";
+          if (task.includes("script")) return "script_writer";
+          if (task.includes("scene")) return "scene_builder";
+          if (task.includes("image") || task.includes("video")) return "image_generator";
+          if (task.includes("voice") || task.includes("tts")) return "voice_generator";
+          if (task.includes("compos")) return "composer";
+          if (task.includes("upload")) return "youtube_uploader";
+          return "script_writer";
+        }
+        if (task.includes("curat") || task.includes("topic")) return "topic_curator";
+        if (task.includes("script")) return "script_writer";
+        if (task.includes("scene")) return "scene_builder";
+        if (task.includes("image") || task.includes("video")) return "visual_assets";
+        if (task.includes("voice") || task.includes("tts")) return "voice_generator";
+        if (task.includes("compos")) return "composer";
+        if (task.includes("upload")) return "youtube_uploader";
+        return "script_writer";
+      }
+
+      function ingestTraceEvents(rawEvents, label) {
+        clearStatuses();
+        el("gate-banner").classList.remove("is-visible");
+        state.events = [];
+        state.usd = 0;
+
+        rawEvents.forEach((ev) => {
+          const nodeId = mapEventToNode(ev);
+          const evType = String(ev.event_type || ev.type || "event");
+          const usdVal = Number(ev.estimated_usd || 0);
+          if (!Number.isNaN(usdVal)) state.usd += usdVal;
+
+          let status = "completed";
+          if (evType === "run_end") {
+            status = ev.status === "failed" ? "failed" : "completed";
+          } else if (evType === "spend_gate" && String(ev.decision || "").includes("block")) {
+            status = "blocked";
+          } else if (ev.status === "error" || ev.status === "failed") {
+            status = "failed";
+          } else if (evType === "interrupt_gate") {
+            status = "waiting_gate";
+          }
+          state.nodeStatus[nodeId] = status;
+          state.selectedNode = nodeId;
+
+          const parts = [nodeId];
+          if (ev.chosen_backend) parts.push("backend=" + ev.chosen_backend);
+          if (ev.provider) parts.push(ev.provider);
+          if (ev.model) parts.push(ev.model);
+          if (ev.decision) parts.push("decision=" + ev.decision);
+          if (usdVal > 0) parts.push("$" + usdVal.toFixed(4));
+          if (ev.reason) parts.push(ev.reason);
+
+          state.events.push({ event_type: evType, detail: parts.join(" · ") });
+        });
+
+        el("file-status").textContent = label + " (" + rawEvents.length + " events parsed locally).";
+        render();
+      }
+
+      function parseJsonlText(text, label) {
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const parsed = [];
+        let errors = 0;
+        for (const line of lines) {
+          try {
+            parsed.push(JSON.parse(line));
+          } catch (_err) {
+            errors += 1;
+          }
+        }
+        if (parsed.length === 0) {
+          el("file-status").textContent = "No valid JSONL objects found (" + errors + " invalid line(s)).";
+          return;
+        }
+        ingestTraceEvents(parsed, label + (errors ? " · skipped " + errors + " bad line(s)" : ""));
+      }
+
+      function render() {
+        const track = TRACKS[state.track];
+        el("stage-title").textContent = track.title;
+        el("stage-sub").textContent = track.sub;
+        el("kpi-track").textContent = track.label;
+        el("kpi-node").textContent = state.selectedNode || "—";
+        el("kpi-thread").textContent = track.thread;
+        el("kpi-events").textContent = String(state.events.length);
+        el("kpi-usd").textContent = "$" + state.usd.toFixed(4);
+        el("events-badge").textContent = state.events.length + " events";
+
+        const statuses = Object.values(state.nodeStatus);
+        let overall = "ready";
+        if (statuses.includes("failed")) overall = "failed";
+        else if (statuses.includes("blocked")) overall = "blocked_cap";
+        else if (statuses.includes("waiting_gate")) overall = "waiting_gate";
+        else if (statuses.includes("running")) overall = "running";
+        else if (statuses.length && statuses.every((s) => s === "completed" || s === "skipped")) overall = "completed";
+        el("kpi-state").textContent = overall;
+
+        const grid = el("node-grid");
+        grid.innerHTML = "";
+        track.nodes.forEach((n, idx) => {
+          const st = state.nodeStatus[n.id] || "idle";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "node-card status-" + st + (state.selectedNode === n.id ? " is-selected" : "");
+          btn.innerHTML =
+            '<div class="node-head">' +
+              '<span class="node-step">#' + (idx + 1) + '</span>' +
+              '<span class="node-status-pill">' + st + '</span>' +
+            '</div>' +
+            '<div class="node-title">' + escapeHtml(n.title) + '</div>' +
+            '<div class="node-sub">' + escapeHtml(n.sub) + '</div>' +
+            '<div class="node-meta">' + escapeHtml(n.module) + '</div>' +
+            (n.branch ? '<div class="node-branch">' + escapeHtml(n.branch) + '</div>' : "");
+          btn.addEventListener("click", () => {
+            state.selectedNode = n.id;
+            render();
+          });
+          grid.appendChild(btn);
+        });
+
+        const edgesBar = el("edges-bar");
+        edgesBar.innerHTML = "<span>EDGES:</span>";
+        track.edges.forEach((e) => {
+          const chip = document.createElement("span");
+          chip.className = "edge-chip";
+          chip.textContent = e;
+          edgesBar.appendChild(chip);
+        });
+
+        const selNode = track.nodes.find((n) => n.id === state.selectedNode) || track.nodes[0];
+        el("insp-id").textContent = selNode.id;
+        el("insp-badge").textContent = state.nodeStatus[selNode.id] || "idle";
+        el("insp-module").textContent = selNode.module;
+        el("insp-artifact").textContent = selNode.artifact;
+        el("insp-rule").textContent = selNode.rule;
+
+        const list = el("event-list");
+        list.innerHTML = "";
+        if (state.events.length === 0) {
+          list.innerHTML = '<div class="status-note">No events recorded yet.</div>';
+        } else {
+          state.events.slice(-60).reverse().forEach((ev, idx) => {
+            const item = document.createElement("div");
+            item.className = "event-item" + (idx === 0 ? " is-active" : "");
+            item.innerHTML =
+              '<span class="event-type">' + escapeHtml(ev.event_type) + '</span>' +
+              '<span class="event-detail">' + escapeHtml(ev.detail) + '</span>';
+            list.appendChild(item);
+          });
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      document.querySelectorAll("[data-track]").forEach((btn) => {
+        btn.addEventListener("click", () => setTrack(btn.dataset.track));
+      });
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+
+      el("scenario-select").addEventListener("change", (e) => {
+        stopTimers();
+        state.scenario = e.target.value;
+        applyDemoStep(-1);
+      });
+      el("btn-prev").addEventListener("click", () => applyDemoStep(state.stepIndex - 1));
+      el("btn-next").addEventListener("click", () => applyDemoStep(state.stepIndex + 1));
+      el("btn-reset").addEventListener("click", () => {
+        stopTimers();
+        applyDemoStep(-1);
+      });
+      el("btn-play").addEventListener("click", () => {
+        if (state.playTimer) {
+          stopTimers();
+          return;
+        }
+        el("btn-play").textContent = "Pause";
+        state.playTimer = setInterval(() => {
+          const steps = TRACKS[state.track].scenarios[state.scenario].steps;
+          if (state.stepIndex + 1 >= steps.length) {
+            stopTimers();
+            return;
+          }
+          applyDemoStep(state.stepIndex + 1);
+        }, 900);
+      });
+
+      el("btn-gate-approve").addEventListener("click", () => {
+        el("gate-banner").classList.remove("is-visible");
+        if (state.track === "crew") {
+          state.nodeStatus.human_story_approval = "completed";
+          state.events.push({ event_type: "command_resume", detail: "approved=True → ready for RunPod / OpenRouter render" });
+          el("demo-status").textContent = "Gate A approved via Command(resume={'approved': True}).";
+        } else if (state.track === "review") {
+          state.nodeStatus.human_repair_approval = "completed";
+          state.nodeStatus.rerender_dirty_shots = "completed";
+          state.nodeStatus.mark_passed = "completed";
+          state.events.push({ event_type: "command_resume", detail: "approved=True → rerender_dirty_shots → critic pass 2 passed" });
+          el("demo-status").textContent = "Repair approved → dirty_shots re-rendered → review_passed.";
+        }
+        render();
+      });
+      el("btn-gate-reject").addEventListener("click", () => {
+        el("gate-banner").classList.remove("is-visible");
+        const gateNode = state.track === "crew" ? "human_story_approval" : "human_repair_approval";
+        state.nodeStatus[gateNode] = "failed";
+        state.events.push({ event_type: "command_resume", detail: "approved=False → run halted cleanly ($0 GPU spent)" });
+        el("demo-status").textContent = "Gate rejected; checkpoint preserved in output/cinema_graph.db.";
+        render();
+      });
+      el("btn-gate-overcap").addEventListener("click", () => {
+        el("gate-banner").classList.remove("is-visible");
+        const gateNode = state.track === "crew" ? "cost_gate" : "gpu_cost_gate";
+        state.nodeStatus[gateNode] = "blocked";
+        state.events.push({ event_type: "spend_gate", detail: "decision=blocked_cap → hard stop before GPU launch" });
+        el("demo-status").textContent = "Simulated over-cap block before any paid GPU call.";
+        render();
+      });
+
+      el("btn-parse-paste").addEventListener("click", () => {
+        parseJsonlText(el("jsonl-paste").value, "Pasted trace");
+      });
+      el("btn-clear-trace").addEventListener("click", () => {
+        el("jsonl-paste").value = "";
+        clearStatuses();
+        state.events = [];
+        state.usd = 0;
+        el("file-status").textContent = "Cleared.";
+        render();
+      });
+      el("jsonl-file").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => parseJsonlText(String(reader.result || ""), file.name);
+        reader.readAsText(file);
+      });
+      const dz = el("dropzone");
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("is-dragover");
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => parseJsonlText(String(reader.result || ""), file.name);
+        reader.readAsText(file);
+      });
+
+      async function pollLiveOnce() {
+        const base = el("live-url").value.replace(/\/+$/, "");
+        const runId = el("live-run-id").value.trim();
+        const token = el("live-token").value.trim();
+        if (!runId) {
+          el("live-status").textContent = "Enter a Run ID first.";
+          return;
+        }
+        try {
+          const headers = token ? { Authorization: "Bearer " + token } : {};
+          const res = await fetch(base + "/v1/runs/" + encodeURIComponent(runId) + "/trace", { headers });
+          if (!res.ok) {
+            el("live-status").textContent = "HTTP " + res.status + " from /v1/runs/" + runId + "/trace";
+            return;
+          }
+          const payload = await res.json();
+          const events = Array.isArray(payload.events) ? payload.events : (Array.isArray(payload) ? payload : []);
+          ingestTraceEvents(events, "Live poll: " + runId);
+          el("live-status").textContent = "Synced " + events.length + " event(s) at " + new Date().toLocaleTimeString();
+        } catch (err) {
+          el("live-status").textContent = "Fetch error (CORS or server offline): " + err.message;
+        }
+      }
+
+      el("btn-poll-start").addEventListener("click", () => {
+        stopTimers();
+        el("btn-poll-start").disabled = true;
+        el("btn-poll-stop").disabled = false;
+        pollLiveOnce();
+        state.pollTimer = setInterval(pollLiveOnce, 2000);
+      });
+      el("btn-poll-stop").addEventListener("click", stopTimers);
+
+      setTrack("crew");
+    })();
+  </script>
+</body>
+</html>

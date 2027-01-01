@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/distributed_gpu_topology.architecture.json",
+    "sha256": "eb392d2f45beb60059698ecc2cd75a3434dbf677e54d07428f7152bf75fa6052",
+    "bytes": 5511
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/distributed_gpu_topology.html",
+    "sha256": "00c6750fd7c2608cfb0de314512116ee88dec7cbabb4c8f4b5fe6284c431b74d",
+    "bytes": 885119
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/distributed_gpu_topology.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/distributed_gpu_topology.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/distributed_gpu_topology.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4675,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "t4",
+            "from": "vps",
+            "to": "r2",
+            "label": "Stage jobs",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "t8",
+            "from": "guard",
+            "to": "rp_worker",
+            "label": "DELETE /v2/pods",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            490,
+            232
+          ]
+        },
+        {
+          "left": {
+            "id": "t5",
+            "from": "vps",
+            "to": "drive",
+            "label": "Opt sync",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "t8",
+            "from": "guard",
+            "to": "rp_worker",
+            "label": "DELETE /v2/pods",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            590,
+            232
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "hints": [
+      "rp_worker has 5 relationships facing its right side, which fits 4 ports: make that side at least 88px, or move some of those neighbours so they face another side of rp_worker.",
+      "vps → r2 crosses guard → rp_worker. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "vps → drive crosses guard → rp_worker. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

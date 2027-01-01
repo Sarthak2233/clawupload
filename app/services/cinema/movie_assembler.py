@@ -6,8 +6,10 @@ from typing import Any
 from core.logger import get_logger
 from services.cinema.cost_estimator import MovieSpendLedger, estimate_clip_cost_usd
 from services.cinema.dialogue_audio import _has_dialogue_turns, synthesize_dialogue_timeline
+from services.cinema.edit_notes import build_timeline_map
 from services.cinema.frame_chaining import extract_last_frame
 from services.cinema.lipsync_router import apply_lipsync_for_shot, is_talking_closeup
+from services.cinema.prompt_compiler import compile_shot_prompt
 from services.content.scene_builder import Scene
 from services.observability.run_trace import emit_frame_chain
 from services.studio_catalog.api import (
@@ -86,6 +88,12 @@ def compose_movie_mp4(
     render_mode: str = "hybrid",
     spend_ledger: MovieSpendLedger | None = None,
     report_out: dict[str, Any] | None = None,
+    dirty_shots: set[int] | None = None,
+    shot_overrides: dict[int, dict[str, Any]] | None = None,
+    look_bible: Any | None = None,
+    scene_state_ledger: list[dict[str, Any]] | None = None,
+    location_sheets: dict[str, Any] | None = None,
+    output_filename: str = "final.mp4",
 ) -> str:
     """Render final.mp4 with director-driven camera motion, I2V shot chaining, lip-sync, and spend guard."""
     os.makedirs(output_dir, exist_ok=True)
@@ -123,6 +131,9 @@ def compose_movie_mp4(
     outfits = outfits or {}
     camera_movements: dict[int, str] = {}
     lipsync_report: list[dict[str, Any]] = []
+    dirty_set = {int(x) for x in dirty_shots} if dirty_shots is not None else None
+    overrides = shot_overrides or {}
+    state_by_scene = {int(r.get("scene_index", i)): r for i, r in enumerate(scene_state_ledger or [])}
     prev_location_id: str | None = None
     prev_clip_path: str | None = None
 
@@ -130,14 +141,16 @@ def compose_movie_mp4(
         out_path = os.path.join(image_dir, f"scene_{scene.index:03d}.png")
         shot = _shot_for_index(shot_list, scene.index)
         beat_item = beat_scenes[s_idx] if s_idx < len(beat_scenes) else {}
-        cam_move = str((shot or {}).get("camera_movement") or beat_item.get("camera_movement") or "static")
+        ov = overrides.get(scene.index) or {}
+        is_dirty = dirty_set is not None and scene.index in dirty_set
+        cam_move = str(ov.get("camera_movement") or (shot or {}).get("camera_movement") or beat_item.get("camera_movement") or "static")
         camera_movements[scene.index] = cam_move
         focus = (shot or {}).get("focus_character")
         loc_id_raw = (shot or {}).get("location_id") or beat_item.get("location_id")
         loc_id = str(loc_id_raw).strip() if loc_id_raw else None
         outfit = outfits.get(focus) if focus else None
 
-        if not os.path.isfile(out_path):
+        if is_dirty or not os.path.isfile(out_path):
             reused = False
             if reuse_svc and universe_id and movie_run_id:
                 fb = (shot or {}).get("flashback") if shot else None
@@ -192,12 +205,26 @@ def compose_movie_mp4(
 
             if not reused:
                 prompt = scene.visual_prompt or scene.text
-                if shot:
+                if look_bible is not None or state_by_scene:
+                    compiled = compile_shot_prompt(
+                        shot={**(shot or {}), "camera_movement": cam_move},
+                        scene=beat_item if isinstance(beat_item, dict) else {"visual_prompt": prompt},
+                        look_bible=look_bible,
+                        location=(location_sheets or {}).get(loc_id or ""),
+                        character=(character_sheets or {}).get(focus or ""),
+                        outfit_desc=str(outfit or ""),
+                        scene_state=state_by_scene.get(scene.index),
+                        style_prefix=str(style_prefix or ""),
+                    )
+                    prompt = compiled.positive
+                elif shot:
                     light = shot.get("lighting")
                     if cam_move and cam_move != "static":
                         prompt = f"{prompt}. Camera: {cam_move}."
                     if light:
                         prompt = f"{prompt} Lighting: {light}."
+                if ov.get("prompt_patch"):
+                    prompt = f"{prompt}. {ov['prompt_patch']}"
                 refs: list[str] = []
                 if character_refs and focus:
                     refs.extend(list(character_refs.get(focus) or []))
@@ -243,7 +270,12 @@ def compose_movie_mp4(
             (shot or {}).get("media") == "video" or (shot or {}).get("generate_clip")
         )
         produced_clip: str | None = None
-        if want_clip and visual_backend is not None and hasattr(visual_backend, "generate_clip"):
+        clip_path = os.path.join(clips_dir, f"scene_{scene.index:03d}.mp4")
+        clip_cached = os.path.isfile(clip_path) and not is_dirty
+        if want_clip and clip_cached:
+            produced_clip = clip_path
+            scene.media_type = "video"
+        elif want_clip and visual_backend is not None and hasattr(visual_backend, "generate_clip"):
             # Shot chaining: same location_id reuses previous clip's last frame as first_frame anchor.
             clip_first_frame = out_path if os.path.isfile(out_path) else None
             anchor_source = "keyframe"
@@ -280,8 +312,9 @@ def compose_movie_mp4(
                     }
                 )
             else:
-                clip_path = os.path.join(clips_dir, f"scene_{scene.index:03d}.mp4")
                 clip_prompt = scene.visual_prompt or scene.text
+                if ov.get("prompt_patch"):
+                    clip_prompt = f"{clip_prompt}. {ov['prompt_patch']}"
                 clip_cfg = {**video_config, "render_mode": eff_render_mode, "video_resolution": resolution}
                 result = visual_backend.generate_clip(
                     clip_prompt,
@@ -356,6 +389,16 @@ def compose_movie_mp4(
             report_out["spend_summary"] = spend_ledger.summary()
 
     script = _narrator_script(beat_sheet)
+    # Persist frame-accurate timeline_map.json for Director Critic & Edit Notes.
+    try:
+        import json as _json
+
+        tmap = build_timeline_map(shot_list)
+        with open(os.path.join(output_dir, "timeline_map.json"), "w", encoding="utf-8") as _f:
+            _json.dump(tmap, _f, indent=2)
+    except Exception as _exc:
+        logger.warning("Could not write timeline_map.json: %s", _exc)
+
     # Cinema invariant: zero forced Ken Burns zoom unless shot_list explicitly requests camera motion.
     cinema_style = {"zoom_ratio": 0.0, "director_camera_mode": True}
     final_path = create_video(
@@ -367,7 +410,7 @@ def compose_movie_mp4(
         image_dir=image_dir,
         clips_dir=clips_dir,
         output_dir=output_dir,
-        output_filename="final.mp4",
+        output_filename=output_filename,
         include_music=include_music,
         camera_movements=camera_movements,
         prebuilt_audio=prebuilt_audio,

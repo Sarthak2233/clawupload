@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
@@ -10,12 +11,14 @@ from services.cinema.assembly_mode import assembly_mode_for_voice_plan
 from services.cinema.continuity_supervisor import audit_continuity
 from services.cinema.cost_estimator import (
     MovieSpendLedger,
-    estimate_movie_cost,
     resolve_max_movie_cost_usd,
 )
 from services.cinema.duration_budgeter import compute_budget
 from services.cinema.llm_orchestrator import build_beat_sheet
 from services.cinema.movie_assembler import compose_movie_mp4
+from services.cinema.provider_cost_gate import evaluate_movie_cost_gate
+from services.cinema.scene_state import build_scene_state_ledger
+from services.cinema.sequel_memory import record_completed_episode
 from services.cinema.shot_planner import build_shot_list
 from services.compute_hub.client import ComputeHubClient, should_route_to_hub
 from services.observability.run_trace import bind_run_trace
@@ -39,6 +42,24 @@ from services.universe.voice_fallback_resolver import resolve_voice_plan
 from utils.checkpoint import PipelineCheckpoint, save_checkpoint
 
 logger = get_logger(__name__)
+
+
+def _atomic_write_json(path: str, payload: Any) -> None:
+    parent = os.path.dirname(path) or "."
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".mv_", suffix=".tmp", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 class MoviePipelineLike(Protocol):
@@ -120,8 +141,15 @@ class ProductionDirector:
         p = self.pipeline
         reg = UniverseRegistry()
         bible = reg.load_bible(p.universe_id)
+        if bible.story_mode in ("standalone", "limited_series") and bible.universe_status == "completed":
+            raise ValueError(
+                f"Universe '{p.universe_id}' is completed ({bible.story_mode}); "
+                "extend planned_episodes to start another episode."
+            )
         reg.sync_to_catalog(p.universe_id)
         sheets = [reg.load_character(p.universe_id, c) for c in p.characters]
+        episode_number = reg.next_episode_number(p.universe_id, series_id=p.series_id)
+        prior_context = reg.get_recent_sequel_context(p.universe_id, limit=3, series_id=p.series_id)
 
         voice_plan = resolve_voice_plan(sheets)
         assembly = assembly_mode_for_voice_plan(voice_plan.mode)
@@ -152,12 +180,14 @@ class ProductionDirector:
             graph_out = CinemaCrewGraph(registry=reg).start(
                 run_id=p.run_id,
                 universe_id=p.universe_id,
+                channel=p.channel,
                 premise=p.premise,
                 characters=p.characters,
                 outfits=p.outfits,
                 duration_sec=duration,
                 render_mode=render_mode,
                 plot_prompt=str(ep_plot).strip() if ep_plot and str(ep_plot).strip() else None,
+                prior_episodes_context=prior_context,
             )
             beat_sheet = graph_out.get("beat_sheet") or {}
             shot_list = graph_out.get("shot_list") or build_shot_list(budget, beat_sheet)
@@ -179,6 +209,10 @@ class ProductionDirector:
                 bible=bible,
                 series_id=p.series_id,
                 plot_mandates=mandates or None,
+                prior_episodes_context=prior_context,
+                story_mode=bible.story_mode,
+                episode_number=episode_number,
+                planned_episodes=bible.planned_episodes,
             )
             shot_list = build_shot_list(budget, beat_sheet)
             char_statuses = {sheet.id: sheet.cast_status for sheet in sheets}
@@ -213,6 +247,10 @@ class ProductionDirector:
             "run_id": p.run_id,
             "universe_id": p.universe_id,
             "channel": p.channel,
+            "story_mode": bible.story_mode,
+            "episode_number": episode_number,
+            "planned_episodes": bible.planned_episodes,
+            "release_state": "draft",
             "profile": p.profile,
             "characters": list(p.characters),
             "outfits": dict(p.outfits),
@@ -227,16 +265,16 @@ class ProductionDirector:
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
 
-        with open(os.path.join(out_dir, "beat_sheet.json"), "w", encoding="utf-8") as f:
-            json.dump(beat_sheet, f, indent=2)
-        with open(os.path.join(out_dir, "shot_list.json"), "w", encoding="utf-8") as f:
-            json.dump(shot_list, f, indent=2)
-        with open(os.path.join(out_dir, "continuity_report.json"), "w", encoding="utf-8") as f:
-            json.dump(continuity, f, indent=2)
-        with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2)
-        with open(os.path.join(out_dir, "qc_report.json"), "w", encoding="utf-8") as f:
-            json.dump(qc_report, f, indent=2)
+        _atomic_write_json(os.path.join(out_dir, "beat_sheet.json"), beat_sheet)
+        scene_state_ledger = build_scene_state_ledger(
+            beat_sheet,
+            characters={s.id: s for s in sheets},
+        )
+        _atomic_write_json(os.path.join(out_dir, "scene_state_ledger.json"), scene_state_ledger)
+        _atomic_write_json(os.path.join(out_dir, "shot_list.json"), shot_list)
+        _atomic_write_json(os.path.join(out_dir, "continuity_report.json"), continuity)
+        _atomic_write_json(os.path.join(out_dir, "manifest.json"), manifest)
+        _atomic_write_json(os.path.join(out_dir, "qc_report.json"), qc_report)
         screenplay_md = beat_sheet_to_screenplay_md(beat_sheet, title=p.premise[:80] or "Episode")
         with open(os.path.join(out_dir, "screenplay.md"), "w", encoding="utf-8") as f:
             f.write(screenplay_md)
@@ -378,7 +416,6 @@ class ProductionDirector:
         video_cfg["render_mode"] = render_mode
         video_cfg.setdefault("allow_t2v_fallback", bool(state.get("cinema.allow_t2v_fallback", False)))
         video_cfg.setdefault("lipsync_failover_model", str(state.get("cinema.lipsync_failover_model") or ""))
-        video_res = str(video_cfg.get("video_resolution") or "720p")
         video_model_id = str(video_cfg.get("video_model") or resolve_video_model())
         max_cap_usd = resolve_max_movie_cost_usd(video_cfg.get("max_movie_cost_usd"))
 
@@ -389,27 +426,30 @@ class ProductionDirector:
             and (not hb.capabilities or "musetalk_lipsync" in hb.capabilities)
             and hb.profile != "free_tpu_v5e1"
         )
-        est = estimate_movie_cost(
+        gate = evaluate_movie_cost_gate(
             duration_sec=float(p.config.get("duration_budget_sec", 180)),
             scene_count=len(beat_sheet.get("scenes") or []) or 1,
             render_mode=render_mode,
-            resolution=video_res,
+            resolution=str(video_cfg.get("video_resolution") or state.get("cinema.draft_resolution", "480p") or "480p"),
             hub_online_lipsync=hub_lipsync_live,
             video_model=video_model_id,
             max_movie_cost_usd=max_cap_usd,
         )
-        manifest["cost_estimate"] = est.to_dict()
+        manifest["cost_estimate"] = gate.breakdown
+        manifest["cost_gate"] = gate.to_dict()
         manifest["render_mode"] = render_mode
 
         if (
-            plan.effective_backend in ("openrouter", "colab_hub")
-            and not est.within_cap
+            not gate.within_cap
+            and gate.provider in ("openrouter", "runpod", "colab_hub")
             and not bool(video_cfg.get("override_budget_cap", False))
         ):
             logger.error(
-                "Movie run blocked by budget cap: est_with_retakes=$%.2f > max_movie_cost_usd=$%.2f",
-                est.estimated_usd_with_retakes,
-                est.max_movie_cost_usd,
+                "Movie run blocked by %s budget cap: est=$%.2f > cap=$%.2f (%s)",
+                gate.provider,
+                gate.estimated_usd,
+                gate.cap_usd,
+                gate.reason,
             )
             manifest["blocked_reason"] = "blocked_budget_cap"
             with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
@@ -428,14 +468,24 @@ class ProductionDirector:
             for sheet in sheets
         }
         loc_refs: dict[str, list[str]] = {}
+        loc_sheets: dict[str, Any] = {}
         try:
             for loc_id in reg.list_locations(p.universe_id):
                 loc = reg.load_location(p.universe_id, loc_id)
+                loc_sheets[loc_id] = loc
                 loc_refs[loc_id] = [
                     str(uni_base / r) if not os.path.isabs(r) else r for r in (loc.reference_images or [])
                 ]
         except Exception:
             loc_refs = {}
+        ledger_path = os.path.join(out_dir, "scene_state_ledger.json")
+        state_ledger: list[dict[str, Any]] = []
+        if os.path.isfile(ledger_path):
+            try:
+                with open(ledger_path, encoding="utf-8") as f:
+                    state_ledger = json.load(f)
+            except Exception:
+                state_ledger = []
         char_sheets = {sheet.id: sheet for sheet in sheets}
         try:
             final_path = compose_movie_mp4(
@@ -459,6 +509,9 @@ class ProductionDirector:
                 render_mode=render_mode,
                 spend_ledger=spend_ledger,
                 report_out=report_out,
+                look_bible=bible.visual_look,
+                scene_state_ledger=state_ledger,
+                location_sheets=loc_sheets,
             )
         except I2VRejectedError as exc:
             logger.error("Render paused loudly (I2V rejected): %s", exc)
@@ -496,8 +549,19 @@ class ProductionDirector:
 
         manifest["final_video"] = final_path
         manifest.pop("blocked_reason", None)
-        with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2)
+        if not p.dry_run and not p.review_only:
+            manifest["release_state"] = "completed"
+            try:
+                record_completed_episode(
+                    p.universe_id,
+                    p.run_id,
+                    beat_sheet,
+                    series_id=p.series_id,
+                    registry=reg,
+                )
+            except Exception as exc:
+                logger.warning("Episode log append skipped for %s/%s: %s", p.universe_id, p.run_id, exc)
+        _atomic_write_json(os.path.join(out_dir, "manifest.json"), manifest)
         production_manifest = build_production_manifest(
             run_id=p.run_id,
             universe_id=p.universe_id,

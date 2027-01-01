@@ -1,0 +1,149 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Pipeline Execution, Tracing & Cleanup Lifecycle",
+    "output": "docs/archify/pipeline_execution_lifecycle.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "queued",
+    "started",
+    "running",
+    "completed",
+    "cleaned"
+  ],
+  "states": [
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "Queued",
+      "sublabel": "run_registry / CLI",
+      "tag": "pending",
+      "step": "01"
+    },
+    {
+      "id": "started",
+      "type": "waiting",
+      "label": "bind_run_trace",
+      "sublabel": "run_start JSONL",
+      "tag": "trace",
+      "step": "02"
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "Executing",
+      "sublabel": "route \u00b7 model_io",
+      "tag": "active",
+      "step": "03"
+    },
+    {
+      "id": "completed",
+      "type": "success",
+      "label": "Uploaded / Done",
+      "sublabel": "run_end completed",
+      "tag": "done",
+      "step": "04"
+    },
+    {
+      "id": "cleaned",
+      "type": "neutral",
+      "label": "Temps Cleared",
+      "sublabel": "voice_cache \u00b7 temp/",
+      "tag": "tidy",
+      "step": "05"
+    },
+    {
+      "id": "checkpoint",
+      "type": "waiting",
+      "label": "Paused / Gate",
+      "sublabel": "cinema_graph.db",
+      "tag": "pause"
+    },
+    {
+      "id": "retry",
+      "type": "active",
+      "label": "Failover",
+      "sublabel": "Hub -> API -> gTTS",
+      "tag": "retry"
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "Aborted",
+      "sublabel": "I2V400 \u00b7 >180s \u00b7 cap",
+      "tag": "stop"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "p1",
+      "from": "queued",
+      "to": "started",
+      "label": "spawn worker"
+    },
+    {
+      "id": "p2",
+      "from": "started",
+      "to": "running",
+      "label": "scoped env"
+    },
+    {
+      "id": "p3",
+      "from": "running",
+      "to": "completed",
+      "label": "success"
+    },
+    {
+      "id": "p4",
+      "from": "completed",
+      "to": "cleaned",
+      "label": "finalize_successful_run"
+    },
+    {
+      "id": "p5",
+      "from": "running",
+      "to": "checkpoint",
+      "label": "Gate A / Repair",
+      "variant": "dashed"
+    },
+    {
+      "id": "p6",
+      "from": "checkpoint",
+      "to": "running",
+      "label": "resume",
+      "variant": "dashed"
+    },
+    {
+      "id": "p7",
+      "from": "running",
+      "to": "retry",
+      "label": "offline"
+    },
+    {
+      "id": "p8",
+      "from": "retry",
+      "to": "running",
+      "label": "fallback ok"
+    },
+    {
+      "id": "p9",
+      "from": "running",
+      "to": "failed",
+      "label": "hard guard",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Secret-Free JSONL Tracing",
+      "items": [
+        "7 event types flushed live to output/traces/<pipeline>/<run_id>/events.jsonl.",
+        "Redacts bearer tokens, sk-* keys, secrets, and data URLs; optional OTel mirror."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/pipeline_execution_lifecycle.lifecycle.json",
+    "sha256": "04ee5f805f3ec8a72a832594f749a458133638a45ce216114e7b4f51f866bf2b",
+    "bytes": 3095
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/pipeline_execution_lifecycle.html",
+    "sha256": "58ec4c581a8796dae5fb683dc7a4a6818dcbc7aa1b1d8b849312b8820001b58f",
+    "bytes": 859173
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/pipeline_execution_lifecycle.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/pipeline_execution_lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/pipeline_execution_lifecycle.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3353,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

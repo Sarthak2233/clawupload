@@ -43,6 +43,7 @@ python3 harness/sensors/canon_yaml_fitness.py
 python3 harness/sensors/episode_standards_fitness.py
 python3 harness/sensors/pairing_fitness.py
 python3 harness/sensors/compute_hub_fitness.py
+python3 harness/sensors/runpod_safety_fitness.py
 python3 harness/sensors/client_fitness.py
 
 # -----------------------------------------------------------------------------

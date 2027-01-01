@@ -7,6 +7,7 @@ import {
   type EffectiveConfigPayload,
   type VoiceCatalogPayload,
 } from "../api/client";
+import { ComputeRoutingPanel } from "../components/ComputeRoutingPanel";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EffectiveModelMap } from "../components/EffectiveModelMap";
 import { PlaylistEditorPanel } from "../components/PlaylistEditorPanel";
@@ -17,6 +18,7 @@ import { useChannel } from "../state/channel";
 
 function normalizeComparable(v: unknown): string {
   if (v === null || v === undefined) return "__NULL__";
+  if (typeof v === "object") return JSON.stringify(v);
   return `${typeof v}:${String(v)}`;
 }
 
@@ -96,6 +98,8 @@ export function ConfigScreen() {
   };
 
   useEffect(() => {
+    setEffective(null);
+    setVoiceCatalog(null);
     void load();
   }, [load]);
 
@@ -119,7 +123,14 @@ export function ConfigScreen() {
   }, [fields]);
 
   const tabOptions = useMemo(() => {
-    const names = allGroups.map(([g]) => g);
+    const order = ["Compute & Routing", "Voice & Audio", "Content Defaults", "Uploads & Safety"];
+    const names = allGroups
+      .map(([g]) => g)
+      .sort((a, b) => {
+        const ia = order.indexOf(a);
+        const ib = order.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
     return ["All", ...names, "Playlists"].map((name) => ({ value: name, label: name }));
   }, [allGroups]);
 
@@ -277,79 +288,10 @@ export function ConfigScreen() {
         </div>
       )}
 
-      {visibleGroups.map(([group, groupFields]) => (
-        <div key={group} className="panel">
-          <div className="panel__head">
-            <h2>{group}</h2>
-            <span className="badge">
-              {groupFields[0]?.scope === "global" ? "Global" : `Per channel · ${active || "—"}`}
-            </span>
-          </div>
-          <div className="stack">
-            {group === "Voice & Audio" && voiceCatalog && (
-              <div className="panel panel--inset stack-xs">
-                <div className="row-between">
-                  <div className="row-actions">
-                    <strong>Active Voice:</strong>
-                    <code className="mono">{voiceCatalog.effective.effective_voice_provider}</code>
-                    <span
-                      className={`badge ${
-                        voiceCatalog.effective.effective_backend === "colab_hub"
-                          ? "badge--ok"
-                          : voiceCatalog.effective.effective_backend === "openrouter"
-                            ? "badge--info"
-                            : ""
-                      }`}
-                    >
-                      {voiceCatalog.effective.effective_backend === "colab_hub"
-                        ? "Colab Hub"
-                        : voiceCatalog.effective.effective_backend === "openrouter"
-                          ? "OpenRouter"
-                          : "Free CPU"}
-                    </span>
-                    <span
-                      className={`badge ${
-                        voiceCatalog.openrouter_catalog_source === "live" ? "badge--ok" : "badge--warn"
-                      }`}
-                    >
-                      {voiceCatalog.openrouter_catalog_source === "live" ? "live catalog" : "curated fallback"}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn--sm btn--ghost"
-                    disabled={refreshingVoices}
-                    onClick={() => void refreshOpenRouterVoices()}
-                  >
-                    <RefreshCw size={13} aria-hidden="true" />
-                    <span>{refreshingVoices ? "Refreshing…" : "Refresh OpenRouter models"}</span>
-                  </button>
-                </div>
-                <span className="hint">
-                  Selected main: <code>{voiceCatalog.selected}</code> · Status:{" "}
-                  <code>{voiceCatalog.effective.reason}</code>
-                </span>
-              </div>
-            )}
-            {group === "Compute Hub (Colab)" && (
-              <div className="panel panel--inset row-between">
-                <span className="hint">
-                  Choose your main voice engine (Colab Hub, OpenRouter TTS, or gTTS) inside{" "}
-                  <strong>Voice &amp; Audio</strong>.
-                </span>
-                <button
-                  type="button"
-                  className="btn btn--sm btn--ghost"
-                  onClick={() => {
-                    setQuery("");
-                    setCategory("Voice & Audio");
-                  }}
-                >
-                  Open Voice &amp; Audio
-                </button>
-              </div>
-            )}
-            {groupFields.map((field) => {
+      {visibleGroups.map(([group, groupFields]) => {
+        const primaryFields = groupFields.filter((f) => !f.advanced);
+        const advancedFields = groupFields.filter((f) => Boolean(f.advanced));
+        const renderField = (field: ConfigField) => {
               const value = draft[field.key];
               const envLocked = effective?.sources[field.key]?.source === "env";
               if (field.kind === "bool") {
@@ -451,7 +393,7 @@ export function ConfigScreen() {
                     </select>
                     <span className="hint">
                       {isDirectOr
-                        ? "An OpenRouter model is already active as your main engine; this fallback applies only when a Colab Hub engine is selected."
+                        ? "An OpenRouter model is already active as your main engine; this fallback applies only when a GPU engine is selected."
                         : field.help}
                     </span>
                   </label>
@@ -543,10 +485,103 @@ export function ConfigScreen() {
                   {field.help && <span className="hint">{field.help}</span>}
                 </label>
               );
-            })}
+        };
+        return (
+        <div key={group} className="panel">
+          <div className="panel__head">
+            <h2>{group}</h2>
+            <span className="badge">
+              {groupFields[0]?.scope === "global" ? "Global" : `Per channel · ${active || "—"}`}
+            </span>
+          </div>
+          <div className="stack">
+            {group === "Compute & Routing" && effective?.routing && (
+              <ComputeRoutingPanel
+                routing={effective.routing}
+                presetValue={String(draft["compute.preset"] ?? effective.routing.preset ?? "budget_batch_runpod")}
+                routesValue={
+                  (draft["compute.routes"] as Record<string, { primary: string; fallback: string }> | undefined) ??
+                  effective.routing.routes
+                }
+                onPresetChange={(preset) => setVal("compute.preset", preset)}
+                onRouteChange={(task, part, val) => {
+                  const prev =
+                    (draft["compute.routes"] as Record<string, { primary: string; fallback: string }> | undefined) ??
+                    effective.routing?.routes ??
+                    {};
+                  const row = prev[task] ?? { primary: "openrouter", fallback: "none" };
+                  setVal("compute.routes", { ...prev, [task]: { ...row, [part]: val } });
+                }}
+              />
+            )}
+            {group === "Voice & Audio" && voiceCatalog && (
+              <div className="panel panel--inset stack-xs">
+                <div className="row-between">
+                  <div className="row-actions">
+                    <strong>Active Voice:</strong>
+                    <code className="mono">{voiceCatalog.effective.effective_voice_provider}</code>
+                    <span
+                      className={`badge ${
+                        voiceCatalog.effective.effective_backend === "colab_hub"
+                          ? "badge--ok"
+                          : voiceCatalog.effective.effective_backend === "openrouter"
+                            ? "badge--info"
+                            : ""
+                      }`}
+                    >
+                      {voiceCatalog.effective.effective_backend === "colab_hub"
+                        ? "Colab Hub"
+                        : voiceCatalog.effective.effective_backend === "openrouter"
+                          ? "OpenRouter"
+                          : "Free CPU"}
+                    </span>
+                    <span
+                      className={`badge ${
+                        voiceCatalog.openrouter_catalog_source === "live" ? "badge--ok" : "badge--warn"
+                      }`}
+                    >
+                      {voiceCatalog.openrouter_catalog_source === "live" ? "live catalog" : "curated fallback"}
+                    </span>
+                  </div>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--ghost"
+                      onClick={() => {
+                        setQuery("");
+                        setCategory("Compute & Routing");
+                      }}
+                    >
+                      Compute &amp; Routing
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--sm btn--ghost"
+                      disabled={refreshingVoices}
+                      onClick={() => void refreshOpenRouterVoices()}
+                    >
+                      <RefreshCw size={13} aria-hidden="true" />
+                      <span>{refreshingVoices ? "Refreshing…" : "Refresh OpenRouter models"}</span>
+                    </button>
+                  </div>
+                </div>
+                <span className="hint">
+                  Provider routing is unified under <strong>Compute &amp; Routing → Voice</strong>. Status:{" "}
+                  <code>{voiceCatalog.effective.reason}</code>
+                </span>
+              </div>
+            )}
+            {primaryFields.map(renderField)}
+            {advancedFields.length > 0 && (
+              <details className="disclosure">
+                <summary>Advanced infrastructure ({advancedFields.length} settings)</summary>
+                <div className="disclosure__body stack">{advancedFields.map(renderField)}</div>
+              </details>
+            )}
           </div>
         </div>
-      ))}
+        );
+      })}
 
       {dirtyKeys.length > 0 && (
         <div className="sticky-bar" role="region" aria-label="Unsaved changes">

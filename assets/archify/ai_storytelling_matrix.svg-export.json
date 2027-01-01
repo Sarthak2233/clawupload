@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "dataflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/ai_storytelling_matrix.dataflow.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/ai_storytelling_matrix.svg",
+      "bytes": 204191,
+      "sha256": "10a5bf1b8289f72e957fd690f0da6b28fcf48e31c259d9071fabc75a882cc903",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 204191,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

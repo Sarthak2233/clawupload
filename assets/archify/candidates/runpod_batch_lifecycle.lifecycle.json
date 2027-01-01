@@ -1,0 +1,188 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "RunPod Ephemeral Batch Pod Lifecycle (REST v2)",
+    "output": "assets/archify/runpod_batch_lifecycle.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "idle",
+    "queued",
+    "planned",
+    "booting",
+    "running",
+    "synced"
+  ],
+  "states": [
+    {
+      "id": "idle",
+      "type": "neutral",
+      "label": "GPU Off",
+      "sublabel": "$0/hr",
+      "tag": "idle",
+      "step": "01"
+    },
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "R2 Queue",
+      "sublabel": "pending/*.json",
+      "tag": "queued",
+      "step": "02"
+    },
+    {
+      "id": "planned",
+      "type": "decision",
+      "label": "Cost Gate",
+      "sublabel": "cap check",
+      "tag": "gate",
+      "step": "03"
+    },
+    {
+      "id": "booting",
+      "type": "waiting",
+      "label": "Booting",
+      "sublabel": "vol=0GB",
+      "tag": "boot",
+      "step": "04"
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "11 Stages",
+      "sublabel": "per-clip R2",
+      "tag": "active",
+      "step": "05"
+    },
+    {
+      "id": "synced",
+      "type": "success",
+      "label": "Synced",
+      "sublabel": "R2 clean",
+      "tag": "done",
+      "step": "06"
+    },
+    {
+      "id": "terminated",
+      "type": "failure",
+      "label": "Deleted",
+      "sublabel": "DELETE pod",
+      "tag": "kill"
+    },
+    {
+      "id": "preempted",
+      "type": "waiting",
+      "label": "Preempted",
+      "sublabel": "resume ready",
+      "tag": "retry"
+    },
+    {
+      "id": "blocked",
+      "type": "failure",
+      "label": "Blocked",
+      "sublabel": "over cap",
+      "tag": "guard"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "e1",
+      "from": "idle",
+      "to": "queued",
+      "label": "enqueue"
+    },
+    {
+      "id": "e2",
+      "from": "queued",
+      "to": "planned",
+      "label": "plan"
+    },
+    {
+      "id": "e3",
+      "from": "planned",
+      "to": "blocked",
+      "label": "over",
+      "variant": "security"
+    },
+    {
+      "id": "e4",
+      "from": "blocked",
+      "to": "idle",
+      "label": "halt",
+      "variant": "dashed"
+    },
+    {
+      "id": "e5",
+      "from": "planned",
+      "to": "booting",
+      "label": "launch"
+    },
+    {
+      "id": "e6",
+      "from": "booting",
+      "to": "running",
+      "label": "ready"
+    },
+    {
+      "id": "e7",
+      "from": "running",
+      "to": "preempted",
+      "label": "spot",
+      "variant": "dashed"
+    },
+    {
+      "id": "e8",
+      "from": "preempted",
+      "to": "planned",
+      "label": "retry",
+      "variant": "dashed"
+    },
+    {
+      "id": "e9",
+      "from": "running",
+      "to": "terminated",
+      "label": "kill",
+      "variant": "security"
+    },
+    {
+      "id": "e10",
+      "from": "running",
+      "to": "synced",
+      "label": "sync"
+    },
+    {
+      "id": "e11",
+      "from": "terminated",
+      "to": "synced",
+      "label": "pull",
+      "variant": "dashed"
+    },
+    {
+      "id": "e12",
+      "from": "synced",
+      "to": "idle",
+      "label": "$0",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Never stop_pod()",
+      "items": [
+        "RunPod doubles stopped Volume Disk fees ($0.20/GB/mo).",
+        "api_client.py raises ValueError in ephemeral mode \u2014 always DELETE."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Triple Auto-Kill Safety",
+      "items": [
+        "should_terminate(): idle 120s, max 90m, max $5.",
+        "bootstrap.sh trap EXIT + RunPodWatchdog + topbar STOP NOW."
+      ]
+    }
+  ]
+}

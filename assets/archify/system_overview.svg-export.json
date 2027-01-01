@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/system_overview.architecture.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/system_overview.svg",
+      "bytes": 240729,
+      "sha256": "20e6a5fdc7c2479248aa50c226b2f7caddbae079d966df7639dfa6bf59c92767",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 240729,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

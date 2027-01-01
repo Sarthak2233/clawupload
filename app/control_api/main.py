@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -34,6 +34,7 @@ _CLIENT_DIST = _REPO_ROOT / "client" / "dist"
 
 _ACTIVE_CHANNEL_PROCS: dict[str, subprocess.Popen[Any]] = {}
 _PROCS_LOCK = threading.Lock()
+_MOVIE_RELEASE_LOCK = threading.Lock()
 
 
 def require_bearer(request: Request) -> None:
@@ -118,6 +119,26 @@ class ChannelOpenRouter(BaseModel):
     OPENROUTER_API_KEY: str
 
 
+class ChannelRunPodBody(BaseModel):
+    api_key: str
+
+
+class ChannelR2Body(BaseModel):
+    endpoint: str
+    bucket: str
+    access_key_id: str
+    secret_access_key: str
+
+
+class RunPodLaunchBody(BaseModel):
+    channel: str | None = None
+    gpu_key: str | None = None
+    spot: bool | None = None
+    max_session_usd: float | None = None
+    max_session_minutes: int | None = None
+    idle_timeout_sec: int | None = None
+
+
 class ConfigPatch(BaseModel):
     channel: str | None = None
     values: dict[str, Any]
@@ -161,6 +182,28 @@ class UniverseCreate(BaseModel):
     display_name: str | None = None
     default_aspect_ratio: str = "16:9"
     style_prefix: str = ""
+    owner_channel: str | None = None
+    story_mode: str = "episodic"
+    planned_episodes: int | None = None
+
+
+class UniverseExtendBody(BaseModel):
+    channel: str | None = None
+    additional: int = Field(1, ge=1, le=50)
+
+
+class MovieScriptEditBody(BaseModel):
+    channel: str | None = None
+    title: str | None = None
+    premise: str | None = None
+    scenes: list[dict[str, Any]] | None = None
+    screenplay_md: str | None = None
+    shot_notes: dict[str, str] | None = None
+
+
+class MovieReleaseBody(BaseModel):
+    channel: str | None = None
+    note: str = ""
 
 
 class CharacterCreate(BaseModel):
@@ -172,6 +215,7 @@ class CharacterCreate(BaseModel):
     voice_profile: str = ""
     voice_engine: str = "qwen3_tts"
     voice_preset: str | None = None
+    channel: str | None = None
 
 
 class LocationCreate(BaseModel):
@@ -220,12 +264,14 @@ class PlotMandateUpdate(BaseModel):
 class LongTopicCreate(BaseModel):
     niche: str
     topic_text: str
+    channel: str | None = None
 
 
 class LongTopicCurate(BaseModel):
     niche: str
     count: int = Field(5, ge=1, le=20)
     duration_minutes: int = Field(8, ge=3, le=30)
+    channel: str | None = None
 
 
 _SAFE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
@@ -240,6 +286,100 @@ def _require_safe_id(value: str, *, kind: str) -> str:
 
 def _movie_run_dir(universe_id: str, run_id: str) -> Path:
     return Path("output") / "movies" / universe_id / run_id
+
+
+def _norm_channel(channel: str | None) -> str | None:
+    cleaned = str(channel or "").strip().upper()
+    return cleaned or None
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    import tempfile
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".api_", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _assert_universe_owner(universe_id: str, channel: str | None) -> Any:
+    from services.universe.registry import UniverseRegistry
+
+    reg = UniverseRegistry()
+    try:
+        bible = reg.load_bible(universe_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "universe not found") from exc
+    want = _norm_channel(channel)
+    if want is not None:
+        if bible.owner_channel != want:
+            raise HTTPException(403, f"universe '{universe_id}' does not belong to channel {want}")
+    return bible
+
+
+def _resolve_movie_run_channel(universe_id: str, manifest: dict[str, Any]) -> str | None:
+    ch = _norm_channel(manifest.get("channel"))
+    if ch is not None:
+        return ch
+    from services.universe.registry import UniverseRegistry
+
+    try:
+        return UniverseRegistry().load_bible(universe_id).owner_channel
+    except FileNotFoundError:
+        return None
+
+
+def _assert_movie_run_owner(
+    universe_id: str,
+    run_id: str,
+    channel: str | None,
+) -> tuple[Path, dict[str, Any]]:
+    run_dir = _movie_run_dir(universe_id, run_id)
+    if not run_dir.is_dir():
+        raise HTTPException(404, "run not found")
+    manifest: dict[str, Any] = {}
+    mp = run_dir / "manifest.json"
+    if mp.is_file():
+        try:
+            manifest = json.loads(mp.read_text(encoding="utf-8"))
+        except Exception:
+            manifest = {}
+    want = _norm_channel(channel)
+    if want is not None:
+        owner = _resolve_movie_run_channel(universe_id, manifest)
+        if owner != want:
+            raise HTTPException(403, f"movie run '{universe_id}/{run_id}' does not belong to channel {want}")
+    return run_dir, manifest
+
+
+def _assert_run_owner(run_id: str, channel: str | None) -> None:
+    want = _norm_channel(channel)
+    if want is None:
+        return
+    from services.control_plane.run_registry import get_run
+    from services.observability.run_trace import load_run_trace
+
+    rec = get_run(run_id)
+    if rec is not None:
+        rec_ch = _norm_channel(rec.channel)
+        if rec_ch != want:
+            raise HTTPException(403, f"run '{run_id}' does not belong to channel {want}")
+        return
+    trace = load_run_trace(run_id)
+    if trace is not None:
+        tr_ch = _norm_channel(trace.get("channel"))
+        if tr_ch != want:
+            raise HTTPException(403, f"run '{run_id}' does not belong to channel {want}")
 
 
 @app.get("/v1/health")
@@ -342,27 +482,22 @@ def studio_capabilities(channel: str | None = None) -> dict[str, Any]:
 
 
 @app.get("/v1/publish/catalog/stats", dependencies=[Depends(require_bearer)])
-def publish_catalog_stats() -> dict[str, int]:
+def publish_catalog_stats(channel: str | None = None) -> dict[str, int]:
     from services.studio_catalog.api import get_studio_catalog
 
-    c = get_studio_catalog().table_counts()
-    return {
-        "publish_runs": c.publish_runs,
-        "generations": c.publish_generations,
-        "blobs": c.media_blobs,
-    }
+    return get_studio_catalog().publish_stats(channel=_norm_channel(channel))
 
 
 @app.get("/v1/cinema/catalog/stats", dependencies=[Depends(require_bearer)])
-def cinema_catalog_stats() -> dict[str, int]:
+def cinema_catalog_stats(channel: str | None = None) -> dict[str, int]:
     from services.studio_catalog.api import get_studio_catalog
+    from services.universe.registry import UniverseRegistry
 
-    c = get_studio_catalog().table_counts()
-    return {
-        "cinema_universes": c.cinema_universes,
-        "cinema_runs": c.cinema_runs,
-        "cinema_generations": c.cinema_generations,
-    }
+    want = _norm_channel(channel)
+    if want is not None:
+        uni_ids = UniverseRegistry().list_universes(channel=want)
+        return get_studio_catalog().cinema_stats(universe_ids=uni_ids)
+    return get_studio_catalog().cinema_stats()
 
 
 @app.get("/v1/setup", dependencies=[Depends(require_bearer)])
@@ -381,10 +516,10 @@ def config_fields() -> dict[str, Any]:
 
 
 @app.get("/v1/cinema/universes", dependencies=[Depends(require_bearer)])
-def list_universes() -> dict[str, Any]:
+def list_universes(channel: str | None = None) -> dict[str, Any]:
     from services.universe.registry import UniverseRegistry
 
-    return {"universes": UniverseRegistry().list_universes()}
+    return {"universes": UniverseRegistry().list_universes(channel=_norm_channel(channel))}
 
 
 def _universe_detail(universe_id: str) -> dict[str, Any]:
@@ -462,6 +597,11 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
         "default_aspect_ratio": bible.default_aspect_ratio,
         "style_prefix": bible.style_prefix,
         "auto_cast_policy": bible.auto_cast_policy,
+        "owner_channel": bible.owner_channel,
+        "story_mode": bible.story_mode,
+        "planned_episodes": bible.planned_episodes,
+        "universe_status": bible.universe_status,
+        "episode_count": len(reg.read_episode_log(universe_id)),
         "characters": characters,
         "locations": locations,
         "series": series,
@@ -470,7 +610,36 @@ def _universe_detail(universe_id: str) -> dict[str, Any]:
 
 
 @app.get("/v1/cinema/universes/{universe_id}", dependencies=[Depends(require_bearer)])
-def show_universe(universe_id: str) -> dict[str, Any]:
+def show_universe(universe_id: str, channel: str | None = None) -> dict[str, Any]:
+    _assert_universe_owner(universe_id, channel)
+    return _universe_detail(universe_id)
+
+
+@app.get("/v1/cinema/universes/{universe_id}/episodes", dependencies=[Depends(require_bearer)])
+def list_universe_episodes(universe_id: str, channel: str | None = None) -> dict[str, Any]:
+    from dataclasses import asdict
+
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    bible = _assert_universe_owner(universe_id, channel)
+    entries = UniverseRegistry().read_episode_log(universe_id)
+    return {
+        "universe_id": universe_id,
+        "story_mode": bible.story_mode,
+        "planned_episodes": bible.planned_episodes,
+        "universe_status": bible.universe_status,
+        "episodes": [asdict(e) for e in entries],
+    }
+
+
+@app.post("/v1/cinema/universes/{universe_id}/extend", dependencies=[Depends(require_bearer)])
+def extend_universe_route(universe_id: str, body: UniverseExtendBody) -> dict[str, Any]:
+    from services.universe.registry import UniverseRegistry
+
+    universe_id = _require_safe_id(universe_id, kind="universe")
+    _assert_universe_owner(universe_id, body.channel)
+    UniverseRegistry().extend_planned_episodes(universe_id, additional=body.additional)
     return _universe_detail(universe_id)
 
 
@@ -480,6 +649,7 @@ def create_universe(body: UniverseCreate) -> dict[str, Any]:
 
     universe_id = _require_safe_id(body.id, kind="universe")
     aspect = body.default_aspect_ratio if body.default_aspect_ratio in ("16:9", "9:16") else "16:9"
+    owner = _norm_channel(body.owner_channel or resolve_active_channel())
     reg = UniverseRegistry()
     try:
         reg.init_universe(
@@ -487,18 +657,24 @@ def create_universe(body: UniverseCreate) -> dict[str, Any]:
             display_name=body.display_name or universe_id,
             default_aspect_ratio=aspect,
             style_prefix=body.style_prefix or "",
+            owner_channel=owner,
+            story_mode=body.story_mode,
+            planned_episodes=body.planned_episodes,
         )
     except FileExistsError as exc:
         raise HTTPException(409, "universe already exists") from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     reg.sync_to_catalog(universe_id)
     return _universe_detail(universe_id)
 
 
 @app.post("/v1/cinema/universes/{universe_id}/characters", dependencies=[Depends(require_bearer)])
-def create_character(universe_id: str, body: CharacterCreate) -> dict[str, Any]:
+def create_character(universe_id: str, body: CharacterCreate, channel: str | None = None) -> dict[str, Any]:
     from services.universe.registry import UniverseRegistry
 
     universe_id = _require_safe_id(universe_id, kind="universe")
+    _assert_universe_owner(universe_id, body.channel or channel)
     char_id = _require_safe_id(body.id, kind="character")
     outfit_id = _require_safe_id(body.outfit_id or "default", kind="outfit")
     reg = UniverseRegistry()
@@ -945,25 +1121,32 @@ def catalog_niches() -> dict[str, Any]:
 
 
 @app.get("/v1/catalog/playlists", dependencies=[Depends(require_bearer)])
-def catalog_playlists() -> dict[str, Any]:
-    from core.config import get_playlists_config
+def catalog_playlists(channel: str | None = None) -> dict[str, Any]:
+    from services.control_plane.channel_playlists import load_channel_playlists
 
-    cfg = get_playlists_config()
-    return {
-        "shorts": cfg.get("shorts_playlists", []),
-        "long": cfg.get("long_playlists", []),
-    }
+    active = _norm_channel(channel or resolve_active_channel())
+    return load_channel_playlists(active)
 
 
 @app.put("/v1/catalog/playlists/{kind}/{key}", dependencies=[Depends(require_bearer)])
-def update_catalog_playlist(kind: str, key: str, body: PlaylistUpdateBody) -> dict[str, Any]:
+def update_catalog_playlist(
+    kind: str,
+    key: str,
+    body: PlaylistUpdateBody,
+    channel: str | None = None,
+) -> dict[str, Any]:
     from core.config import update_playlist_profile
+    from services.control_plane.channel_playlists import update_channel_playlist
 
+    active = _norm_channel(channel)
     try:
-        updated = update_playlist_profile(kind, key, body.updates)
+        if active:
+            updated = update_channel_playlist(active, kind, key, body.updates)
+        else:
+            updated = update_playlist_profile(kind, key, body.updates)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return {"playlist": updated}
+    return {"playlist": updated, "channel": active}
 
 
 @app.get("/v1/catalog/music", dependencies=[Depends(require_bearer)])
@@ -1000,18 +1183,19 @@ def topics_audit(channel: str) -> dict[str, Any]:
 
 
 @app.get("/v1/topics/long", dependencies=[Depends(require_bearer)])
-def list_long_topics_route(niche: str) -> dict[str, Any]:
+def list_long_topics_route(niche: str, channel: str | None = None) -> dict[str, Any]:
     from services.content.topic_store import list_long_topics_audit
 
-    return list_long_topics_audit(niche)
+    return list_long_topics_audit(niche, channel=_norm_channel(channel))
 
 
 @app.post("/v1/topics/long", dependencies=[Depends(require_bearer)])
 def create_long_topic_route(body: LongTopicCreate) -> dict[str, Any]:
     from services.content.topic_store import add_long_topic, list_long_topics_audit
 
-    add_long_topic(body.niche, body.topic_text)
-    return list_long_topics_audit(body.niche)
+    ch = _norm_channel(body.channel)
+    add_long_topic(body.niche, body.topic_text, channel=ch)
+    return list_long_topics_audit(body.niche, channel=ch)
 
 
 @app.post("/v1/topics/long/curate", dependencies=[Depends(require_bearer)])
@@ -1019,9 +1203,10 @@ def curate_long_topics_route(body: LongTopicCurate) -> dict[str, Any]:
     from services.content.topic_curator import curate_long_topics
     from services.content.topic_store import list_long_topics_audit
 
-    apply_runtime_credentials(resolve_active_channel())
-    added = curate_long_topics(body.niche, count=body.count, duration_minutes=body.duration_minutes)
-    audit = list_long_topics_audit(body.niche)
+    ch = _norm_channel(body.channel or resolve_active_channel())
+    apply_runtime_credentials(ch)
+    added = curate_long_topics(body.niche, count=body.count, duration_minutes=body.duration_minutes, channel=ch)
+    audit = list_long_topics_audit(body.niche, channel=ch)
     return {"added": added, **audit}
 
 
@@ -1067,10 +1252,14 @@ def unmark_topic(topic_hash: str, channel: str) -> dict[str, Any]:
 
 
 @app.get("/v1/runs", dependencies=[Depends(require_bearer)])
-def list_runs() -> dict[str, Any]:
+def list_runs(channel: str | None = None) -> dict[str, Any]:
     from services.control_plane.run_registry import list_runs as _list, run_to_dict
 
-    return {"runs": [run_to_dict(r) for r in _list()]}
+    want = _norm_channel(channel)
+    rows = _list()
+    if want is not None:
+        rows = [r for r in rows if _norm_channel(r.channel) == want]
+    return {"runs": [run_to_dict(r) for r in rows]}
 
 
 @app.post("/v1/runs", dependencies=[Depends(require_bearer)])
@@ -1134,23 +1323,77 @@ def start_run(body: ProduceRunRequest) -> dict[str, Any]:
 
 
 @app.get("/v1/runs/{run_id}", dependencies=[Depends(require_bearer)])
-def get_run_status(run_id: str) -> dict[str, Any]:
+def get_run_status(run_id: str, channel: str | None = None) -> dict[str, Any]:
     from services.control_plane.run_registry import get_run, run_to_dict
 
     rec = get_run(run_id)
     if not rec:
         raise HTTPException(404, "run not found")
+    _assert_run_owner(run_id, channel)
     return run_to_dict(rec)
 
 
 @app.get("/v1/runs/{run_id}/trace", dependencies=[Depends(require_bearer)])
-def get_run_trace(run_id: str, event_type: str | None = None) -> dict[str, Any]:
+def get_run_trace(run_id: str, event_type: str | None = None, channel: str | None = None) -> dict[str, Any]:
     from services.observability.run_trace import load_run_trace
 
     trace = load_run_trace(run_id, event_type=event_type)
     if trace is None:
         raise HTTPException(404, "trace not found")
+    _assert_run_owner(run_id, channel)
     return trace
+
+
+@app.get("/v1/workflows/runs", dependencies=[Depends(require_bearer)])
+def workflows_list_runs(
+    channel: str | None = None,
+    include_unscoped: bool = False,
+    pipeline: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    from services.control_plane.graph_inspector import list_workflow_runs
+
+    with _PROCS_LOCK:
+        active_channels = {
+            ch for ch, proc in _ACTIVE_CHANNEL_PROCS.items() if proc.poll() is None
+        }
+    rows = list_workflow_runs(
+        channel=channel,
+        include_unscoped=include_unscoped,
+        pipeline=pipeline,
+        limit=max(1, min(200, int(limit))),
+        active_channels=active_channels,
+    )
+    return {"runs": rows}
+
+
+@app.get("/v1/workflows/{run_id}/graph", dependencies=[Depends(require_bearer)])
+def workflows_get_graph(
+    run_id: str,
+    universe_id: str | None = None,
+    channel: str | None = None,
+) -> dict[str, Any]:
+    from services.control_plane.graph_inspector import inspect_workflow_graph
+
+    _assert_run_owner(run_id, channel)
+    with _PROCS_LOCK:
+        active_channels = {
+            ch for ch, proc in _ACTIVE_CHANNEL_PROCS.items() if proc.poll() is None
+        }
+    try:
+        payload = inspect_workflow_graph(
+            run_id,
+            universe_id=universe_id,
+            active_channels=active_channels,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, detail=str(exc)) from exc
+    if payload is None:
+        raise HTTPException(404, detail="workflow run not found")
+    want = _norm_channel(channel)
+    if want is not None and _norm_channel(payload.get("channel")) != want:
+        raise HTTPException(403, f"workflow '{run_id}' does not belong to channel {want}")
+    return payload
 
 
 @app.get("/v1/movie/estimate", dependencies=[Depends(require_bearer)])
@@ -1442,6 +1685,262 @@ def channel_openrouter(channel: str, body: ChannelOpenRouter) -> dict[str, Any]:
         raise HTTPException(400, str(exc)) from exc
 
 
+@app.put("/v1/channels/{channel}/runpod", dependencies=[Depends(require_bearer)])
+def channel_runpod_put(channel: str, body: ChannelRunPodBody) -> dict[str, Any]:
+    from services.storage.channel_credentials import (
+        ChannelCredentialError,
+        put_runpod_key,
+        redacted_status,
+    )
+
+    try:
+        put_runpod_key(channel, body.api_key)
+        return redacted_status(channel)
+    except ChannelCredentialError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.delete("/v1/channels/{channel}/runpod", dependencies=[Depends(require_bearer)])
+def channel_runpod_delete(channel: str) -> dict[str, Any]:
+    from services.storage.channel_credentials import (
+        ChannelCredentialError,
+        delete_runpod_key,
+        redacted_status,
+    )
+
+    try:
+        delete_runpod_key(channel)
+        return redacted_status(channel)
+    except ChannelCredentialError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.put("/v1/channels/{channel}/r2", dependencies=[Depends(require_bearer)])
+def channel_r2_put(channel: str, body: ChannelR2Body) -> dict[str, Any]:
+    from services.storage.channel_credentials import (
+        ChannelCredentialError,
+        put_r2_credentials,
+        redacted_status,
+    )
+
+    try:
+        put_r2_credentials(
+            channel,
+            endpoint=body.endpoint,
+            bucket=body.bucket,
+            access_key_id=body.access_key_id,
+            secret_access_key=body.secret_access_key,
+        )
+        return redacted_status(channel)
+    except ChannelCredentialError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.delete("/v1/channels/{channel}/r2", dependencies=[Depends(require_bearer)])
+def channel_r2_delete(channel: str) -> dict[str, Any]:
+    from services.storage.channel_credentials import (
+        ChannelCredentialError,
+        delete_r2_credentials,
+        redacted_status,
+    )
+
+    try:
+        delete_r2_credentials(channel)
+        return redacted_status(channel)
+    except ChannelCredentialError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/v1/runpod/status", dependencies=[Depends(require_bearer)])
+def runpod_status_route(channel: str | None = None) -> dict[str, Any]:
+    from core.state import state
+    from services.runpod.watchdog import build_default_watchdog
+    from services.storage.channel_credentials import (
+        redacted_status,
+        resolve_r2_config,
+        resolve_runpod_api_key,
+    )
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    wd = build_default_watchdog(active)
+    try:
+        enforced = wd.check_and_enforce()
+    except Exception:
+        enforced = []
+    pending = wd.mailbox.list_pending_jobs()
+    cred = redacted_status(active) if active else {
+        "runpod_present": bool(resolve_runpod_api_key(None)),
+        "runpod_source": "env" if resolve_runpod_api_key(None) else "unset",
+        "r2_configured": all(resolve_r2_config(None).values()),
+        "r2_source": "env" if all(resolve_r2_config(None).values()) else "unset",
+        "r2_bucket": resolve_r2_config(None).get("bucket", ""),
+    }
+    return {
+        "channel": active,
+        "provider": str(state.get("compute_provider") or "runpod"),
+        "storage_mode": str(state.get("runpod.storage_mode") or "ephemeral"),
+        "gpu_preference": str(state.get("runpod.gpu_preference") or "auto_value"),
+        "prefer_spot": bool(state.get("runpod.prefer_spot", True)),
+        "auto_launch_pod": bool(state.get("runpod.auto_launch_pod", False)),
+        "auto_resume_spot": bool(state.get("runpod.auto_resume_spot", False)),
+        "r2_keep_outputs_after_sync": bool(state.get("runpod.r2_keep_outputs_after_sync", False)),
+        "max_session_usd": float(state.get("runpod.max_session_usd", 5.0)),
+        "max_session_minutes": int(state.get("runpod.max_session_minutes", 90)),
+        "idle_timeout_sec": int(state.get("runpod.idle_timeout_sec", 120)),
+        "runpod_present": bool(cred.get("runpod_present")),
+        "runpod_source": cred.get("runpod_source", "unset"),
+        "r2_configured": bool(cred.get("r2_configured")),
+        "r2_source": cred.get("r2_source", "unset"),
+        "r2_bucket": cred.get("r2_bucket", ""),
+        "pending_count": len(pending),
+        "active_sessions": wd.active_sessions(channel=active),
+        "enforced_actions": enforced,
+        "heartbeat": wd.mailbox.read_heartbeat().__dict__,
+    }
+
+
+@app.get("/v1/runpod/plan", dependencies=[Depends(require_bearer)])
+def runpod_plan_route(
+    channel: str | None = None,
+    gpu_key: str | None = None,
+    spot: bool | None = None,
+) -> dict[str, Any]:
+    from core.state import state
+    from services.runpod.api_client import pick_gpu_candidate
+    from services.runpod.batch_planner import build_batch_plan
+    from services.runpod.watchdog import build_default_watchdog
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    wd = build_default_watchdog(active)
+    jobs = wd.mailbox.list_pending_jobs()
+    use_spot = bool(state.get("runpod.prefer_spot", True)) if spot is None else bool(spot)
+    storage_mode = str(state.get("runpod.storage_mode") or "ephemeral")
+    max_usd = float(state.get("runpod.max_session_usd", 5.0))
+    pref = str(state.get("runpod.gpu_preference") or "auto_value")
+    chosen = pick_gpu_candidate(gpu_key or pref, prefer_spot=use_spot)
+    plan = build_batch_plan(
+        jobs,
+        gpu_key=str(chosen["key"]),
+        spot=use_spot,
+        storage_mode=storage_mode,
+        max_session_usd=max_usd,
+    )
+    comparisons = [
+        build_batch_plan(jobs, gpu_key=k, spot=use_spot, storage_mode=storage_mode, max_session_usd=max_usd).to_dict()
+        for k in ("rtx_4090", "l40s", "h100_80gb")
+    ]
+    return {"plan": plan.to_dict(), "comparisons": comparisons}
+
+
+@app.post("/v1/runpod/launch", dependencies=[Depends(require_bearer)])
+def runpod_launch_route(body: RunPodLaunchBody) -> dict[str, Any]:
+    from core.state import state
+    from services.runpod.api_client import RunPodApiError
+    from services.runpod.watchdog import build_default_watchdog
+    from services.storage.channel_credentials import resolve_r2_config
+
+    active = (body.channel or resolve_active_channel() or "").strip().upper() or None
+    wd = build_default_watchdog(active)
+    r2_cfg = resolve_r2_config(active)
+    r2_env = {
+        "R2_ENDPOINT": r2_cfg.get("endpoint", ""),
+        "R2_BUCKET": r2_cfg.get("bucket", ""),
+        "R2_ACCESS_KEY_ID": r2_cfg.get("access_key_id", ""),
+        "R2_SECRET_ACCESS_KEY": r2_cfg.get("secret_access_key", ""),
+    }
+    try:
+        return wd.launch_batch_session(
+            channel=active,
+            gpu_key=body.gpu_key,
+            gpu_preference=str(state.get("runpod.gpu_preference") or "auto_value"),
+            spot=bool(state.get("runpod.prefer_spot", True)) if body.spot is None else bool(body.spot),
+            storage_mode=str(state.get("runpod.storage_mode") or "ephemeral"),
+            max_session_usd=float(state.get("runpod.max_session_usd", 5.0)) if body.max_session_usd is None else float(body.max_session_usd),
+            max_session_minutes=int(state.get("runpod.max_session_minutes", 90)) if body.max_session_minutes is None else int(body.max_session_minutes),
+            idle_timeout_sec=int(state.get("runpod.idle_timeout_sec", 120)) if body.idle_timeout_sec is None else int(body.idle_timeout_sec),
+            container_disk_gb=int(state.get("runpod.container_disk_gb", 80)),
+            network_volume_id=str(state.get("runpod.network_volume_id") or ""),
+            r2_env=r2_env,
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except RunPodApiError as exc:
+        raise HTTPException(502, str(exc)) from exc
+
+
+@app.post("/v1/runpod/stop", dependencies=[Depends(require_bearer)])
+def runpod_stop_route(channel: str | None = None) -> dict[str, Any]:
+    from services.runpod.watchdog import build_default_watchdog
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    terminated = build_default_watchdog(active).emergency_stop_all()
+    return {"terminated": terminated}
+
+
+@app.get("/v1/runpod/history", dependencies=[Depends(require_bearer)])
+def runpod_history_route(channel: str | None = None, limit: int = 25) -> dict[str, Any]:
+    from services.runpod.watchdog import build_default_watchdog
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    return {"sessions": build_default_watchdog(active).history(limit=limit, channel=active)}
+
+
+@app.post("/v1/runpod/sync", dependencies=[Depends(require_bearer)])
+def runpod_sync_route(channel: str | None = None) -> dict[str, Any]:
+    from core.state import state
+    from services.runpod.watchdog import build_default_watchdog
+
+    active = (channel or resolve_active_channel() or "").strip().upper() or None
+    wd = build_default_watchdog(active)
+    cleanup = not bool(state.get("runpod.r2_keep_outputs_after_sync", False))
+    dest_root = Path("output/runpod_outputs")
+    pulled: list[str] = []
+    for job in wd.mailbox.list_done_jobs():
+        files = wd.mailbox.sync_outputs_to_local(job, dest_root / job.job_id, cleanup_remote=cleanup)
+        pulled.extend(str(p) for p in files)
+    return {"pulled_files": pulled, "cleaned_remote": cleanup}
+
+
+class RunPodEnqueueBody(BaseModel):
+    universe: str
+    run_id: str
+    dirty_only: bool = False
+    resolution: str = "480p"
+    channel: str | None = None
+
+
+@app.post("/v1/runpod/enqueue", dependencies=[Depends(require_bearer)])
+def runpod_enqueue_route(body: RunPodEnqueueBody) -> dict[str, Any]:
+    from services.runpod.producer_bridge import enqueue_movie_batch
+    from services.storage.channel_credentials import resolve_r2_config
+
+    run_dir, _manifest = _assert_movie_run_owner(body.universe, body.run_id, body.channel)
+    beat_path = run_dir / "beat_sheet.json"
+    shot_path = run_dir / "shot_list.json"
+    if not beat_path.is_file() or not shot_path.is_file():
+        raise HTTPException(400, "run missing beat_sheet.json or shot_list.json")
+    beat_sheet = json.loads(beat_path.read_text(encoding="utf-8"))
+    shot_list = json.loads(shot_path.read_text(encoding="utf-8"))
+    dirty = None
+    edit_notes = None
+    if body.dirty_only:
+        notes_files = sorted(run_dir.glob("edit_notes_v*.json"))
+        if notes_files:
+            latest = json.loads(notes_files[-1].read_text(encoding="utf-8"))
+            dirty = {int(x) for x in (latest.get("dirty_shots") or [])}
+            edit_notes = list(latest.get("gpu_notes") or [])
+    active = (body.channel or resolve_active_channel() or "").strip().upper() or None
+    return enqueue_movie_batch(
+        run_id=body.run_id,
+        beat_sheet=beat_sheet,
+        shot_list=shot_list,
+        dirty_shots=dirty,
+        edit_notes=edit_notes,
+        resolution=body.resolution,
+        r2_config=resolve_r2_config(active),
+    )
+
+
 @app.post("/v1/channels/{channel}/youtube/connect", dependencies=[Depends(require_bearer)])
 def channel_youtube_connect(channel: str) -> dict[str, Any]:
     from services.storage.channel_credentials import ChannelCredentialError
@@ -1491,20 +1990,37 @@ def list_diagrams() -> dict[str, Any]:
     return {"diagrams": items}
 
 
+@app.get("/v1/diagrams/{filename}", dependencies=[Depends(require_bearer)])
+def get_diagram_svg(filename: str) -> Response:
+    import re
+
+    if not re.fullmatch(r"[a-z0-9_]+\.svg", filename):
+        raise HTTPException(400, detail="Invalid diagram filename")
+    svg_dir = (_REPO_ROOT / "assets" / "svg_files").resolve()
+    target = (svg_dir / filename).resolve()
+    if not target.is_relative_to(svg_dir):
+        raise HTTPException(400, detail="Invalid diagram path")
+    if not target.is_file():
+        raise HTTPException(404, detail="Diagram not found")
+    return Response(
+        content=target.read_bytes(),
+        media_type="image/svg+xml",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=300",
+        },
+    )
+
+
 @app.post("/v1/diagrams/sync", dependencies=[Depends(require_bearer)])
 def sync_diagrams_route() -> dict[str, Any]:
-    script = _REPO_ROOT / "scripts" / "sync_diagrams.py"
-    res = subprocess.run(
-        [sys.executable, str(script)],
-        cwd=str(_REPO_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
+    raise HTTPException(
+        409,
+        detail=(
+            "Legacy scripts/sync_diagrams.py is disabled to protect the 12 Archify SVGs. "
+            "Regenerate diagrams from assets/archify/candidates/*.json with Archify."
+        ),
     )
-    if res.returncode != 0:
-        raise HTTPException(500, detail=res.stderr or "Diagram sync failed")
-    return {"ok": True, "output": res.stdout.strip()}
 
 
 def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
@@ -1526,6 +2042,11 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
     return {
         "universe_id": universe_id,
         "run_id": run_id,
+        "channel": _resolve_movie_run_channel(universe_id, manifest),
+        "story_mode": manifest.get("story_mode"),
+        "episode_number": manifest.get("episode_number"),
+        "planned_episodes": manifest.get("planned_episodes"),
+        "release_state": manifest.get("release_state") or ("completed" if (run_dir / "final.mp4").is_file() else "draft"),
         "blocked_reason": blocked,
         "qc_report": qc,
         "approvals": approvals,
@@ -1536,6 +2057,7 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
         "characters": manifest.get("characters"),
         "outfits": manifest.get("outfits"),
         "cost_estimate": manifest.get("cost_estimate"),
+        "cost_gate": manifest.get("cost_gate"),
         "spend_summary": manifest.get("spend_summary"),
         "lipsync_report": manifest.get("lipsync_report"),
         "voice_timbre_warning": bool(manifest.get("voice_timbre_warning", False)),
@@ -1544,7 +2066,8 @@ def _movie_status_from_disk(universe_id: str, run_id: str) -> dict[str, Any]:
 
 
 @app.get("/v1/movie/runs", dependencies=[Depends(require_bearer)])
-def list_movie_runs() -> dict[str, Any]:
+def list_movie_runs(channel: str | None = None) -> dict[str, Any]:
+    want = _norm_channel(channel)
     root = Path("output") / "movies"
     runs: list[dict[str, Any]] = []
     if root.is_dir():
@@ -1553,19 +2076,23 @@ def list_movie_runs() -> dict[str, Any]:
                 continue
             for run in sorted(uni.iterdir()):
                 if run.is_dir():
-                    runs.append(_movie_status_from_disk(uni.name, run.name))
+                    item = _movie_status_from_disk(uni.name, run.name)
+                    if want is not None and _norm_channel(item.get("channel")) != want:
+                        continue
+                    runs.append(item)
     return {"runs": runs}
 
 
 @app.get("/v1/movie/runs/{universe_id}/{run_id}", dependencies=[Depends(require_bearer)])
-def get_movie_run(universe_id: str, run_id: str) -> dict[str, Any]:
-    run_dir = _movie_run_dir(universe_id, run_id)
-    if not run_dir.is_dir():
-        raise HTTPException(404, "run not found")
+def get_movie_run(universe_id: str, run_id: str, channel: str | None = None) -> dict[str, Any]:
+    run_dir, _manifest = _assert_movie_run_owner(universe_id, run_id, channel)
     payload = _movie_status_from_disk(universe_id, run_id)
     sp = run_dir / "screenplay.md"
     if sp.is_file():
-        payload["screenplay_md"] = sp.read_text(encoding="utf-8")[:4000]
+        payload["screenplay_md"] = sp.read_text(encoding="utf-8")[:16000]
+    beat_path = run_dir / "beat_sheet.json"
+    if beat_path.is_file():
+        payload["beat_sheet"] = json.loads(beat_path.read_text(encoding="utf-8"))
     shots = run_dir / "shot_list.json"
     if shots.is_file():
         payload["shot_list"] = json.loads(shots.read_text(encoding="utf-8"))
@@ -1578,6 +2105,13 @@ def create_movie_run(body: MovieRunRequest) -> dict[str, Any]:
     from pipelines.movie_pipeline import MoviePipeline
     from services.control_plane.run_registry import create_run, run_to_dict, update_run
     from services.production_harness.capability_resolver import CapabilityResolver
+
+    bible = _assert_universe_owner(body.universe, body.channel)
+    if bible.story_mode in ("standalone", "limited_series") and bible.universe_status == "completed":
+        raise HTTPException(
+            409,
+            detail=f"Universe '{body.universe}' is completed ({bible.story_mode}). Extend planned_episodes to add another episode.",
+        )
 
     apply_runtime_credentials(body.channel)
     caps = CapabilityResolver().resolve()
@@ -1644,15 +2178,294 @@ def create_movie_run(body: MovieRunRequest) -> dict[str, Any]:
     return {"run_id": pipeline.run_id, "status": status, "blocked_reason": disk.get("blocked_reason")}
 
 
+class RepairApprovalBody(BaseModel):
+    approved: bool = True
+    note: str = ""
+
+
+@app.get("/v1/movie/runs/{universe_id}/{run_id}/edit-notes", dependencies=[Depends(require_bearer)])
+def movie_edit_notes_route(universe_id: str, run_id: str) -> dict[str, Any]:
+    run_dir = _movie_run_dir(universe_id, run_id)
+    if not run_dir.is_dir():
+        raise HTTPException(404, "run not found")
+    notes_files = sorted(run_dir.glob("edit_notes_v*.json"))
+    latest = json.loads(notes_files[-1].read_text(encoding="utf-8")) if notes_files else None
+    tmap_path = run_dir / "timeline_map.json"
+    tmap = json.loads(tmap_path.read_text(encoding="utf-8")) if tmap_path.is_file() else []
+    manifest_path = run_dir / "manifest.json"
+    cost_gate = None
+    if manifest_path.is_file():
+        cost_gate = json.loads(manifest_path.read_text(encoding="utf-8")).get("cost_gate")
+    return {"edit_notes": latest, "timeline_map": tmap, "cost_gate": cost_gate}
+
+
+@app.post("/v1/movie/runs/{universe_id}/{run_id}/review", dependencies=[Depends(require_bearer)])
+def movie_review_route(universe_id: str, run_id: str) -> dict[str, Any]:
+    from core.state import state
+    from services.cinema.provider_cost_gate import resolve_effective_compute_provider
+    from services.production_harness.review_loop import CinemaReviewLoop
+
+    run_dir = _movie_run_dir(universe_id, run_id)
+    if not run_dir.is_dir():
+        raise HTTPException(404, "run not found")
+    beat_path = run_dir / "beat_sheet.json"
+    shot_path = run_dir / "shot_list.json"
+    if not beat_path.is_file() or not shot_path.is_file():
+        raise HTTPException(400, "run missing beat_sheet.json or shot_list.json")
+    beat_sheet = json.loads(beat_path.read_text(encoding="utf-8"))
+    shot_list = json.loads(shot_path.read_text(encoding="utf-8"))
+    out = CinemaReviewLoop().start(
+        run_id=run_id,
+        run_dir=str(run_dir),
+        clips_dir=f"temp/movies/{run_id}/clips",
+        video_path=str(run_dir / "final.mp4"),
+        beat_sheet=beat_sheet,
+        shot_list=shot_list,
+        auto_reedit_gpu=bool(state.get("cinema.auto_reedit_gpu", False)),
+        max_review_passes=int(state.get("cinema.max_review_passes", 2)),
+        compute_provider=resolve_effective_compute_provider(),
+        draft_resolution=str(state.get("cinema.draft_resolution") or "480p"),
+    )
+    return {
+        "phase": out.get("phase"),
+        "pass_index": out.get("pass_index"),
+        "verdict": out.get("verdict"),
+        "dirty_shots": out.get("dirty_shots") or [],
+        "cpu_notes": out.get("cpu_notes") or [],
+        "gpu_notes": out.get("gpu_notes") or [],
+        "repair_cost_gate": out.get("repair_cost_gate") or {},
+    }
+
+
+@app.post("/v1/movie/runs/{universe_id}/{run_id}/approve-repair", dependencies=[Depends(require_bearer)])
+def movie_approve_repair_route(universe_id: str, run_id: str, body: RepairApprovalBody) -> dict[str, Any]:
+    from services.production_harness.review_loop import CinemaReviewLoop
+
+    run_dir = _movie_run_dir(universe_id, run_id)
+    if not run_dir.is_dir():
+        raise HTTPException(404, "run not found")
+    try:
+        out = CinemaReviewLoop().resume_after_repair_approval(
+            run_id,
+            approved=body.approved,
+            note=body.note,
+        )
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    return {"phase": out.get("phase"), "pass_index": out.get("pass_index"), "dirty_shots": out.get("dirty_shots") or []}
+
+
 @app.post("/v1/movie/runs/{universe_id}/{run_id}/approve", dependencies=[Depends(require_bearer)])
 def approve_movie_stage(universe_id: str, run_id: str, body: ApproveRequest) -> dict[str, Any]:
     run_dir = _movie_run_dir(universe_id, run_id)
     if not run_dir.is_dir():
         raise HTTPException(404, "run not found")
+    from services.control_plane.graph_inspector import get_graph_db_path, inspect_workflow_graph
     from services.production_harness.approvals import approve_stage
 
     data = approve_stage(str(run_dir), body.stage, note=body.note, rejected=body.rejected, by="api")
-    return {"approvals": data}
+    resumed_phase: str | None = None
+    if body.stage == "Story":
+        try:
+            inspected = inspect_workflow_graph(run_id, universe_id=universe_id)
+            if inspected and inspected.get("gate_source") == "langgraph_interrupt" and inspected.get("waiting_gate") == "Story":
+                from services.production_harness.crew_graph import CinemaCrewGraph
+
+                out = CinemaCrewGraph(checkpoint_db=get_graph_db_path()).resume_after_story_approval(
+                    run_id,
+                    approved=not body.rejected,
+                    note=body.note,
+                )
+                resumed_phase = str(out.get("phase") or "")
+        except Exception:
+            # Keep file-based approval intact; caller can see checkpoint state on refresh.
+            resumed_phase = None
+    return {"approvals": data, "resumed_phase": resumed_phase}
+
+
+@app.put("/v1/movie/runs/{universe_id}/{run_id}/script", dependencies=[Depends(require_bearer)])
+def update_movie_script_route(
+    universe_id: str,
+    run_id: str,
+    body: MovieScriptEditBody,
+) -> dict[str, Any]:
+    from core.config import get_movie_pipeline_config
+    from core.state import state
+    from services.cinema.continuity_supervisor import audit_continuity
+    from services.cinema.duration_budgeter import compute_budget
+    from services.cinema.provider_cost_gate import evaluate_movie_cost_gate
+    from services.cinema.scene_state import build_scene_state_ledger
+    from services.cinema.shot_planner import build_shot_list
+    from services.production_harness.screenplay import beat_sheet_to_screenplay_md
+    from services.universe.registry import UniverseRegistry
+
+    run_dir, manifest = _assert_movie_run_owner(universe_id, run_id, body.channel)
+    if str(manifest.get("release_state") or "draft") in ("releasing", "released", "completed"):
+        raise HTTPException(409, "cannot edit script after episode has been released")
+
+    beat_path = run_dir / "beat_sheet.json"
+    if not beat_path.is_file():
+        raise HTTPException(404, "beat_sheet.json not found")
+    beat_sheet = json.loads(beat_path.read_text(encoding="utf-8"))
+
+    if body.title is not None:
+        beat_sheet["title"] = body.title.strip()
+    if body.premise is not None:
+        beat_sheet["premise"] = body.premise.strip()
+    if body.scenes is not None:
+        beat_sheet["scenes"] = list(body.scenes)
+        beat_sheet["scene_count"] = len(body.scenes)
+
+    profile = str(manifest.get("profile") or "movie_16x9")
+    cfg = dict(get_movie_pipeline_config(profile) or {})
+    dur = float(cfg.get("duration_budget_sec") or 180.0)
+    budget = compute_budget(dur, cfg)
+
+    shot_list = build_shot_list(budget, beat_sheet)
+    if body.shot_notes:
+        for idx_key, note in body.shot_notes.items():
+            try:
+                sidx = int(idx_key)
+            except ValueError:
+                continue
+            for shot in shot_list.get("scenes") or []:
+                if int(shot.get("index", -1)) == sidx:
+                    shot["director_note"] = str(note).strip()
+
+    reg = UniverseRegistry()
+    sheets = {}
+    char_statuses: dict[str, str] = {}
+    pinned: list[str] = []
+    for cid in manifest.get("characters") or []:
+        try:
+            sheet = reg.load_character(universe_id, cid)
+            sheets[cid] = sheet
+            char_statuses[cid] = sheet.cast_status
+            if sheet.pinned and sheet.authority == "creator":
+                pinned.append(cid)
+        except FileNotFoundError:
+            continue
+
+    scene_state_ledger = build_scene_state_ledger(beat_sheet, characters=sheets)
+    continuity = audit_continuity(
+        beat_sheet=beat_sheet,
+        shot_list=shot_list,
+        outfits=dict(manifest.get("outfits") or {}),
+        character_statuses=char_statuses,
+        pinned_characters=pinned,
+        plot_mandates=list(manifest.get("plot_mandates_applied") or []) or None,
+        state_ledger=scene_state_ledger,
+    )
+    render_mode = str(manifest.get("render_mode") or state.get("cinema.render_mode", "hybrid") or "hybrid")
+    gate = evaluate_movie_cost_gate(
+        duration_sec=dur,
+        scene_count=len(beat_sheet.get("scenes") or []) or 1,
+        render_mode=render_mode,
+        resolution=str(state.get("cinema.draft_resolution") or "480p"),
+    )
+    manifest["continuity_status"] = continuity["status"]
+    manifest["continuity_warnings"] = continuity.get("warnings") or []
+    manifest["cost_estimate"] = gate.breakdown
+    manifest["cost_gate"] = gate.to_dict()
+
+    screenplay_md = (
+        body.screenplay_md
+        if body.screenplay_md is not None
+        else beat_sheet_to_screenplay_md(beat_sheet, title=str(beat_sheet.get("title") or "Episode"))
+    )
+
+    _atomic_write_json(beat_path, beat_sheet)
+    _atomic_write_json(run_dir / "shot_list.json", shot_list)
+    _atomic_write_json(run_dir / "scene_state_ledger.json", scene_state_ledger)
+    _atomic_write_json(run_dir / "continuity_report.json", continuity)
+    _atomic_write_json(run_dir / "manifest.json", manifest)
+    (run_dir / "screenplay.md").write_text(screenplay_md, encoding="utf-8")
+
+    return {
+        "beat_sheet": beat_sheet,
+        "shot_list": shot_list,
+        "screenplay_md": screenplay_md,
+        "continuity_report": continuity,
+        "cost_gate": gate.to_dict(),
+        "release_state": manifest.get("release_state") or "draft",
+    }
+
+
+@app.post("/v1/movie/runs/{universe_id}/{run_id}/release", dependencies=[Depends(require_bearer)])
+def release_movie_run_route(
+    universe_id: str,
+    run_id: str,
+    body: MovieReleaseBody,
+) -> dict[str, Any]:
+    from core.config import get_movie_pipeline_config
+    from pipelines.movie_pipeline import MoviePipeline
+    from services.control_plane.graph_inspector import get_graph_db_path, inspect_workflow_graph
+    from services.control_plane.run_registry import create_run, run_to_dict, update_run
+    from services.production_harness.approvals import approve_stage
+
+    run_dir, _ = _assert_movie_run_owner(universe_id, run_id, body.channel)
+    with _MOVIE_RELEASE_LOCK:
+        mp = run_dir / "manifest.json"
+        manifest = json.loads(mp.read_text(encoding="utf-8")) if mp.is_file() else {}
+        if str(manifest.get("release_state") or "draft") in ("releasing", "released", "completed"):
+            raise HTTPException(409, "episode has already been released")
+        manifest["release_state"] = "releasing"
+        _atomic_write_json(mp, manifest)
+
+    approve_stage(str(run_dir), "Story", note=body.note or "released", rejected=False, by="release_gate")
+    approve_stage(str(run_dir), "CanonRefs", note="approved at release", rejected=False, by="release_gate")
+    resumed_phase: str | None = None
+    try:
+        inspected = inspect_workflow_graph(run_id, universe_id=universe_id)
+        if inspected and inspected.get("gate_source") == "langgraph_interrupt" and inspected.get("waiting_gate") == "Story":
+            from services.production_harness.crew_graph import CinemaCrewGraph
+
+            out = CinemaCrewGraph(checkpoint_db=get_graph_db_path()).resume_after_story_approval(
+                run_id,
+                approved=True,
+                note=body.note or "released",
+            )
+            resumed_phase = str(out.get("phase") or "")
+    except Exception:
+        resumed_phase = None
+
+    channel = _resolve_movie_run_channel(universe_id, manifest) or _norm_channel(body.channel) or "GENERAL"
+    profile = str(manifest.get("profile") or "movie_16x9")
+    chars = list(manifest.get("characters") or [])
+    outfits = dict(manifest.get("outfits") or {})
+
+    apply_runtime_credentials(channel)
+    cfg = dict(get_movie_pipeline_config(profile))
+    if manifest.get("render_mode") in ("hybrid", "all_video"):
+        cfg["render_mode"] = manifest["render_mode"]
+
+    pipeline = MoviePipeline(
+        cfg,
+        universe_id=universe_id,
+        premise="release",
+        channel=channel,
+        characters=chars,
+        outfits=outfits,
+        profile=profile,
+        run_id=run_id,
+    )
+    rec = create_run("movie", channel=channel)
+
+    def _work() -> None:
+        try:
+            update_run(rec.run_id, status="running", stage="release_render")
+            pipeline.run(resume=True)
+            disk = _movie_status_from_disk(universe_id, run_id)
+            update_run(rec.run_id, status="completed", stage=disk.get("release_state") or "rendered", result=disk)
+        except Exception as exc:
+            update_run(rec.run_id, status="failed", error=str(exc))
+
+    threading.Thread(target=_work, daemon=True).start()
+    resp = run_to_dict(rec)
+    resp["movie_run_id"] = run_id
+    resp["release_state"] = "releasing"
+    resp["resumed_phase"] = resumed_phase
+    return resp
 
 
 @app.post("/v1/movie/runs/{universe_id}/{run_id}/resume", dependencies=[Depends(require_bearer)])
@@ -1706,6 +2519,16 @@ if _CLIENT_DIST.is_dir() and (_CLIENT_DIST / "assets").is_dir():
 
 
 @app.get("/")
+def landing_page() -> FileResponse:
+    landing = _CLIENT_DIST / "landing.html"
+    if landing.is_file():
+        return FileResponse(landing, headers={"Cache-Control": "no-cache"})
+    index = _CLIENT_DIST / "index.html"
+    if index.is_file():
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+    raise HTTPException(404, "client not built; run npm run build in client/")
+
+
 @app.get("/app")
 @app.get("/app/")
 @app.get("/app/{full_path:path}")

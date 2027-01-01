@@ -140,6 +140,104 @@ export type CostLineItem = {
   source: string;
 };
 
+export type GraphNodeStatus =
+  | "idle"
+  | "running"
+  | "waiting_gate"
+  | "completed"
+  | "skipped"
+  | "blocked"
+  | "failed";
+
+export type WorkflowNodeState = {
+  id: string;
+  title: string;
+  sub: string;
+  module: string;
+  artifact: string;
+  rule: string;
+  branch?: string;
+  status: GraphNodeStatus;
+  events: Record<string, unknown>[];
+};
+
+export type WorkflowCheckpoint = {
+  checkpoint_id: string;
+  step?: number | null;
+  source?: string | null;
+  nodes: string[];
+};
+
+export type WorkflowReviewThread = {
+  thread_id: string;
+  phase: string;
+  active_node: string | null;
+  waiting_gate: string | null;
+  gate_source: string | null;
+  interrupt_payload: Record<string, unknown> | null;
+  values: Record<string, unknown>;
+  checkpoints: WorkflowCheckpoint[];
+  nodes: WorkflowNodeState[];
+};
+
+export type WorkflowRunSummary = {
+  event_count: number;
+  cache_hits: number;
+  colab_calls: number;
+  openrouter_calls: number;
+  runpod_calls?: number;
+  gtts_calls: number;
+  musetalk_calls: number;
+  graph_nodes_seen?: number;
+  errors: number;
+  total_estimated_usd: number;
+};
+
+export type WorkflowRunItem = {
+  run_id: string;
+  pipeline: string;
+  channel: string | null;
+  universe_id: string | null;
+  status: string;
+  phase: string;
+  active_node: string | null;
+  waiting_gate: string | null;
+  gate_source: string | null;
+  updated_at: string | null;
+  summary: WorkflowRunSummary | null;
+};
+
+export type WorkflowGraphPayload = {
+  run_id: string;
+  pipeline: string;
+  channel: string | null;
+  universe_id: string | null;
+  thread_id: string | null;
+  status: string;
+  phase: string;
+  active_node: string | null;
+  waiting_gate: string | null;
+  gate_source: "langgraph_interrupt" | "file_approvals" | "repair_interrupt" | null;
+  checkpoint_source: "sqlite_ro" | "trace_fallback" | "disk_fallback" | "locked_fallback" | "missing";
+  next_nodes: string[];
+  interrupt_payload: Record<string, unknown> | null;
+  state_summary: Record<string, unknown>;
+  checkpoints: WorkflowCheckpoint[];
+  nodes: WorkflowNodeState[];
+  review_thread: WorkflowReviewThread | null;
+  summary: WorkflowRunSummary;
+  updated_at: string | null;
+};
+
+export type RunPodBatchEstimate = {
+  gpu_key: string;
+  gpu_label: string;
+  spot: boolean;
+  estimated_usd: number;
+  total_minutes: number;
+  savings_pct: number;
+};
+
 export type VerticalCostEstimate = {
   pipeline: "shorts" | "long" | "movie";
   channel: string | null;
@@ -148,11 +246,67 @@ export type VerticalCostEstimate = {
   total_1x_usd: number;
   total_with_retakes_usd: number;
   if_colab_offline_usd: number;
+  runpod_batch_estimate?: RunPodBatchEstimate;
   max_movie_cost_usd: number | null;
   within_cap: boolean;
   colab_hub_online: boolean;
   catalog_sources: { text: string; image: string; video: string; voice: string };
   items: CostLineItem[];
+};
+
+export type RunPodSession = {
+  pod_id: string;
+  channel: string | null;
+  gpu_key: string;
+  hourly_usd: number;
+  max_session_usd: number;
+  max_session_minutes: number;
+  storage_mode: string;
+  status: string;
+  started_at: string;
+  ended_at?: string | null;
+  end_reason?: string | null;
+  elapsed_minutes?: number;
+  estimated_usd: number;
+};
+
+export type RunPodPlan = {
+  gpu_key: string;
+  gpu_label: string;
+  spot: boolean;
+  storage_mode: string;
+  hourly_usd: number;
+  job_count: number;
+  stage_counts: Record<string, number>;
+  download_minutes: number;
+  render_minutes: number;
+  total_minutes: number;
+  estimated_usd: number;
+  equivalent_openrouter_usd: number;
+  savings_pct: number;
+  max_session_usd: number;
+  within_cap: boolean;
+};
+
+export type RunPodStatus = {
+  channel: string | null;
+  provider: string;
+  storage_mode: string;
+  gpu_preference: string;
+  prefer_spot: boolean;
+  auto_launch_pod: boolean;
+  auto_resume_spot: boolean;
+  r2_keep_outputs_after_sync: boolean;
+  max_session_usd: number;
+  max_session_minutes: number;
+  idle_timeout_sec: number;
+  runpod_present: boolean;
+  runpod_source: "channel" | "env" | "unset";
+  r2_configured: boolean;
+  r2_source: "channel" | "env" | "unset";
+  r2_bucket: string;
+  pending_count: number;
+  active_sessions: RunPodSession[];
 };
 
 export type EffectiveModelEntry = {
@@ -165,10 +319,71 @@ export type EffectiveModelEntry = {
   pricing_source?: string;
 };
 
+export type RoutingPresetMeta = {
+  id: string;
+  label: string;
+  summary: string;
+  routes: Record<string, { primary: string; fallback: string }>;
+};
+
+export type RoutingTaskMeta = {
+  label: string;
+  hint: string;
+  options: string[];
+  fallback_options: string[];
+};
+
+export type EffectiveRouting = {
+  preset: string;
+  compute_provider: string;
+  env_overridden: boolean;
+  routes: Record<string, { primary: string; fallback: string }>;
+  task_meta: Record<string, RoutingTaskMeta>;
+  presets: RoutingPresetMeta[];
+};
+
+export type CostGateSummary = {
+  provider: string;
+  estimated_usd: number;
+  cap_usd: number;
+  within_cap: boolean;
+  reason?: string;
+  openrouter_equivalent_usd?: number;
+  savings_pct?: number;
+};
+
+export type EditNoteRow = {
+  shot_index: number;
+  start_sec: number;
+  end_sec: number;
+  start_frame: number;
+  end_frame: number;
+  severity: string;
+  issue_type: string;
+  action: string;
+  layer: string;
+  prompt_patch?: string | null;
+  rationale: string;
+};
+
+export type MovieEditNotesPayload = {
+  edit_notes: {
+    pass_index: number;
+    video_version: string;
+    verdict: string;
+    dirty_shots: number[];
+    cpu_notes: EditNoteRow[];
+    gpu_notes: EditNoteRow[];
+  } | null;
+  timeline_map: Record<string, unknown>[];
+  cost_gate: CostGateSummary | null;
+};
+
 export type EffectiveConfigPayload = {
   channel: string | null;
   values: Record<string, unknown>;
   sources: Record<string, SettingSourceMeta>;
+  routing?: EffectiveRouting;
   model_map: Record<string, EffectiveModelEntry>;
   voice_effective: string;
   voice?: EffectiveVoiceInfo;
@@ -281,6 +496,7 @@ export type ConfigField = {
   label: string;
   group?: string;
   scope?: "channel" | "global";
+  advanced?: boolean;
   kind: "bool" | "number" | "text" | "path" | "url" | "select";
   min?: number;
   max?: number;
@@ -296,6 +512,12 @@ export type ChannelCredentials = {
   youtube_token_present: boolean;
   youtube_refreshable: boolean;
   openrouter_present: boolean;
+  runpod_present?: boolean;
+  runpod_source?: "channel" | "env" | "unset";
+  r2_configured?: boolean;
+  r2_source?: "channel" | "env" | "unset";
+  r2_bucket?: string;
+  r2_endpoint_host?: string;
   env_keys?: string[];
   updated_at?: string | null;
 };
@@ -446,6 +668,59 @@ export const api = {
   health: () => request<{ status: string }>("/v1/health"),
   status: (channel?: string) => request<StudioStatus>(`/v1/status${chQuery(channel)}`),
   computeHubStatus: () => request<ComputeHubStatus>("/v1/compute-hub/status"),
+  runpodStatus: (channel?: string) => request<RunPodStatus>(`/v1/runpod/status${chQuery(channel)}`),
+  runpodPlan: (channel?: string, gpuKey?: string, spot?: boolean) => {
+    const qs = new URLSearchParams();
+    if (channel) qs.set("channel", channel);
+    if (gpuKey) qs.set("gpu_key", gpuKey);
+    if (spot !== undefined) qs.set("spot", String(spot));
+    return request<{ plan: RunPodPlan; comparisons: RunPodPlan[] }>(
+      `/v1/runpod/plan${qs.toString() ? `?${qs.toString()}` : ""}`,
+    );
+  },
+  runpodLaunch: (body: {
+    channel?: string;
+    gpu_key?: string;
+    spot?: boolean;
+    max_session_usd?: number;
+  }) =>
+    request<{ session: RunPodSession; plan: RunPodPlan }>("/v1/runpod/launch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  runpodStop: (channel?: string) =>
+    request<{ terminated: string[] }>(`/v1/runpod/stop${chQuery(channel)}`, { method: "POST" }),
+  runpodHistory: (channel?: string) =>
+    request<{ sessions: RunPodSession[] }>(`/v1/runpod/history${chQuery(channel)}`),
+  saveChannelRunPod: (channel: string, api_key: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/runpod`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_key }),
+    }),
+  clearChannelRunPod: (channel: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/runpod`, {
+      method: "DELETE",
+    }),
+  saveChannelR2: (
+    channel: string,
+    payload: {
+      endpoint: string;
+      bucket: string;
+      access_key_id: string;
+      secret_access_key: string;
+    },
+  ) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/r2`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }),
+  clearChannelR2: (channel: string) =>
+    request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/r2`, {
+      method: "DELETE",
+    }),
   voice: (channel?: string) => request<EffectiveVoiceInfo>(`/v1/voice${chQuery(channel)}`),
   voiceModels: (channel?: string, refresh = false) => {
     const qs = new URLSearchParams();
@@ -495,11 +770,18 @@ export const api = {
     }),
   catalogChannels: () => request<{ channels: string[] }>("/v1/catalog/channels"),
   catalogNiches: () => request<{ niches: string[] }>("/v1/catalog/niches"),
-  catalogPlaylists: () =>
-    request<{ shorts: PlaylistProfile[]; long: PlaylistProfile[] }>("/v1/catalog/playlists"),
-  updatePlaylist: (kind: "shorts" | "long", key: string, updates: Record<string, unknown>) =>
+  catalogPlaylists: (channel?: string) =>
+    request<{ shorts: PlaylistProfile[]; long: PlaylistProfile[] }>(
+      `/v1/catalog/playlists${chQuery(channel)}`,
+    ),
+  updatePlaylist: (
+    kind: "shorts" | "long",
+    key: string,
+    updates: Record<string, unknown>,
+    channel?: string,
+  ) =>
     request<{ playlist: PlaylistProfile }>(
-      `/v1/catalog/playlists/${encodeURIComponent(kind)}/${encodeURIComponent(key)}`,
+      `/v1/catalog/playlists/${encodeURIComponent(kind)}/${encodeURIComponent(key)}${chQuery(channel)}`,
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -537,8 +819,10 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  listRuns: () => request<{ runs: RunRecord[] }>("/v1/runs"),
-  getRun: (runId: string) => request<RunRecord>(`/v1/runs/${runId}`),
+  listRuns: (channel?: string, signal?: AbortSignal) =>
+    request<{ runs: RunRecord[] }>(`/v1/runs${chQuery(channel)}`, { signal }),
+  getRun: (runId: string, channel?: string) =>
+    request<RunRecord>(`/v1/runs/${runId}${chQuery(channel)}`),
   getRunTrace: (runId: string, eventType?: string) =>
     request<RunTrace>(
       `/v1/runs/${encodeURIComponent(runId)}/trace${eventType ? `?event_type=${encodeURIComponent(eventType)}` : ""}`,
@@ -593,13 +877,15 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  publishCatalogStats: () =>
+  publishCatalogStats: (channel?: string, signal?: AbortSignal) =>
     request<{ publish_runs: number; generations: number; blobs: number }>(
-      "/v1/publish/catalog/stats",
+      `/v1/publish/catalog/stats${chQuery(channel)}`,
+      { signal },
     ),
-  cinemaCatalogStats: () =>
+  cinemaCatalogStats: (channel?: string, signal?: AbortSignal) =>
     request<{ cinema_universes: number; cinema_runs: number; cinema_generations: number }>(
-      "/v1/cinema/catalog/stats",
+      `/v1/cinema/catalog/stats${chQuery(channel)}`,
+      { signal },
     ),
   channelCredentials: (channel: string) =>
     request<ChannelCredentials>(`/v1/channels/${encodeURIComponent(channel)}/credentials`),
@@ -650,14 +936,20 @@ export const api = {
     request<{ diagrams: { name: string; size_kb: number; path: string }[] }>("/v1/diagrams"),
   syncDiagrams: () =>
     request<{ ok: boolean; output: string }>("/v1/diagrams/sync", { method: "POST" }),
-  listCinemaUniverses: () => request<{ universes: string[] }>("/v1/cinema/universes"),
-  getCinemaUniverse: (id: string) =>
+  listCinemaUniverses: (channel?: string, signal?: AbortSignal) =>
+    request<{ universes: string[] }>(`/v1/cinema/universes${chQuery(channel)}`, { signal }),
+  getCinemaUniverse: (id: string, channel?: string, signal?: AbortSignal) =>
     request<{
       id: string;
       display_name: string;
       default_aspect_ratio: string;
       style_prefix: string;
       auto_cast_policy?: "confirm_all" | "auto_minor_only" | "auto_all";
+      owner_channel?: string | null;
+      story_mode?: "standalone" | "limited_series" | "episodic";
+      planned_episodes?: number | null;
+      universe_status?: "active" | "completed" | "archived";
+      episode_count?: number;
       characters: {
         id: string;
         display_name: string;
@@ -694,7 +986,34 @@ export const api = {
         inherits_canon: boolean;
       }[];
       plot_mandates?: PlotMandate[];
-    }>(`/v1/cinema/universes/${encodeURIComponent(id)}`),
+    }>(`/v1/cinema/universes/${encodeURIComponent(id)}${chQuery(channel)}`, { signal }),
+  getUniverseEpisodes: (universeId: string, channel?: string, signal?: AbortSignal) =>
+    request<{
+      universe_id: string;
+      story_mode: "standalone" | "limited_series" | "episodic";
+      planned_episodes: number | null;
+      universe_status: "active" | "completed" | "archived";
+      episodes: {
+        episode_number: number;
+        run_id: string;
+        title: string;
+        premise: string;
+        summary: string;
+        ending_state: string;
+        cliffhanger: string;
+        characters_seen: string[];
+        created_at: string;
+      }[];
+    }>(
+      `/v1/cinema/universes/${encodeURIComponent(universeId)}/episodes${chQuery(channel)}`,
+      { signal },
+    ),
+  extendUniverse: (universeId: string, additional = 1, channel?: string) =>
+    request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/extend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel, additional }),
+    }),
   getCastingLedger: (universeId: string) =>
     request<{ universe_id: string; auto_cast_policy: string; events: CastingLedgerEvent[] }>(
       `/v1/cinema/universes/${encodeURIComponent(universeId)}/casting/ledger`,
@@ -795,6 +1114,9 @@ export const api = {
     display_name?: string;
     default_aspect_ratio?: string;
     style_prefix?: string;
+    owner_channel?: string;
+    story_mode?: "standalone" | "limited_series" | "episodic";
+    planned_episodes?: number | null;
   }) =>
     request("/v1/cinema/universes", {
       method: "POST",
@@ -824,6 +1146,7 @@ export const api = {
       voice_profile?: string;
       voice_engine?: string;
       voice_preset?: string | null;
+      channel?: string;
     },
   ) =>
     request(`/v1/cinema/universes/${encodeURIComponent(universeId)}/characters`, {
@@ -860,24 +1183,64 @@ export const api = {
       `/v1/cinema/universes/${encodeURIComponent(universeId)}/locations/${encodeURIComponent(locId)}/plate`,
       { method: "POST" },
     ),
-  listMovieRuns: () => request<{ runs: Record<string, unknown>[] }>("/v1/movie/runs"),
-  listLongTopics: (niche: string) =>
-    request<LongTopicAudit>(`/v1/topics/long?niche=${encodeURIComponent(niche)}`),
-  addLongTopic: (niche: string, topicText: string) =>
+  listMovieRuns: (channel?: string, signal?: AbortSignal) =>
+    request<{ runs: Record<string, unknown>[] }>(`/v1/movie/runs${chQuery(channel)}`, { signal }),
+  listLongTopics: (niche: string, channel?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ niche });
+    if (channel) qs.set("channel", channel);
+    return request<LongTopicAudit>(`/v1/topics/long?${qs.toString()}`, { signal });
+  },
+  addLongTopic: (niche: string, topicText: string, channel?: string) =>
     request<LongTopicAudit>("/v1/topics/long", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ niche, topic_text: topicText }),
+      body: JSON.stringify({ niche, topic_text: topicText, channel }),
     }),
-  curateLongTopics: (niche: string, count = 5, durationMinutes = 10) =>
+  curateLongTopics: (niche: string, count = 5, durationMinutes = 10, channel?: string) =>
     request<LongTopicAudit & { added: string[] }>("/v1/topics/long/curate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ niche, count, duration_minutes: durationMinutes }),
+      body: JSON.stringify({ niche, count, duration_minutes: durationMinutes, channel }),
     }),
-  getMovieRun: (universeId: string, runId: string) =>
+  getMovieRun: (universeId: string, runId: string, channel?: string) =>
     request<Record<string, unknown>>(
-      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}`,
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}${chQuery(channel)}`,
+    ),
+  updateMovieScript: (
+    universeId: string,
+    runId: string,
+    body: {
+      channel?: string;
+      title?: string;
+      premise?: string;
+      scenes?: Record<string, unknown>[];
+      screenplay_md?: string;
+      shot_notes?: Record<string, string>;
+    },
+  ) =>
+    request<{
+      beat_sheet: Record<string, unknown>;
+      shot_list: Record<string, unknown>;
+      screenplay_md: string;
+      continuity_report: { status?: string; warnings?: string[]; issues?: string[] };
+      cost_gate: CostGateSummary;
+      release_state: string;
+    }>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/script`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    ),
+  releaseMovieRun: (universeId: string, runId: string, body: { channel?: string; note?: string }) =>
+    request<RunRecord & { release_state: string; resumed_phase?: string | null }>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/release`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
     ),
   startMovie: (body: Record<string, unknown>) =>
     request<RunRecord>("/v1/movie/runs", {
@@ -886,7 +1249,7 @@ export const api = {
       body: JSON.stringify(body),
     }),
   approveMovie: (universeId: string, runId: string, stage: string, note = "", rejected = false) =>
-    request<{ approvals: Record<string, unknown> }>(
+    request<{ approvals: Record<string, unknown>; resumed_phase?: string | null }>(
       `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/approve`,
       {
         method: "POST",
@@ -907,4 +1270,81 @@ export const api = {
         body: JSON.stringify(body),
       },
     ),
+  getMovieEditNotes: (universeId: string, runId: string) =>
+    request<MovieEditNotesPayload>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/edit-notes`,
+    ),
+  reviewMovie: (universeId: string, runId: string) =>
+    request<{
+      phase: string;
+      pass_index: number;
+      verdict: string;
+      dirty_shots: number[];
+      cpu_notes: EditNoteRow[];
+      gpu_notes: EditNoteRow[];
+    }>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/review`,
+      { method: "POST" },
+    ),
+  approveMovieRepair: (universeId: string, runId: string, approved: boolean, note = "") =>
+    request<{ phase: string; pass_index: number; dirty_shots: number[] }>(
+      `/v1/movie/runs/${encodeURIComponent(universeId)}/${encodeURIComponent(runId)}/approve-repair`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved, note }),
+      },
+    ),
+  enqueueRunPodMovie: (body: {
+    universe: string;
+    run_id: string;
+    dirty_only?: boolean;
+    resolution?: string;
+    channel?: string;
+  }) =>
+    request<{ enqueued: number; skipped: number; job_ids: string[] }>("/v1/runpod/enqueue", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  listWorkflowRuns: (
+    params: { channel?: string; include_unscoped?: boolean; pipeline?: string; limit?: number },
+    signal?: AbortSignal,
+  ) => {
+    const qs = new URLSearchParams();
+    if (params.channel) qs.set("channel", params.channel);
+    if (params.include_unscoped) qs.set("include_unscoped", "true");
+    if (params.pipeline) qs.set("pipeline", params.pipeline);
+    if (params.limit) qs.set("limit", String(params.limit));
+    const q = qs.toString();
+    return request<{ runs: WorkflowRunItem[] }>(`/v1/workflows/runs${q ? `?${q}` : ""}`, { signal });
+  },
+  getWorkflowGraph: (
+    runId: string,
+    universeId?: string,
+    signal?: AbortSignal,
+    channel?: string,
+  ) => {
+    const qs = new URLSearchParams();
+    if (universeId) qs.set("universe_id", universeId);
+    if (channel) qs.set("channel", channel);
+    const q = qs.toString();
+    return request<WorkflowGraphPayload>(
+      `/v1/workflows/${encodeURIComponent(runId)}/graph${q ? `?${q}` : ""}`,
+      { signal },
+    );
+  },
+  fetchDiagramSvg: async (filename: string, signal?: AbortSignal): Promise<string> => {
+    const base = getApiBase();
+    const token = getBearerToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${base}/v1/diagrams/${encodeURIComponent(filename)}`, { headers, signal });
+    if (!res.ok) {
+      if (res.status === 401 && unauthorizedHandler) unauthorizedHandler();
+      throw new ApiError(`API ${res.status}`, res.status);
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  },
 };

@@ -5,6 +5,7 @@ import {
   BookOpen,
   Clapperboard,
   Film,
+  GitBranch,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -13,6 +14,7 @@ import {
   LogOut,
   Menu,
   MoreHorizontal,
+  OctagonX,
   Plug,
   Plus,
   Search,
@@ -21,6 +23,7 @@ import {
   UserPlus,
   Video,
 } from "lucide-react";
+import { api, type RunPodStatus } from "../api/client";
 import { setBearerToken } from "../api/settings";
 import { useChannel } from "../state/channel";
 import { ClawMark } from "./ClawMark";
@@ -58,6 +61,7 @@ const DESKTOP_NAV: {
   {
     group: "Operate",
     items: [
+      { to: "/workflows", label: "Workflows", icon: GitBranch },
       { to: "/more/health", label: "Health & Farmer", icon: Activity },
       { to: "/more/setup", label: "Setup", icon: ListChecks },
       { to: "/guide", label: "Guide", icon: BookOpen },
@@ -84,6 +88,8 @@ export function AppShell({ onSignOut }: { onSignOut: () => void }) {
     }
   });
   const [searchOpen, setSearchOpen] = useState(false);
+  const [rpStatus, setRpStatus] = useState<RunPodStatus | null>(null);
+  const [stoppingGpu, setStoppingGpu] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => shouldAutoOpenGuide());
   const [guideTab, setGuideTab] = useState<"overview" | "compute" | "screen">("overview");
   const [createOpen, setCreateOpen] = useState(false);
@@ -98,6 +104,38 @@ export function AppShell({ onSignOut }: { onSignOut: () => void }) {
     window.addEventListener("clawupload:open-welcome", onOpenWelcome);
     return () => window.removeEventListener("clawupload:open-welcome", onOpenWelcome);
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = () => {
+      void api
+        .runpodStatus(active || undefined)
+        .then((res) => {
+          if (alive) setRpStatus(res);
+        })
+        .catch(() => {
+          if (alive) setRpStatus(null);
+        });
+    };
+    poll();
+    const id = window.setInterval(poll, 20000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [active]);
+
+  const stopActiveGpu = async () => {
+    setStoppingGpu(true);
+    try {
+      await api.runpodStop(active || undefined);
+      setRpStatus(await api.runpodStatus(active || undefined));
+    } catch {
+      // Errors surface on HealthScreen if user opens it
+    } finally {
+      setStoppingGpu(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -202,6 +240,33 @@ export function AppShell({ onSignOut }: { onSignOut: () => void }) {
         </button>
 
         <div className="shell__topbar-right">
+          {rpStatus && rpStatus.active_sessions.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn--danger btn--sm tabular shell__gpu-stop"
+              disabled={stoppingGpu}
+              onClick={() => void stopActiveGpu()}
+              aria-label="Emergency terminate active RunPod GPU pod"
+            >
+              <OctagonX size={14} aria-hidden="true" />
+              <span className="shell__gpu-stop-full">
+                {rpStatus.active_sessions[0].gpu_key} ·{" "}
+                {rpStatus.active_sessions[0].elapsed_minutes ?? 0}m · $
+                {rpStatus.active_sessions[0].estimated_usd.toFixed(2)} · STOP
+              </span>
+              <span className="shell__gpu-stop-short">
+                ${rpStatus.active_sessions[0].estimated_usd.toFixed(2)} · STOP
+              </span>
+            </button>
+          ) : (
+            <Link
+              className="badge tabular shell__gpu-idle"
+              to="/more/health"
+              title="RunPod GPU status"
+            >
+              GPU: OFF ($0/hr)
+            </Link>
+          )}
           <button
             type="button"
             className="btn btn--ghost btn--icon"

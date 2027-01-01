@@ -293,14 +293,29 @@ export function LaunchEpisodeTab(props: Props) {
             </div>
           </div>
 
+          {detail?.universe_status === "completed" && (
+            <p className="badge badge--warn badge--wrap">
+              This {detail.story_mode === "standalone" ? "standalone film" : "limited series"} is
+              completed. Click <strong>Extend +1 Episode</strong> in the universe header to add
+              another part.
+            </p>
+          )}
+
           <button
             type="button"
             className="btn btn--primary btn--full"
             onClick={() => void props.onStart()}
-            disabled={busy || !universe || !props.premise.trim() || selectedChars.length === 0 || overCap}
+            disabled={
+              busy ||
+              !universe ||
+              !props.premise.trim() ||
+              selectedChars.length === 0 ||
+              overCap ||
+              detail?.universe_status === "completed"
+            }
           >
             <Play size={16} aria-hidden="true" />
-            <span>{reviewOnly ? "Start Planning" : "Start Movie Run"}</span>
+            <span>{reviewOnly ? "Prepare Episode Draft ($0 GPU)" : "Start Movie Run"}</span>
           </button>
         </div>
       </aside>

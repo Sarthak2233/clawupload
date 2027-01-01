@@ -12,11 +12,14 @@ import yaml
 from core.logger import get_logger
 from services.universe.schema import (
     CharacterSheet,
+    EpisodeLogEntry,
     LocationSheet,
     OutfitPreset,
     PlotMandate,
     SeriesArc,
+    SoundBible,
     UniverseBible,
+    VisualLookBible,
 )
 
 logger = get_logger(__name__)
@@ -29,6 +32,32 @@ VALID_AUTHORITIES = frozenset({"creator", "ai_auto"})
 VALID_MODEL_APPROVALS = frozenset({"pending", "approved", "rejected"})
 VALID_MANDATE_SCOPES = frozenset({"next_episode", "series_arc", "universe"})
 VALID_MANDATE_STATUSES = frozenset({"active", "fulfilled", "archived"})
+VALID_STORY_MODES = frozenset({"standalone", "limited_series", "episodic"})
+VALID_UNIVERSE_STATUSES = frozenset({"active", "completed", "archived"})
+
+
+def _normalize_owner_channel(channel: str | None) -> str | None:
+    cleaned = str(channel or "").strip().upper()
+    return cleaned or None
+
+
+def _normalize_story_config(
+    story_mode: str | None,
+    planned_episodes: int | None,
+) -> tuple[str, int | None]:
+    mode = str(story_mode or "episodic").strip().lower()
+    if mode not in VALID_STORY_MODES:
+        raise ValueError(f"invalid story_mode {story_mode!r}; use {sorted(VALID_STORY_MODES)}")
+    if mode == "standalone":
+        return mode, 1
+    if mode == "limited_series":
+        if planned_episodes is None:
+            return mode, 2
+        count = int(planned_episodes)
+        if count < 1:
+            raise ValueError("planned_episodes must be >= 1 for limited_series")
+        return mode, count
+    return mode, None
 
 
 def _atomic_write_yaml(path: Path, payload: Any) -> None:
@@ -67,6 +96,35 @@ class UniverseRegistry:
         policy = str(data.get("auto_cast_policy") or "confirm_all").strip().lower()
         if policy not in VALID_CAST_POLICIES:
             policy = "confirm_all"
+        raw_look_obj = data.get("visual_look")
+        raw_look: dict[str, Any] = raw_look_obj if isinstance(raw_look_obj, dict) else {}
+        look = VisualLookBible(
+            color_palette={str(k): str(v) for k, v in (raw_look.get("color_palette") or {}).items()},
+            grade_lut=str(raw_look.get("grade_lut") or ""),
+            lens_kit=[str(x) for x in (raw_look.get("lens_kit") or [])],
+            lighting_philosophy=str(raw_look.get("lighting_philosophy") or ""),
+            contrast_key=str(raw_look.get("contrast_key") or ""),
+            film_texture=str(raw_look.get("film_texture") or ""),
+            negative_prompt=str(raw_look.get("negative_prompt") or ""),
+            theme_tone=str(raw_look.get("theme_tone") or ""),
+        )
+        raw_sound_obj = data.get("sound_bible")
+        raw_sound: dict[str, Any] = raw_sound_obj if isinstance(raw_sound_obj, dict) else {}
+        sound = SoundBible(
+            music_arc={str(k): str(v) for k, v in (raw_sound.get("music_arc") or {}).items()},
+            default_ambient_db=float(raw_sound.get("default_ambient_db", -24.0)),
+        )
+        raw_mode = str(data.get("story_mode") or "episodic").strip().lower()
+        story_mode = raw_mode if raw_mode in VALID_STORY_MODES else "episodic"
+        raw_planned = data.get("planned_episodes")
+        if story_mode == "standalone":
+            planned: int | None = 1
+        elif story_mode == "limited_series":
+            planned = int(raw_planned) if raw_planned is not None else 2
+        else:
+            planned = None
+        raw_status = str(data.get("universe_status") or "active").strip().lower()
+        u_status = raw_status if raw_status in VALID_UNIVERSE_STATUSES else "active"
         return UniverseBible(
             id=universe_id,
             display_name=data.get("display_name", universe_id),
@@ -76,6 +134,12 @@ class UniverseRegistry:
             narrator_speaker_wav=data.get("narrator_speaker_wav"),
             default_music_path=data.get("default_music_path"),
             auto_cast_policy=policy,
+            owner_channel=_normalize_owner_channel(data.get("owner_channel")),
+            story_mode=story_mode,
+            planned_episodes=planned,
+            universe_status=u_status,
+            visual_look=look,
+            sound_bible=sound,
         )
 
     def set_auto_cast_policy(self, universe_id: str, policy: str) -> str:
@@ -124,6 +188,9 @@ class UniverseRegistry:
             departed_in=data.get("departed_in"),
             personality_notes=str(data.get("personality_notes") or ""),
             relationships={str(k): str(v) for k, v in (data.get("relationships") or {}).items()},
+            physical_profile=str(data.get("physical_profile") or ""),
+            signature_props=[str(x) for x in (data.get("signature_props") or [])],
+            default_body_language=str(data.get("default_body_language") or ""),
         )
 
     def init_universe(
@@ -134,22 +201,219 @@ class UniverseRegistry:
         default_aspect_ratio: str = "16:9",
         style_prefix: str = "",
         auto_cast_policy: str = "confirm_all",
+        owner_channel: str | None = None,
+        story_mode: str = "episodic",
+        planned_episodes: int | None = None,
     ) -> Path:
+        mode, planned = _normalize_story_config(story_mode, planned_episodes)
         base = self.universe_path(universe_id)
         if (base / "universe.yaml").is_file():
             raise FileExistsError(universe_id)
         (base / "characters").mkdir(parents=True, exist_ok=True)
         (base / "spinoffs").mkdir(parents=True, exist_ok=True)
         clean_policy = auto_cast_policy if auto_cast_policy in VALID_CAST_POLICIES else "confirm_all"
-        payload = {
+        payload: dict[str, Any] = {
             "display_name": display_name or universe_id,
             "schema_version": "1",
             "default_aspect_ratio": default_aspect_ratio,
             "style_prefix": style_prefix or "",
             "auto_cast_policy": clean_policy,
+            "story_mode": mode,
+            "planned_episodes": planned,
+            "universe_status": "active",
         }
+        owner = _normalize_owner_channel(owner_channel)
+        if owner is not None:
+            payload["owner_channel"] = owner
         _atomic_write_yaml(base / "universe.yaml", payload)
         return base
+
+    def assign_universe_channel(self, universe_id: str, channel: str) -> str:
+        owner = _normalize_owner_channel(channel)
+        if not owner:
+            raise ValueError("channel is required")
+        path = self.universe_path(universe_id) / "universe.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"universe not found: {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data["owner_channel"] = owner
+        _atomic_write_yaml(path, data)
+        return owner
+
+    def set_universe_status(self, universe_id: str, status: str) -> str:
+        clean = str(status or "").strip().lower()
+        if clean not in VALID_UNIVERSE_STATUSES:
+            raise ValueError(f"invalid universe_status {status!r}; use {sorted(VALID_UNIVERSE_STATUSES)}")
+        path = self.universe_path(universe_id) / "universe.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"universe not found: {universe_id}")
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data["universe_status"] = clean
+        _atomic_write_yaml(path, data)
+        return clean
+
+    def extend_planned_episodes(self, universe_id: str, additional: int = 1) -> UniverseBible:
+        add = max(1, int(additional))
+        path = self.universe_path(universe_id) / "universe.yaml"
+        if not path.is_file():
+            raise FileNotFoundError(f"universe not found: {universe_id}")
+        bible = self.load_bible(universe_id)
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        if bible.story_mode in ("standalone", "limited_series"):
+            current = int(bible.planned_episodes or 1)
+            new_planned = current + add
+            data["story_mode"] = "limited_series" if new_planned > 1 else "standalone"
+            data["planned_episodes"] = new_planned
+        data["universe_status"] = "active"
+        _atomic_write_yaml(path, data)
+        return self.load_bible(universe_id)
+
+    def episode_log_path(self, universe_id: str) -> Path:
+        return self.universe_path(universe_id) / "episode_log.yaml"
+
+    def read_episode_log(
+        self,
+        universe_id: str,
+        *,
+        series_id: str | None = None,
+    ) -> list[EpisodeLogEntry]:
+        path = self.episode_log_path(universe_id)
+        if not path.is_file():
+            return []
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        items = raw.get("episodes") if isinstance(raw, dict) else []
+        out: list[EpisodeLogEntry] = []
+        for rec in items or []:
+            if not isinstance(rec, dict):
+                continue
+            if series_id is not None and rec.get("series_id") != series_id:
+                continue
+            out.append(
+                EpisodeLogEntry(
+                    episode_number=int(rec.get("episode_number") or 0),
+                    run_id=str(rec.get("run_id") or ""),
+                    title=str(rec.get("title") or ""),
+                    premise=str(rec.get("premise") or ""),
+                    summary=str(rec.get("summary") or ""),
+                    ending_state=str(rec.get("ending_state") or ""),
+                    cliffhanger=str(rec.get("cliffhanger") or ""),
+                    characters_seen=[str(c) for c in (rec.get("characters_seen") or [])],
+                    series_id=rec.get("series_id"),
+                    created_at=str(rec.get("created_at") or ""),
+                )
+            )
+        out.sort(key=lambda e: e.episode_number)
+        return out
+
+    def next_episode_number(self, universe_id: str, *, series_id: str | None = None) -> int:
+        existing = self.read_episode_log(universe_id, series_id=series_id)
+        if not existing:
+            return 1
+        return max(e.episode_number for e in existing) + 1
+
+    def append_episode_log(self, universe_id: str, entry: EpisodeLogEntry) -> EpisodeLogEntry:
+        bible = self.load_bible(universe_id)
+        path = self.episode_log_path(universe_id)
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        episodes: list[dict[str, Any]] = list((raw or {}).get("episodes") or []) if isinstance(raw, dict) else []
+        for existing in episodes:
+            if str(existing.get("run_id") or "") == str(entry.run_id):
+                return EpisodeLogEntry(
+                    episode_number=int(existing.get("episode_number") or 0),
+                    run_id=str(existing.get("run_id") or ""),
+                    title=str(existing.get("title") or ""),
+                    premise=str(existing.get("premise") or ""),
+                    summary=str(existing.get("summary") or ""),
+                    ending_state=str(existing.get("ending_state") or ""),
+                    cliffhanger=str(existing.get("cliffhanger") or ""),
+                    characters_seen=[str(c) for c in (existing.get("characters_seen") or [])],
+                    series_id=existing.get("series_id"),
+                    created_at=str(existing.get("created_at") or ""),
+                )
+        scoped = [e for e in episodes if (entry.series_id is None or e.get("series_id") == entry.series_id)]
+        ep_num = max((int(e.get("episode_number") or 0) for e in scoped), default=0) + 1
+        saved = EpisodeLogEntry(
+            episode_number=ep_num,
+            run_id=str(entry.run_id),
+            title=str(entry.title or ""),
+            premise=str(entry.premise or ""),
+            summary=str(entry.summary or ""),
+            ending_state=str(entry.ending_state or ""),
+            cliffhanger=str(entry.cliffhanger or ""),
+            characters_seen=list(entry.characters_seen or []),
+            series_id=entry.series_id,
+            created_at=entry.created_at or _now_iso(),
+        )
+        episodes.append(
+            {
+                "episode_number": saved.episode_number,
+                "run_id": saved.run_id,
+                "title": saved.title,
+                "premise": saved.premise,
+                "summary": saved.summary,
+                "ending_state": saved.ending_state,
+                "cliffhanger": saved.cliffhanger,
+                "characters_seen": saved.characters_seen,
+                "series_id": saved.series_id,
+                "created_at": saved.created_at,
+            }
+        )
+        _atomic_write_yaml(path, {"episodes": episodes})
+        if (
+            bible.story_mode in ("standalone", "limited_series")
+            and bible.planned_episodes is not None
+            and saved.episode_number >= bible.planned_episodes
+        ):
+            self.set_universe_status(universe_id, "completed")
+        return saved
+
+    def get_recent_sequel_context(
+        self,
+        universe_id: str,
+        *,
+        limit: int = 3,
+        series_id: str | None = None,
+    ) -> str:
+        bible = self.load_bible(universe_id)
+        entries = self.read_episode_log(universe_id, series_id=series_id)
+        next_ep = (max((e.episode_number for e in entries), default=0)) + 1
+        recent = entries[-max(1, int(limit)) :] if entries else []
+        lines: list[str] = []
+        if recent:
+            for ep in recent:
+                parts = [f"Episode {ep.episode_number}: {ep.title}"]
+                if ep.summary:
+                    parts.append(ep.summary)
+                if ep.ending_state:
+                    parts.append(f"Ending state: {ep.ending_state}")
+                if ep.cliffhanger:
+                    parts.append(f"Cliffhanger: {ep.cliffhanger}")
+                if ep.characters_seen:
+                    parts.append(f"Cast seen: {', '.join(ep.characters_seen)}")
+                lines.append("- " + " — ".join(parts))
+
+        if bible.story_mode == "standalone":
+            directive = (
+                "COMPLETE STANDALONE FILM — resolve the entire story with a definitive ending. "
+                "No cliffhanger or sequel hook."
+            )
+        elif bible.story_mode == "limited_series":
+            total = int(bible.planned_episodes or 2)
+            if next_ep >= total:
+                directive = (
+                    f"FINAL PART ({next_ep} of {total}) — resolve every open thread with a definitive finale. "
+                    "No cliffhanger."
+                )
+            else:
+                directive = (
+                    f"Part {next_ep} of {total} — advance the main arc and end on tension/handoff "
+                    f"into Part {next_ep + 1}."
+                )
+        else:
+            directive = "Ongoing episodic series — continue prior threads naturally."
+
+        lines.append(f"Story Format Directive: {directive}")
+        return "\n".join(lines)
 
     def add_character(
         self,
@@ -466,6 +730,8 @@ class UniverseRegistry:
             lighting_default=str(data.get("lighting_default") or ""),
             time_of_day_variants=dict(data.get("time_of_day_variants") or {}),
             reference_images=list(data.get("reference_images") or []),
+            ambient_sfx=str(data.get("ambient_sfx") or ""),
+            geography_notes=str(data.get("geography_notes") or ""),
         )
 
     def list_locations(self, universe_id: str) -> list[str]:
@@ -522,12 +788,23 @@ class UniverseRegistry:
         _atomic_write_yaml(path, payload)
         return path
 
-    def list_universes(self) -> list[str]:
+    def list_universes(self, *, channel: str | None = None) -> list[str]:
         if not self.root.is_dir():
             return []
-        return sorted(
-            d.name for d in self.root.iterdir() if d.is_dir() and not d.name.startswith("_")
-        )
+        want = _normalize_owner_channel(channel)
+        out: list[str] = []
+        for d in sorted(self.root.iterdir()):
+            if not d.is_dir() or d.name.startswith("_"):
+                continue
+            if want is not None:
+                try:
+                    owner = self.load_bible(d.name).owner_channel
+                except FileNotFoundError:
+                    continue
+                if owner != want:
+                    continue
+            out.append(d.name)
+        return out
 
     def list_series(self, universe_id: str) -> list[str]:
         spinoffs = self.universe_path(universe_id) / "spinoffs"

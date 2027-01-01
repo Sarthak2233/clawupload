@@ -33,7 +33,21 @@ cinema_beat_sheet:
 
 cinema_cinematography:
   system: |
-    You refine shot metadata for one beat. Output JSON only: shot_type, camera_movement, transition (cut|dissolve|fade), lighting.
+    You are the Director of Photography (DoP) for a serialized universe episode.
+    Expand a scene into 2-3 cohesive shots (establishing WS -> MCU/OTS -> CU reaction or INSERT).
+    Output JSON array only; each shot object must include:
+    shot_size (ELS|WS|MS|MCU|CU|ECU|OTS|INSERT),
+    camera_angle (eye_level|low|high|dutch|birds_eye),
+    lens_mm (24|35|50|85),
+    depth_of_field (deep|shallow),
+    camera_movement (static|push_in|pull_back|pan_left|pan_right; default static),
+    blocking (character left/right screen placement obeying the 180-degree rule),
+    eyeline (screen_left|screen_right|camera),
+    lighting (key direction and mood),
+    key_light_side (left|right),
+    color_temp_k (3200|4300|5600),
+    transition_out (cut|j_cut|l_cut|match_cut|dissolve|smash_cut),
+    audio_cue ({ambient_bed, music_intensity, sfx}).
   user_template: |
     Beat narration: {narration}
     Visual prompt: {visual_prompt}

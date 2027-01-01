@@ -41,5 +41,71 @@ class SqliteStudioCatalog:
             cinema_generations=self.cinema_generations.count_all(),
         )
 
+    def publish_stats(self, *, channel: str | None = None) -> dict[str, int]:
+        ch = (channel or "").strip().upper()
+        if not ch:
+            c = self.table_counts()
+            return {
+                "publish_runs": c.publish_runs,
+                "generations": c.publish_generations,
+                "blobs": c.media_blobs,
+            }
+        runs_row = self._conn.execute(
+            "SELECT COUNT(*) FROM publish_runs WHERE UPPER(COALESCE(channel, '')) = ?",
+            (ch,),
+        ).fetchone()
+        gens_row = self._conn.execute(
+            """
+            SELECT COUNT(*) FROM publish_generations g
+            JOIN publish_runs r ON r.id = g.run_id
+            WHERE UPPER(COALESCE(r.channel, '')) = ?
+            """,
+            (ch,),
+        ).fetchone()
+        blobs_row = self._conn.execute(
+            """
+            SELECT COUNT(DISTINCT gb.blob_id) FROM publish_generation_blobs gb
+            JOIN publish_generations g ON g.id = gb.generation_id
+            JOIN publish_runs r ON r.id = g.run_id
+            WHERE UPPER(COALESCE(r.channel, '')) = ?
+            """,
+            (ch,),
+        ).fetchone()
+        return {
+            "publish_runs": int(runs_row[0]) if runs_row else 0,
+            "generations": int(gens_row[0]) if gens_row else 0,
+            "blobs": int(blobs_row[0]) if blobs_row else 0,
+        }
+
+    def cinema_stats(self, *, universe_ids: list[str] | None = None) -> dict[str, int]:
+        if universe_ids is None:
+            c = self.table_counts()
+            return {
+                "cinema_universes": c.cinema_universes,
+                "cinema_runs": c.cinema_runs,
+                "cinema_generations": c.cinema_generations,
+            }
+        if not universe_ids:
+            return {"cinema_universes": 0, "cinema_runs": 0, "cinema_generations": 0}
+        placeholders = ",".join("?" for _ in universe_ids)
+        params = tuple(universe_ids)
+        u_row = self._conn.execute(
+            f"SELECT COUNT(*) FROM cinema_universes WHERE id IN ({placeholders})",
+            params,
+        ).fetchone()
+        r_row = self._conn.execute(
+            f"SELECT COUNT(*) FROM cinema_runs WHERE universe_id IN ({placeholders})",
+            params,
+        ).fetchone()
+        g_row = self._conn.execute(
+            f"SELECT COUNT(*) FROM cinema_generations WHERE universe_id IN ({placeholders})",
+            params,
+        ).fetchone()
+        return {
+            "cinema_universes": int(u_row[0]) if u_row else 0,
+            "cinema_runs": int(r_row[0]) if r_row else 0,
+            "cinema_generations": int(g_row[0]) if g_row else 0,
+        }
+
     def close(self) -> None:
         self._conn.close()

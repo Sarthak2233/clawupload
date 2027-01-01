@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Cinema Look Bible, DoP & Model Routing Dataflow",
+    "output": "docs/archify/ai_storytelling_matrix.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    {
+      "label": "Canon & Bible"
+    },
+    {
+      "label": "AI Story / DoP"
+    },
+    {
+      "label": "Deterministic Lock"
+    },
+    {
+      "label": "Render & Critic"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "bible",
+      "type": "database",
+      "label": "Universe YAML",
+      "sublabel": "LookBible \u00b7 Sound",
+      "stage": 0,
+      "row": 0,
+      "tag": "canon"
+    },
+    {
+      "id": "chars",
+      "type": "database",
+      "label": "Chars & Locations",
+      "sublabel": "traits \u00b7 props \u00b7 TOD",
+      "stage": 0,
+      "row": 1,
+      "tag": "refs"
+    },
+    {
+      "id": "writer",
+      "type": "cloud",
+      "label": "Screenwriter LLM",
+      "sublabel": "gemini-3.1-flash-lite",
+      "stage": 1,
+      "row": 0,
+      "tag": "story"
+    },
+    {
+      "id": "dop",
+      "type": "cloud",
+      "label": "DoP Coverage",
+      "sublabel": "WS \u00b7 MCU \u00b7 CU \u00b7 lens",
+      "stage": 1,
+      "row": 1,
+      "tag": "camera"
+    },
+    {
+      "id": "ledger",
+      "type": "backend",
+      "label": "SceneState Ledger",
+      "sublabel": "weather \u00b7 wardrobe \u00b7 180",
+      "stage": 2,
+      "row": 0,
+      "tag": "state"
+    },
+    {
+      "id": "compiler",
+      "type": "backend",
+      "label": "Prompt Compiler",
+      "sublabel": "$0 pos/neg + LUT",
+      "stage": 2,
+      "row": 1,
+      "tag": "locked"
+    },
+    {
+      "id": "render",
+      "type": "external",
+      "label": "ComfyUI / API",
+      "sublabel": "FLUX \u00b7 Wan 2.2 \u00b7 Seed",
+      "stage": 3,
+      "row": 0,
+      "tag": "pixels"
+    },
+    {
+      "id": "critic",
+      "type": "security",
+      "label": "Director Critic",
+      "sublabel": "edit_notes vs DoP",
+      "stage": 3,
+      "row": 1,
+      "tag": "review"
+    }
+  ],
+  "flows": [
+    {
+      "id": "f1",
+      "from": "bible",
+      "to": "writer",
+      "label": "theme & tone",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f2",
+      "from": "chars",
+      "to": "ledger",
+      "label": "props & outfits",
+      "variant": "default"
+    },
+    {
+      "id": "f3",
+      "from": "writer",
+      "to": "ledger",
+      "label": "state_changes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f4",
+      "from": "ledger",
+      "to": "dop",
+      "label": "180\u00b0 axis",
+      "variant": "default"
+    },
+    {
+      "id": "f5",
+      "from": "dop",
+      "to": "compiler",
+      "label": "shot specs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f6",
+      "from": "bible",
+      "to": "compiler",
+      "label": "palette \u00b7 neg",
+      "variant": "dashed"
+    },
+    {
+      "id": "f7",
+      "from": "compiler",
+      "to": "render",
+      "label": "locked prompt",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f8",
+      "from": "render",
+      "to": "critic",
+      "label": "frames + map",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Updated 2026 Model Matrix",
+      "items": [
+        "LLM/Critic: gemini-3.1-flash-lite ($0.25/M in) \u00b7 nemotron:free ($0).",
+        "Image: gemini-3.1-flash-lite-image ($0.0336) or RunPod FLUX.1-schnell.",
+        "Video: seedance-2.5-flash ($0.067/s 480p) or RunPod Wan 2.2 4-step.",
+        "Voice: Qwen3-TTS (Apache 2.0) \u00b7 inworld/tts-2-flash \u00b7 gTTS."
+      ]
+    }
+  ]
+}

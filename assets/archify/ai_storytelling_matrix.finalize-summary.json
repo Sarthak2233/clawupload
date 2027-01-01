@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/ai_storytelling_matrix.dataflow.json",
+    "sha256": "a2a9676ec83580ed14af28f58cce562d7bb67687689d1da421dc173de4166304",
+    "bytes": 3573
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/ai_storytelling_matrix.html",
+    "sha256": "89717e29d0669f73f5086f55ce11b391bfb218c66682d29f2962073ff8c62848",
+    "bytes": 856598
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/ai_storytelling_matrix.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/ai_storytelling_matrix.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/ai_storytelling_matrix.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3836,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2,
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "f2",
+            "from": "chars",
+            "to": "ledger",
+            "label": "props &amp; outfits",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "f6",
+            "from": "bible",
+            "to": "compiler",
+            "label": "palette · neg",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "point": [
+            441.46067415730334,
+            226.6629213483146
+          ]
+        },
+        {
+          "left": {
+            "id": "f4",
+            "from": "ledger",
+            "to": "dop",
+            "label": "180° axis",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "f6",
+            "from": "bible",
+            "to": "compiler",
+            "label": "palette · neg",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "point": [
+            395,
+            219
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "f2",
+            "from": "chars",
+            "to": "ledger",
+            "label": "props &amp; outfits",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "f6",
+            "from": "bible",
+            "to": "compiler",
+            "label": "palette · neg",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 4,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "For an unclear path, try automatic placement on a copy. Remove optional nodes[].row values in the affected stages, including those crossed by a bypass. Keep each node in its stage. Preserve user-fixed geometry and every relationship, member and source. Rerun finalize once and compare the routes."
+  }
+}

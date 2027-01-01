@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/shorts_pipeline_flow.workflow.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/shorts_pipeline_flow.svg",
+      "bytes": 216402,
+      "sha256": "fda9617ca1e7aaadb76750f2adb57b8cc81bdc9bd6d5244baeca5a55f08bdda4",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 216402,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

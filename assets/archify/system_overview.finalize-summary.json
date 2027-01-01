@@ -1,0 +1,663 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/system_overview.architecture.json",
+    "sha256": "efd96223f2c661781d74426d553a24cb5dcadb7db8a8d774ffb055a789c3c783",
+    "bytes": 6919
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/system_overview.html",
+    "sha256": "4149e787e4e7a101432b6b7baa430da1da1acd272ffe79ed3b19a1a8517f7608",
+    "bytes": 898488
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Invoke\" line runs 3 px from the right edge of \"Bearer & Env Guard\" for 54 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 3,
+        "id": "r4",
+        "from": "cli",
+        "to": "pipelines",
+        "path": "/connections/3"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "auth",
+            "side": "right",
+            "segmentIndex": 2,
+            "distancePx": 3,
+            "overlapLengthPx": 54
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Dispatch\" line runs 24 px from the bottom edge of \"Control API\" for 94.5 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 5,
+        "id": "r6",
+        "from": "api",
+        "to": "pipelines",
+        "path": "/connections/5"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "api",
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 24,
+            "overlapLengthPx": 94.48000000000002
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Schedule\" line runs 16 px from the bottom edge of \"Bearer & Env Guard\" for 212 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 6,
+        "id": "r7",
+        "from": "api",
+        "to": "redis",
+        "path": "/connections/6"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "auth",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 16,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "pwa",
+            "side": "bottom",
+            "segmentIndex": 2,
+            "distancePx": 16,
+            "overlapLengthPx": 94
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Catalog & Trace\" line runs 12 px from the bottom edge of \"CPU Host / VPS (Tailscale Private, $0 GPU)\" for 194 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 9,
+        "id": "r10",
+        "from": "pipelines",
+        "to": "db",
+        "path": "/connections/9"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "CPU Host / VPS (Tailscale Private, $0 GPU)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 12,
+            "overlapLengthPx": 194
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Scope keys\" line runs 24 px from the left edge of \"Channel Creds\" for 21 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 10,
+        "id": "r11",
+        "from": "pipelines",
+        "to": "creds",
+        "path": "/connections/10"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "creds",
+            "side": "left",
+            "segmentIndex": 3,
+            "distancePx": 24,
+            "overlapLengthPx": 21
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Poll & upload\" line runs 14 px from the bottom edge of \"On-Demand Compute (Zero Idle Storage)\" for 395.8 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 12,
+        "id": "r13",
+        "from": "r2",
+        "to": "runpod",
+        "path": "/connections/12"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "On-Demand Compute (Zero Idle Storage)",
+            "frameKind": "region",
+            "frameIndex": 1,
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 14,
+            "overlapLengthPx": 395.79999999999995
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Opt Drive job\" line runs 6 px from the bottom edge of \"CPU Host / VPS (Tailscale Private, $0 GPU)\" for 51.5 px (closest of 5 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 13,
+        "id": "r14",
+        "from": "pipelines",
+        "to": "colab",
+        "path": "/connections/13"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "CPU Host / VPS (Tailscale Private, $0 GPU)",
+            "frameKind": "region",
+            "frameIndex": 0,
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 6,
+            "overlapLengthPx": 51.48000000000002
+          },
+          {
+            "frameLabel": "On-Demand Compute (Zero Idle Storage)",
+            "frameKind": "region",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 3,
+            "distancePx": 8,
+            "overlapLengthPx": 271
+          },
+          {
+            "componentId": "r2",
+            "side": "top",
+            "segmentIndex": 3,
+            "distancePx": 18,
+            "overlapLengthPx": 191
+          },
+          {
+            "componentId": "pipelines",
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 24,
+            "overlapLengthPx": 51.48000000000002
+          },
+          {
+            "componentId": "colab",
+            "side": "left",
+            "segmentIndex": 4,
+            "distancePx": 24,
+            "overlapLengthPx": 21
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Assemble MP4\" line runs 24 px from the right edge of \"FFmpeg Local\" for 32 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 14,
+        "id": "r15",
+        "from": "pipelines",
+        "to": "ffmpeg",
+        "path": "/connections/14"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "componentId": "ffmpeg",
+            "side": "right",
+            "segmentIndex": 1,
+            "distancePx": 24,
+            "overlapLengthPx": 32
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 9,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "architecture/outline-run": 1
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/system_overview.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/system_overview.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/system_overview.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5459,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 8,
+      "routesOverSuggestedBends": 7,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "r3",
+            "from": "auth",
+            "to": "api",
+            "label": "Allow",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "r4",
+            "from": "cli",
+            "to": "pipelines",
+            "label": "Invoke",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            623,
+            209
+          ]
+        },
+        {
+          "left": {
+            "id": "r4",
+            "from": "cli",
+            "to": "pipelines",
+            "label": "Invoke",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "id": "r7",
+            "from": "api",
+            "to": "redis",
+            "label": "Schedule",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            623,
+            274
+          ]
+        },
+        {
+          "left": {
+            "id": "r5",
+            "from": "api",
+            "to": "routing",
+            "label": "Resolve",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "point": [
+            959,
+            234
+          ]
+        },
+        {
+          "left": {
+            "id": "r9",
+            "from": "routing",
+            "to": "openrouter",
+            "label": "LLM &amp; Critic",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "right": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "point": [
+            1010.2020410288674,
+            210
+          ]
+        },
+        {
+          "left": {
+            "id": "r11",
+            "from": "pipelines",
+            "to": "creds",
+            "label": "Scope keys",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "point": [
+            959,
+            296
+          ]
+        },
+        {
+          "left": {
+            "id": "r12",
+            "from": "pipelines",
+            "to": "r2",
+            "label": "Enqueue jobs",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "right": {
+            "id": "r14",
+            "from": "pipelines",
+            "to": "colab",
+            "label": "Opt Drive job",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            506,
+            494
+          ],
+          "sharedNode": "pipelines"
+        },
+        {
+          "left": {
+            "id": "r13",
+            "from": "r2",
+            "to": "runpod",
+            "label": "Poll &amp; upload",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "right": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "point": [
+            604,
+            585
+          ]
+        },
+        {
+          "left": {
+            "id": "r15",
+            "from": "pipelines",
+            "to": "ffmpeg",
+            "label": "Assemble MP4",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "right": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "point": [
+            292,
+            536
+          ],
+          "sharedNode": "ffmpeg"
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "r4",
+            "from": "cli",
+            "to": "pipelines",
+            "label": "Invoke",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "bends": 4,
+          "stretch": 1.235,
+          "directCorridorBlockers": [
+            {
+              "id": "auth",
+              "label": "Bearer &amp; Env Guard",
+              "box": [
+                392,
+                188,
+                228,
+                70
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "r6",
+            "from": "api",
+            "to": "pipelines",
+            "label": "Dispatch",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "r7",
+            "from": "api",
+            "to": "redis",
+            "label": "Schedule",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "r11",
+            "from": "pipelines",
+            "to": "creds",
+            "label": "Scope keys",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 4,
+          "stretch": 1.303,
+          "directCorridorBlockers": [
+            {
+              "id": "db",
+              "label": "SQLite &amp; Traces",
+              "box": [
+                728,
+                328,
+                228,
+                70
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "r13",
+            "from": "r2",
+            "to": "runpod",
+            "label": "Poll &amp; upload",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "bends": 3,
+          "stretch": 1.131,
+          "directCorridorBlockers": [
+            {
+              "id": "colab",
+              "label": "Colab Hub (Opt)",
+              "box": [
+                728,
+                512,
+                228,
+                70
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "r14",
+            "from": "pipelines",
+            "to": "colab",
+            "label": "Opt Drive job",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "bends": 5,
+          "stretch": 1.382
+        },
+        {
+          "relationship": {
+            "id": "r16",
+            "from": "ffmpeg",
+            "to": "youtube",
+            "label": "Upload",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "bends": 6,
+          "stretch": 1.077
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "pipelines has 4 relationships facing its right side, which fits 3 ports: make that side at least 74px, or move some of those neighbours so they face another side of pipelines.",
+      "auth → api crosses cli → pipelines. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "cli → pipelines crosses api → redis. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "api → routing crosses ffmpeg → youtube. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "routing → openrouter crosses ffmpeg → youtube. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "pipelines → creds crosses ffmpeg → youtube. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "pipelines → r2 and pipelines → colab cross next to pipelines. If the approaches are hard to distinguish, move node r2 or colab so the two reach pipelines from different sides.",
+      "r2 → runpod crosses ffmpeg → youtube. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

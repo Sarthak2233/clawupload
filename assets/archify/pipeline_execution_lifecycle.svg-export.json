@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "lifecycle",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/pipeline_execution_lifecycle.lifecycle.json",
+  "theme": "dark",
+  "preset": "signal-flow",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/pipeline_execution_lifecycle.svg",
+      "bytes": 205429,
+      "sha256": "7c15c2876dc785756c3deb2be797c07b6e99a0eba49af62c0249d38d74d83032",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 205429,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

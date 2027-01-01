@@ -75,24 +75,36 @@ export function TopicsScreen() {
     }
   }, [active]);
 
-  const loadLong = useCallback(async (targetNiche: string) => {
-    if (!targetNiche) return;
-    setError(null);
-    try {
-      setLongData(await api.listLongTopics(targetNiche));
-    } catch (e) {
-      setError(formatApiError(e));
-    }
-  }, []);
+  const loadLong = useCallback(
+    async (targetNiche: string, signal?: AbortSignal) => {
+      if (!targetNiche || !active) {
+        setLongData(null);
+        return;
+      }
+      setError(null);
+      try {
+        const res = await api.listLongTopics(targetNiche, active, signal);
+        if (!signal?.aborted) setLongData(res);
+      } catch (e) {
+        if (!signal?.aborted) setError(formatApiError(e));
+      }
+    },
+    [active],
+  );
 
   useEffect(() => {
+    setData(null);
+    setLongData(null);
+    setLastAdded([]);
     void loadShorts();
     void loadNiches();
   }, [loadShorts, loadNiches]);
 
   useEffect(() => {
     if (niche && (viewTab === "long" || viewTab === "curator")) {
-      void loadLong(niche);
+      const ctrl = new AbortController();
+      void loadLong(niche, ctrl.signal);
+      return () => ctrl.abort();
     }
   }, [niche, viewTab, loadLong]);
 
@@ -175,10 +187,10 @@ export function TopicsScreen() {
   };
 
   const addLong = async () => {
-    if (!niche || !longDraft.trim()) return;
+    if (!niche || !longDraft.trim() || !active) return;
     setBusy(true);
     try {
-      setLongData(await api.addLongTopic(niche, longDraft.trim()));
+      setLongData(await api.addLongTopic(niche, longDraft.trim(), active));
       setLongDraft("");
       push("Long-form topic added", "ok");
     } catch (e) {
@@ -189,13 +201,13 @@ export function TopicsScreen() {
   };
 
   const curate = async () => {
-    if (!niche) return;
+    if (!niche || !active) return;
     const countVal = Math.min(20, Math.max(1, Number(curateCount) || 5));
     const minsVal = Math.min(30, Math.max(3, Number(curateMins) || 10));
     setBusy(true);
     setError(null);
     try {
-      const res = await api.curateLongTopics(niche, countVal, minsVal);
+      const res = await api.curateLongTopics(niche, countVal, minsVal, active);
       setLongData(res);
       setLastAdded(res.added ?? []);
       push(`Drafted ${(res.added ?? []).length} ideas into ${niche}`, "ok");

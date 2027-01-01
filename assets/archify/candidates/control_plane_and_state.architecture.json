@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Unified Control Plane, Routing & Secret Precedence",
+    "locale": "en",
+    "output": "assets/archify/control_plane_and_state.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Settings & UI"
+        },
+        "security": {
+          "label": "Auth & Credentials"
+        },
+        "backend": {
+          "label": "Resolvers & Compilers"
+        },
+        "database": {
+          "label": "State & Files"
+        },
+        "messagebus": {
+          "label": "Scheduler & Workers"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Single Precedence: .env > Channel > Global > Default",
+      "wraps": [
+        "env",
+        "presets",
+        "eff",
+        "state"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Isolated Per-Channel Execution",
+      "wraps": [
+        "sched",
+        "worker",
+        "proc_env",
+        "ch_creds"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "pwa_cfg",
+      "row": 0,
+      "col": 0,
+      "type": "frontend",
+      "icon": "edit",
+      "label": "Settings (4 Tabs)",
+      "sublabel": "Compute \u00b7 Voice \u00b7 Content \u00b7 Safety"
+    },
+    {
+      "id": "routing_ui",
+      "row": 0,
+      "col": 1,
+      "type": "frontend",
+      "icon": "filter",
+      "label": "ComputeRoutingPanel",
+      "sublabel": "4 presets \u00b7 8 tasks"
+    },
+    {
+      "id": "secrets_ui",
+      "row": 0,
+      "col": 2,
+      "type": "frontend",
+      "icon": "key",
+      "label": "Secrets Screen",
+      "sublabel": "YT \u00b7 OR \u00b7 RunPod \u00b7 R2"
+    },
+    {
+      "id": "api_cfg",
+      "row": 0,
+      "col": 3,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Control API /v1",
+      "sublabel": "config \u00b7 channels \u00b7 scheduler"
+    },
+    {
+      "id": "env",
+      "row": 1,
+      "col": 0,
+      "type": "database",
+      "icon": "lock",
+      "label": ".env Fallback",
+      "sublabel": "Read-only host overrides"
+    },
+    {
+      "id": "presets",
+      "row": 1,
+      "col": 1,
+      "type": "backend",
+      "icon": "sync",
+      "label": "routing_presets.py",
+      "sublabel": "Maps to legacy flags"
+    },
+    {
+      "id": "eff",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "server",
+      "label": "effective_config.py",
+      "sublabel": "Allowlist + provenance"
+    },
+    {
+      "id": "state",
+      "row": 1,
+      "col": 3,
+      "type": "database",
+      "icon": "database",
+      "label": "studio_state.json",
+      "sublabel": "Global + channel_profiles"
+    },
+    {
+      "id": "sched",
+      "row": 2,
+      "col": 0,
+      "type": "messagebus",
+      "icon": "calendar",
+      "label": "Shorts Farmer",
+      "sublabel": "15s poll \u00b7 manual default"
+    },
+    {
+      "id": "worker",
+      "row": 2,
+      "col": 1,
+      "type": "messagebus",
+      "icon": "terminal",
+      "label": "run_worker.py",
+      "sublabel": "Scoped subprocess"
+    },
+    {
+      "id": "proc_env",
+      "row": 2,
+      "col": 2,
+      "type": "security",
+      "icon": "security",
+      "label": "build_channel_env",
+      "sublabel": "Strips foreign tokens"
+    },
+    {
+      "id": "ch_creds",
+      "row": 2,
+      "col": 3,
+      "type": "security",
+      "icon": "key",
+      "label": "output/channels/<CH>/",
+      "sublabel": "runpod_r2.json (0600)"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "4 Settings Tabs (No Duplicate Knobs)",
+      "items": [
+        "Compute & Routing (preset + 8-task table + Advanced drawer) \u00b7 Voice & Audio (creative only).",
+        "Content Defaults (Shorts/Long/Cinema + Playlists) \u00b7 Uploads & Safety."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Single Credential Store",
+      "items": [
+        "output/channels/<CH>/ holds client_secrets.json, youtube_token.json, openrouter.key, runpod_r2.json (0600), and env.json.",
+        "GET routes return redacted presence flags only \u2014 never raw secrets."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "pwa_cfg",
+      "to": "routing_ui",
+      "label": "Mounts",
+      "variant": "default"
+    },
+    {
+      "id": "c2",
+      "from": "routing_ui",
+      "to": "api_cfg",
+      "label": "PATCH /v1/config",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "secrets_ui",
+      "to": "ch_creds",
+      "label": "PUT redacted",
+      "variant": "security"
+    },
+    {
+      "id": "c4",
+      "from": "api_cfg",
+      "to": "eff",
+      "label": "GET /effective",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c5",
+      "from": "eff",
+      "to": "presets",
+      "label": "Compile routes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c6",
+      "from": "eff",
+      "to": "state",
+      "label": "Read / atomic write",
+      "variant": "default"
+    },
+    {
+      "id": "c7",
+      "from": "env",
+      "to": "eff",
+      "label": "Top override",
+      "variant": "security"
+    },
+    {
+      "id": "c8",
+      "from": "api_cfg",
+      "to": "sched",
+      "label": "PUT /scheduler",
+      "variant": "dashed"
+    },
+    {
+      "id": "c9",
+      "from": "sched",
+      "to": "worker",
+      "label": "Enqueue job",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c10",
+      "from": "worker",
+      "to": "proc_env",
+      "label": "Isolate",
+      "variant": "security"
+    },
+    {
+      "id": "c11",
+      "from": "ch_creds",
+      "to": "proc_env",
+      "label": "Load active CH",
+      "variant": "security"
+    },
+    {
+      "id": "c12",
+      "from": "env",
+      "to": "ch_creds",
+      "label": "Fallback",
+      "variant": "dashed"
+    }
+  ]
+}

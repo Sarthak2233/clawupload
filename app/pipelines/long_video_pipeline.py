@@ -92,7 +92,11 @@ class LongVideoPipeline(BasePipeline):
         try:
             from services.content.topic_store import next_unprocessed_long_topic
 
-            queued = next_unprocessed_long_topic(niche_name, self.output_dir)
+            queued = next_unprocessed_long_topic(
+                niche_name,
+                self.output_dir,
+                channel=os.getenv("CLAWUPLOAD_CHANNEL_SCOPE") or None,
+            )
             if queued:
                 logger.info("Using queued long-form topic for niche=%s: %s", niche_name, queued)
                 self._topic_from_queue = True
@@ -318,7 +322,13 @@ class LongVideoPipeline(BasePipeline):
                 try:
                     from services.content.topic_store import mark_long_topic_processed
 
-                    mark_long_topic_processed(niche, topic, video_id=video_id, output_dir=self.output_dir)
+                    mark_long_topic_processed(
+                        niche,
+                        topic,
+                        video_id=video_id,
+                        output_dir=self.output_dir,
+                        channel=os.getenv("CLAWUPLOAD_CHANNEL_SCOPE") or None,
+                    )
                 except Exception as exc:
                     logger.warning("Could not mark long-form topic processed: %s", exc)
             self.finalize_successful_run()

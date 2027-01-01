@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6ac493b5-9f27-4aed-a4a7-935fa74e9511",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/pipeline_execution_lifecycle.lifecycle.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/pipeline_execution_lifecycle.html",
+  "specification": {
+    "sha256": "04ee5f805f3ec8a72a832594f749a458133638a45ce216114e7b4f51f866bf2b",
+    "bytes": 3095
+  },
+  "artifact": {
+    "sha256": "58ec4c581a8796dae5fb683dc7a4a6818dcbc7aa1b1d8b849312b8820001b58f",
+    "bytes": 859173
+  }
+}

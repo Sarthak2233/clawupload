@@ -22,9 +22,10 @@ def curate_long_topics(
     duration_minutes: int = 5,
     topics_dir: Path | None = None,
     output_dir: str | None = None,
+    channel: str | None = None,
 ) -> list[str]:
     """Generate unique thought-provoking Long-form topics and append drafts to queue file."""
-    existing_hashes = {topic_hash(t) for t in load_long_topics(niche, topics_dir)}
+    existing_hashes = {topic_hash(t) for t in load_long_topics(niche, topics_dir, channel=channel)}
     candidates = generate_topics(domain=niche, count=count, duration_minutes=duration_minutes)
     added: list[str] = []
     for raw in candidates:
@@ -34,8 +35,8 @@ def curate_long_topics(
         th = topic_hash(clean)
         if th in existing_hashes:
             continue
-        add_long_topic(niche, clean, topics_dir=topics_dir)
+        add_long_topic(niche, clean, topics_dir=topics_dir, channel=channel)
         existing_hashes.add(th)
         added.append(clean)
-    logger.info("Curated %d new draft Long-form topic(s) for niche=%s", len(added), niche)
+    logger.info("Curated %d new draft Long-form topic(s) for niche=%s channel=%s", len(added), niche, channel or "-")
     return added

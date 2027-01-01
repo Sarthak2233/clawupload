@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Activity, BookOpen, ChevronRight, KeyRound, ListChecks, Plug, Settings } from "lucide-react";
+import { Activity, BookOpen, ChevronRight, GitBranch, KeyRound, ListChecks, Plug, Settings } from "lucide-react";
 
 const LINKS = [
+  { to: "/workflows", label: "Workflows & LangGraph", note: "Live pipeline stages, agent checkpoints & 12 diagrams", icon: GitBranch },
   { to: "/guide", label: "Studio Guide", note: "Step-by-step handbook & copyable CLI commands", icon: BookOpen },
   { to: "/more/setup", label: "Setup Checklist", note: "Readiness status and channel onboarding", icon: ListChecks },
   { to: "/more/health", label: "Health & Farmer", note: "Per-channel timers, Colab Hub, voice, maintenance", icon: Activity },

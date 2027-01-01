@@ -10,6 +10,7 @@ import {
 } from "../api/client";
 import { EffectiveModelMap } from "../components/EffectiveModelMap";
 import { FarmerTimerPanel } from "../components/FarmerTimerPanel";
+import { RunPodBatchPanel } from "../components/RunPodBatchPanel";
 import { copyToClipboard } from "../components/statusHelpers";
 import { useToast } from "../components/Toast";
 import { useChannel } from "../state/channel";
@@ -49,6 +50,10 @@ export function HealthScreen() {
   }, [active]);
 
   useEffect(() => {
+    setStatus(null);
+    setVoice(null);
+    setCaps(null);
+    setEffCfg(null);
     void load();
   }, [load]);
 
@@ -107,6 +112,8 @@ export function HealthScreen() {
       )}
 
       <FarmerTimerPanel />
+
+      <RunPodBatchPanel />
 
       {hub && (
         <div className="panel">

@@ -352,12 +352,41 @@ def emit_spend_gate(
     )
 
 
+def emit_graph_node(
+    *,
+    graph: str,
+    node: str,
+    status: str,
+    phase: str | None = None,
+    thread_id: str | None = None,
+    detail: dict[str, Any] | None = None,
+) -> None:
+    """Emit an additive LangGraph / pipeline node transition event (never raises)."""
+    try:
+        payload: dict[str, Any] = {
+            "graph": graph,
+            "node": node,
+            "status": status,
+        }
+        if phase is not None:
+            payload["phase"] = phase
+        if thread_id is not None:
+            payload["thread_id"] = thread_id
+        if detail:
+            payload["detail"] = redact_value(detail)
+        emit_event("graph_node", payload)
+    except Exception:
+        return
+
+
 def _summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
     cache_hits = 0
     colab_calls = 0
     openrouter_calls = 0
+    runpod_calls = 0
     gtts_calls = 0
     musetalk_calls = 0
+    graph_nodes_seen: set[str] = set()
     errors = 0
     total_usd = 0.0
     for ev in events:
@@ -371,11 +400,21 @@ def _summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
                 colab_calls += 1
             elif backend == "openrouter":
                 openrouter_calls += 1
+            elif backend == "runpod":
+                runpod_calls += 1
             elif backend == "gtts":
                 gtts_calls += 1
             elif backend == "musetalk":
                 musetalk_calls += 1
+        elif etype == "graph_node":
+            node_name = str(ev.get("node") or "").strip()
+            if node_name:
+                graph_nodes_seen.add(node_name)
+            if ev.get("status") == "error":
+                errors += 1
         elif etype == "model_io":
+            if ev.get("provider") == "runpod":
+                runpod_calls += 1
             if ev.get("status") in ("error", "timeout"):
                 errors += 1
             cost = ev.get("estimated_usd")
@@ -386,8 +425,10 @@ def _summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
         "cache_hits": cache_hits,
         "colab_calls": colab_calls,
         "openrouter_calls": openrouter_calls,
+        "runpod_calls": runpod_calls,
         "gtts_calls": gtts_calls,
         "musetalk_calls": musetalk_calls,
+        "graph_nodes_seen": len(graph_nodes_seen),
         "errors": errors,
         "total_estimated_usd": round(total_usd, 6),
     }
@@ -444,10 +485,11 @@ def load_run_trace(run_id: str, *, event_type: str | None = None) -> dict[str, A
     }
 
 
-def list_run_traces(*, limit: int = 50) -> list[dict[str, Any]]:
+def list_run_traces(*, limit: int = 50, channel: str | None = None) -> list[dict[str, Any]]:
     root = get_trace_root()
     if not root.is_dir():
         return []
+    want_channel = channel.strip().upper() if channel and channel.strip() else None
     candidates: list[tuple[float, Path]] = []
     for pipe_dir in root.iterdir():
         if not pipe_dir.is_dir():
@@ -461,21 +503,27 @@ def list_run_traces(*, limit: int = 50) -> list[dict[str, Any]]:
                     continue
     candidates.sort(key=lambda item: item[0], reverse=True)
     out: list[dict[str, Any]] = []
-    for _, ev_path in candidates[: max(1, int(limit))]:
+    for mtime, ev_path in candidates:
         events = _read_events_file(ev_path)
         start_ev = next((e for e in events if e.get("event_type") == "run_start"), {})
         end_ev = next((e for e in reversed(events) if e.get("event_type") == "run_end"), {})
+        row_channel = start_ev.get("channel")
+        if want_channel and (not row_channel or str(row_channel).strip().upper() != want_channel):
+            continue
         out.append(
             {
                 "run_id": start_ev.get("run_id") or ev_path.parent.name,
                 "pipeline": start_ev.get("pipeline") or ev_path.parents[1].name,
-                "channel": start_ev.get("channel"),
+                "channel": row_channel,
                 "universe_id": start_ev.get("universe_id"),
                 "started_at": start_ev.get("ts"),
+                "updated_at": datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat(),
                 "status": end_ev.get("status") or "running",
                 "summary": _summarize_events(events),
             }
         )
+        if len(out) >= max(1, int(limit)):
+            break
     return out
 
 

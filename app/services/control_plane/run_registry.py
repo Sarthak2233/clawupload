@@ -40,9 +40,15 @@ def _store_path() -> Path:
 
 def _persist() -> None:
     path = _store_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {rid: asdict(rec) for rid, rec in _runs.items()}
-    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {rid: asdict(rec) for rid, rec in _runs.items()}
+        tmp_path = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
+        tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        os.replace(tmp_path, path)
+    except OSError:
+        # Read-only or root-owned output dir must not crash status polling.
+        return
 
 
 def _load() -> None:
@@ -56,7 +62,7 @@ def _load() -> None:
         return
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, json.JSONDecodeError, ValueError):
         return
     for rid, item in raw.items():
         _runs[rid] = RunRecord(
