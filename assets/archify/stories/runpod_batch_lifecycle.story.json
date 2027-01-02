@@ -1,0 +1,170 @@
+{
+  "version": 2,
+  "title": "RunPod Ephemeral Batch Pod Lifecycle (REST v2) \u2014 Guided Walkthrough",
+  "intro": "Step through RunPod Ephemeral Batch Pod Lifecycle (REST v2) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "idle",
+      "points": [
+        {
+          "anchor": "idle",
+          "title": "GPU Off",
+          "text": "Default wallet-safe state: auto_launch_pod=False, no GPU rented ($0/hr). All scripting, casting, and critique run while idle.",
+          "caption": "$0/hr",
+          "via": "e4",
+          "code": {
+            "node": "idle",
+            "source": 0,
+            "fromLine": 122,
+            "toLine": 138
+          }
+        }
+      ]
+    },
+    {
+      "title": "queued",
+      "points": [
+        {
+          "anchor": "queued",
+          "title": "R2 Queue",
+          "text": "Secret-free batch jobs upload to Cloudflare R2 transit bucket. SecretInMailboxError rejects any OpenRouter/YouTube/OAuth keys.",
+          "caption": "pending/*.json",
+          "via": "e1",
+          "code": {
+            "node": "queued",
+            "source": 0,
+            "fromLine": 28,
+            "toLine": 44
+          }
+        }
+      ]
+    },
+    {
+      "title": "gate",
+      "points": [
+        {
+          "anchor": "planned",
+          "title": "Cost Gate",
+          "text": "Batch planner estimates runtime and Spot spend against max_session_usd ($5.00 default) before launching a pod.",
+          "caption": "cap check",
+          "via": "e2",
+          "code": {
+            "node": "planned",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "boot",
+      "points": [
+        {
+          "anchor": "booting",
+          "title": "Booting",
+          "text": "POST /v2/pods creates an ephemeral pod with volumeInGb=0. bootstrap.sh arms trap EXIT DELETE immediately on startup.",
+          "caption": "vol=0GB",
+          "via": "e5",
+          "code": {
+            "node": "booting",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "active",
+      "points": [
+        {
+          "anchor": "running",
+          "title": "11 Stages",
+          "text": "runpod_worker.py drains up to 11 GPU stages (FLUX, Qwen3-TTS, Wan 2.2, MuseTalk, ESRGAN, RIFE, Whisper) while writing skip_if_done markers.",
+          "caption": "per-clip R2",
+          "via": "e6",
+          "code": {
+            "node": "running",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "done",
+      "points": [
+        {
+          "anchor": "synced",
+          "title": "Synced",
+          "text": "Host pulls completed outputs from R2 and deletes remote objects (cleanup_remote=True) to stay inside the 10 GB free tier.",
+          "caption": "R2 clean",
+          "via": "e10",
+          "code": {
+            "node": "synced",
+            "source": 0,
+            "fromLine": 43,
+            "toLine": 59
+          }
+        }
+      ]
+    },
+    {
+      "title": "kill",
+      "points": [
+        {
+          "anchor": "terminated",
+          "title": "Deleted",
+          "text": "Calls DELETE /v2/pods/{id} to destroy pod billing immediately. stop_pod() intentionally raises ValueError for ephemeral pods.",
+          "caption": "DELETE pod",
+          "via": "e9",
+          "code": {
+            "node": "terminated",
+            "source": 0,
+            "fromLine": 186,
+            "toLine": 202
+          }
+        }
+      ]
+    },
+    {
+      "title": "retry",
+      "points": [
+        {
+          "anchor": "preempted",
+          "title": "Preempted",
+          "text": "Spot instance reclaimed mid-batch; completed job markers (skip_if_done=True) let the next pod resume without paying twice.",
+          "caption": "resume ready",
+          "via": "e7",
+          "code": {
+            "node": "preempted",
+            "source": 0,
+            "fromLine": 43,
+            "toLine": 59
+          }
+        }
+      ]
+    },
+    {
+      "title": "guard",
+      "points": [
+        {
+          "anchor": "blocked",
+          "title": "Blocked",
+          "text": "Watchdog or cost gate halts launch when budget cap is hit or required secrets are missing.",
+          "caption": "over cap",
+          "via": "e3",
+          "code": {
+            "node": "blocked",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Director Critic & Surgical Re-Edit Loop (CinemaReviewLoop)",
+    "locale": "en",
+    "output": "assets/archify/director_critic_and_reedit_loop.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "langgraph_workflow_tracker.html"
+  },
+  "lanes": [
+    {
+      "id": "cpu",
+      "label": "CPU Review ($0)"
+    },
+    {
+      "id": "gate",
+      "label": "Safety Gates"
+    },
+    {
+      "id": "gpu",
+      "label": "Targeted GPU"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sample",
+      "type": "backend",
+      "label": "Frame Sampler",
+      "sublabel": "start/mid/end JPGs",
+      "lane": "cpu",
+      "col": 0,
+      "explanation": "Extracts key frames from each rendered Cinema shot so the Vision Critic can inspect continuity, lighting, lip-sync, and framing without uploading huge video files.",
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Frame sampling"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "type": "cloud",
+      "label": "Vision Critic",
+      "sublabel": "edit_notes_v{p}.json",
+      "lane": "cpu",
+      "col": 1,
+      "explanation": "Evaluates the assembled cut from a director's perspective, pinning exact timestamps and shot IDs into edit_notes_v*.json. Runs on OpenRouter (default google/gemini-3.1-flash-lite) while GPU is OFF.",
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Vision critic"
+        }
+      ]
+    },
+    {
+      "id": "patch",
+      "type": "backend",
+      "label": "FFmpeg Patcher",
+      "sublabel": "scene_XXX_patched.mp4",
+      "lane": "cpu",
+      "col": 2,
+      "explanation": "Applies $0 local CPU edits (trim, color grade, volume, pacing) writing scene_XXX_patched.mp4\u2014never overwriting your original rendered scene_XXX.mp4.",
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ffmpeg_patcher"
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "type": "security",
+      "label": "GPU Cost Gate",
+      "sublabel": "dirty_shots vs cap",
+      "lane": "gate",
+      "col": 3,
+      "explanation": "Calculates exact GPU re-render spend before touching any dirty shot so CinemaReviewLoop never runs up a surprise bill. Enforces max_review_passes=2 hard cap.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "type": "security",
+      "label": "Repair Gate",
+      "sublabel": "interrupt() pause",
+      "lane": "gate",
+      "col": 4,
+      "explanation": "LangGraph interrupt() pauses the review graph before spending GPU dollars (auto_reedit_gpu=False by default). You approve, skip, or adjust shots from the UI.",
+      "href": "langgraph_workflow_tracker.html",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Review interrupt"
+        }
+      ]
+    },
+    {
+      "id": "rerender",
+      "type": "cloud",
+      "label": "Re-render Dirty",
+      "sublabel": "ComfyUI / RunPod",
+      "lane": "gpu",
+      "col": 5,
+      "explanation": "Regenerates only the flagged dirty_shots while reusing every cached clean scene_XXX.png and scene_XXX.mp4 from movie_assembler.py.",
+      "href": "cinema_services_internals.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Selective re-render"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "sample",
+      "to": "critic",
+      "label": "frames"
+    },
+    {
+      "from": "critic",
+      "to": "patch",
+      "label": "CPU notes ($0)"
+    },
+    {
+      "from": "patch",
+      "to": "cost",
+      "label": "GPU notes?"
+    },
+    {
+      "from": "cost",
+      "to": "approve",
+      "label": "within cap"
+    },
+    {
+      "from": "approve",
+      "to": "rerender",
+      "label": "approved"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Originals Always Preserved",
+      "items": [
+        "$0 FFmpeg fixes write scene_XXX_patched.mp4 and never overwrite original scene_XXX.mp4 or scene_XXX.png.",
+        "Only shots listed in dirty_shots are queued for GPU regeneration via runpod enqueue --dirty-only."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Hard Safety Limits",
+      "items": [
+        "Runs on checkpoint thread_id={run_id}:review inside output/cinema_graph.db.",
+        "max_review_passes is hard-capped at 2; auto_reedit_gpu defaults to false so you always approve GPU repair spend."
+      ]
+    }
+  ]
+}

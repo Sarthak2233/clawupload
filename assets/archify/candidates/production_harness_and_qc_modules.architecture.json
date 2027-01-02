@@ -1,0 +1,516 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Production Harness & QC Modules (app/services/production_harness/)",
+    "locale": "en",
+    "output": "assets/archify/production_harness_and_qc_modules.html",
+    "parentHref": "langgraph_workflow_tracker.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Harness & Graphs"
+        },
+        "database": {
+          "label": "Manifests"
+        },
+        "security": {
+          "label": "Gates & QC"
+        },
+        "cloud": {
+          "label": "Vision Critic API"
+        },
+        "external": {
+          "label": "Deprecated Shims"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Planning & Contracts (8 modules)",
+      "wraps": [
+        "brief_compiler",
+        "director",
+        "screenplay",
+        "manifest",
+        "continuity_profile",
+        "capability_resolver",
+        "model_router",
+        "approvals"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "LangGraph Graphs (2 modules)",
+      "wraps": [
+        "crew_graph",
+        "review_loop"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Infra Clients (2 modules)",
+      "wraps": [
+        "comfyui_client",
+        "infra_health"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "QC & Repair (4 modules in qc/)",
+      "wraps": [
+        "shot_reviewer",
+        "runtime_qc",
+        "vision_critic",
+        "repair"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "brief_compiler",
+      "row": 0,
+      "col": 0,
+      "type": "backend",
+      "icon": "edit",
+      "label": "Brief Compiler",
+      "sublabel": "brief_compiler.py (no LLM)",
+      "explanation": "Converts a natural-language creative brief into a structured ProductionSpec using fast local heuristics with zero LLM spend. Technical module: app/services/production_harness/brief_compiler.py (CreativeBrief, ProductionSpec, compile_creative_brief).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/brief_compiler.py",
+          "line": 77,
+          "end_line": 95,
+          "label": "compile_creative_brief"
+        }
+      ]
+    },
+    {
+      "id": "director",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "server",
+      "label": "Production Director",
+      "sublabel": "director.py (stage-gated)",
+      "explanation": "Coordinates the end-to-end Cinema harness from planning through approval checks and render handoff, honoring review_only and dry_run stops. Technical module: app/services/production_harness/director.py (ProductionDirector, MoviePipelineLike, _atomic_write_json).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/director.py",
+          "line": 79,
+          "end_line": 97,
+          "label": "ProductionDirector"
+        },
+        {
+          "path": "app/services/production_harness/director.py",
+          "line": 110,
+          "end_line": 128,
+          "label": "Planning & dry-run gate"
+        }
+      ]
+    },
+    {
+      "id": "screenplay",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "doc",
+      "label": "Screenplay Export",
+      "sublabel": "screenplay.py (Markdown)",
+      "explanation": "Exports a readable Markdown screenplay for creator review during Gate A while keeping beat_sheet.json as the authoritative machine source of truth. Technical module: app/services/production_harness/screenplay.py (beat_sheet_to_screenplay_md).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/screenplay.py",
+          "line": 6,
+          "end_line": 24,
+          "label": "beat_sheet_to_screenplay_md"
+        }
+      ]
+    },
+    {
+      "id": "manifest",
+      "row": 0,
+      "col": 3,
+      "type": "database",
+      "icon": "database",
+      "label": "Production Manifest",
+      "sublabel": "manifest.py (revisions)",
+      "explanation": "Packages run metadata, universe ID, and artifact paths into a production manifest and parses natural-language revision prompts for re-runs. Technical module: app/services/production_harness/manifest.py (build_production_manifest, parse_revision_prompt).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/manifest.py",
+          "line": 12,
+          "end_line": 30,
+          "label": "build_production_manifest"
+        }
+      ],
+      "href": "storage_engines_and_persistence.html"
+    },
+    {
+      "id": "continuity_profile",
+      "row": 1,
+      "col": 0,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Continuity Profile",
+      "sublabel": "continuity_profile.py",
+      "explanation": "Resolves the active continuity mode (off, lite, or full), visual backend, ComfyUI endpoint, and approval requirements from environment and state. Technical module: app/services/production_harness/continuity_profile.py (ContinuityProfile).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/continuity_profile.py",
+          "line": 37,
+          "end_line": 55,
+          "label": "ContinuityProfile"
+        }
+      ]
+    },
+    {
+      "id": "capability_resolver",
+      "row": 1,
+      "col": 1,
+      "type": "backend",
+      "icon": "search",
+      "label": "Capability Resolver",
+      "sublabel": "capability_resolver.py",
+      "explanation": "Matches the active ContinuityProfile against available model capabilities to produce a concrete VisualContinuityPlan before rendering starts. Technical module: app/services/production_harness/capability_resolver.py (VisualContinuityPlan, CapabilityResolver).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/capability_resolver.py",
+          "line": 61,
+          "end_line": 79,
+          "label": "CapabilityResolver"
+        }
+      ]
+    },
+    {
+      "id": "model_router",
+      "row": 1,
+      "col": 2,
+      "type": "external",
+      "icon": "sync",
+      "label": "Model Router (Shim)",
+      "sublabel": "model_router.py (deprecated)",
+      "explanation": "Legacy wrapper kept for backward compatibility; delegates visual backend selection to services.studio_media.router.resolve_visual_backend. Technical module: app/services/production_harness/model_router.py (ModelRouter, get_visual_backend).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/model_router.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "Deprecated router shim"
+        }
+      ]
+    },
+    {
+      "id": "approvals",
+      "row": 1,
+      "col": 3,
+      "type": "security",
+      "icon": "lock",
+      "label": "Stage Approvals",
+      "sublabel": "approvals.py (Gate A)",
+      "explanation": "Blocks rendering until required human approval gates (such as Story / Gate A) are explicitly marked approved on disk. Technical module: app/services/production_harness/approvals.py (render_allowed, approve_stage, story_approved, configure_approvals_for_continuity).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/approvals.py",
+          "line": 57,
+          "end_line": 75,
+          "label": "render_allowed"
+        }
+      ]
+    },
+    {
+      "id": "crew_graph",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "brain",
+      "label": "CinemaCrewGraph",
+      "sublabel": "crew_graph.py (6 nodes)",
+      "explanation": "Runs the 6-node LangGraph pre-production crew (screenwriter -> cast_reconcile -> director_dp -> script_supervisor -> cost_gate -> human_story_approval) checkpointed in output/cinema_graph.db with thread_id=run_id and an interrupt() at Gate A. Technical module: app/services/production_harness/crew_graph.py (CinemaCrewGraph, MovieProductionState, run_keyframe_critic_loop).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 96,
+          "end_line": 114,
+          "label": "CinemaCrewGraph class"
+        },
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 120,
+          "end_line": 138,
+          "label": "Graph node builders"
+        }
+      ],
+      "href": "langgraph_workflow_tracker.html"
+    },
+    {
+      "id": "review_loop",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "sync",
+      "label": "CinemaReviewLoop",
+      "sublabel": "review_loop.py (7 nodes)",
+      "explanation": "Wraps post-render critique and selective re-edit in a bounded 7-node LangGraph (thread_id=run_id:review, max_review_passes=2 hard cap, interrupt() Repair gate with auto_reedit_gpu=False default). Technical module: app/services/production_harness/review_loop.py (CinemaReviewLoop, DirectorReviewState).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 64,
+          "end_line": 82,
+          "label": "CinemaReviewLoop class"
+        }
+      ],
+      "href": "director_critic_and_reedit_loop.html"
+    },
+    {
+      "id": "comfyui_client",
+      "row": 2,
+      "col": 2,
+      "type": "external",
+      "icon": "globe",
+      "label": "ComfyUI Client (Shim)",
+      "sublabel": "comfyui_client.py (deprecated)",
+      "explanation": "Thin re-export kept for old imports while the real HTTP ComfyUI client lives in services.studio_media.comfyui_client. Technical module: app/services/production_harness/comfyui_client.py.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/comfyui_client.py",
+          "line": 1,
+          "end_line": 3,
+          "label": "ComfyUI re-export shim"
+        }
+      ]
+    },
+    {
+      "id": "infra_health",
+      "row": 2,
+      "col": 3,
+      "type": "security",
+      "icon": "eye",
+      "label": "Infra Health Probes",
+      "sublabel": "infra_health.py (CPU/Hub)",
+      "explanation": "Checks whether ComfyUI, OpenRouter credentials, and the Colab Hub mailbox are reachable before selecting a rendering backend so offline targets fail fast. Technical module: app/services/production_harness/infra_health.py (check_comfyui, openrouter_configured, check_colab_hub).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/infra_health.py",
+          "line": 8,
+          "end_line": 26,
+          "label": "Health probe helpers"
+        }
+      ],
+      "href": "runpod_and_compute_hub_modules.html"
+    },
+    {
+      "id": "shot_reviewer",
+      "row": 3,
+      "col": 0,
+      "type": "backend",
+      "icon": "search",
+      "label": "Shot Reviewer",
+      "sublabel": "qc/shot_reviewer.py",
+      "explanation": "Performs lightweight structural checks on the generated shot list before heavy synthesis begins. Technical module: app/services/production_harness/qc/shot_reviewer.py (review_shot_plan).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/shot_reviewer.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "review_shot_plan"
+        }
+      ]
+    },
+    {
+      "id": "runtime_qc",
+      "row": 3,
+      "col": 1,
+      "type": "security",
+      "icon": "chart",
+      "label": "Runtime QC",
+      "sublabel": "qc/runtime_qc.py (plan+master)",
+      "explanation": "Validates duration budgets, beat sheets, and shot lists during planning and verifies the rendered master MP4 meets runtime constraints after assembly. Technical module: app/services/production_harness/qc/runtime_qc.py (run_planning_qc, run_master_qc).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/runtime_qc.py",
+          "line": 8,
+          "end_line": 26,
+          "label": "run_planning_qc"
+        }
+      ]
+    },
+    {
+      "id": "vision_critic",
+      "row": 3,
+      "col": 2,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "Vision Critic",
+      "sublabel": "qc/vision_critic.py (M9b)",
+      "explanation": "Compares each generated keyframe image against character canon packs and location plates via multimodal vision LLM before spending paid video credits. Technical module: app/services/production_harness/qc/vision_critic.py (review_keyframe_against_canon, configurable via CLAWUPLOAD_CONTINUITY_VISION_MODEL).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/vision_critic.py",
+          "line": 46,
+          "end_line": 64,
+          "label": "review_keyframe_against_canon"
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "row": 3,
+      "col": 3,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Shot Repair Budget",
+      "sublabel": "qc/repair.py (bounded)",
+      "explanation": "Tracks per-shot retry attempts inside a strict RepairBudget so faulty keyframes or clips cannot loop indefinitely and burn GPU spend. Technical module: app/services/production_harness/qc/repair.py (RepairBudget, attempt_shot_repair).",
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/repair.py",
+          "line": 22,
+          "end_line": 40,
+          "label": "attempt_shot_repair"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Two Checkpointed LangGraph Graphs",
+      "items": [
+        "CinemaCrewGraph (6 nodes, thread_id=run_id) interrupts at Gate A (Story) before rendering.",
+        "CinemaReviewLoop (7 nodes, thread_id=run_id:review) caps passes at max_review_passes=2."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "QC Before Paid Video Credits",
+      "items": [
+        "vision_critic.py checks keyframes against character canon packs before I2V video spend.",
+        "repair.py enforces bounded retries; deprecated shims redirect to services.studio_media."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "p1",
+      "from": "brief_compiler",
+      "to": "director",
+      "label": "ProductionSpec",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p2",
+      "from": "director",
+      "to": "screenplay",
+      "label": "Export MD",
+      "variant": "default"
+    },
+    {
+      "id": "p3",
+      "from": "director",
+      "to": "manifest",
+      "variant": "default"
+    },
+    {
+      "id": "p4",
+      "from": "continuity_profile",
+      "to": "capability_resolver",
+      "label": "Resolve mode",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p5",
+      "from": "capability_resolver",
+      "to": "model_router",
+      "label": "Backend plan",
+      "variant": "dashed"
+    },
+    {
+      "id": "p6",
+      "from": "capability_resolver",
+      "to": "infra_health",
+      "label": "Probe targets",
+      "variant": "default"
+    },
+    {
+      "id": "p7",
+      "from": "director",
+      "to": "crew_graph",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p8",
+      "from": "crew_graph",
+      "to": "approvals",
+      "label": "Gate A pause",
+      "variant": "security"
+    },
+    {
+      "id": "p9",
+      "from": "approvals",
+      "to": "director",
+      "label": "Render allow",
+      "variant": "security"
+    },
+    {
+      "id": "p10",
+      "from": "director",
+      "to": "review_loop",
+      "label": "Post-render QA",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p11",
+      "from": "crew_graph",
+      "to": "shot_reviewer",
+      "label": "Plan review",
+      "variant": "default"
+    },
+    {
+      "id": "p12",
+      "from": "crew_graph",
+      "to": "runtime_qc",
+      "label": "Budget check",
+      "variant": "security"
+    },
+    {
+      "id": "p13",
+      "from": "crew_graph",
+      "to": "vision_critic",
+      "label": "Keyframe QA",
+      "variant": "emphasis"
+    },
+    {
+      "id": "p14",
+      "from": "vision_critic",
+      "to": "repair",
+      "label": "Retry bad frame",
+      "variant": "dashed"
+    },
+    {
+      "id": "p15",
+      "from": "review_loop",
+      "to": "repair",
+      "label": "Bounded retry",
+      "variant": "dashed"
+    },
+    {
+      "id": "p16",
+      "from": "model_router",
+      "to": "comfyui_client",
+      "label": "Local/GPU shim",
+      "variant": "dashed"
+    }
+  ]
+}

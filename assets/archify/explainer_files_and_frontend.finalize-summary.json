@@ -1,0 +1,693 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+    "sha256": "c5fe98246f2d3f195adcb3368d96336bb96b8aa386542a318a574483b2be9996",
+    "bytes": 2959
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+    "sha256": "c29ae5c43a586e9de5fac7d4b3a17c5141e4086e0fc65c6184525ac46dc72461",
+    "bytes": 2047800
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 1667,
+        "component": "pwa-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Repository root\" is 7.89px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Repository root\" is 7.89px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "asset-tree",
+          "minimum": 7.894188596491228,
+          "body": 14.5,
+          "ratio": 0.5444267997580157,
+          "smallest": {
+            "text": "Repository root",
+            "size": 7.894188596491228
+          },
+          "rect": {
+            "width": 1182,
+            "height": 490.875
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "490.875px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1498,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "26 58 1647 684",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": -5813.34375,
+            "bottom": -5321.609375,
+            "width": 1182,
+            "height": 491.734375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "repo",
+              "left": 557.8286743164062,
+              "right": 658.3001708984375,
+              "top": -5809.03759765625,
+              "bottom": -5753.7783203125,
+              "width": 100.47149658203125,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app",
+              "left": 53.31825637817383,
+              "right": 179.6252784729004,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 126.30702209472656,
+              "height": 57.12548828125
+            },
+            {
+              "id": "app_top",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5618.14208984375,
+              "bottom": -5562.8828125,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app_pipe",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5555.7060546875,
+              "bottom": -5500.44677734375,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app_svc",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5493.2705078125,
+              "bottom": -5438.0107421875,
+              "width": 159.74966430664062,
+              "height": 55.259765625
+            },
+            {
+              "id": "app_cfg",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5430.83447265625,
+              "bottom": -5375.5751953125,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "client",
+              "left": 336.07373046875,
+              "right": 462.3807678222656,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 126.30703735351562,
+              "height": 57.12548828125
+            },
+            {
+              "id": "c_scr",
+              "left": 258.567138671875,
+              "right": 399.22723388671875,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 140.66009521484375,
+              "height": 57.125
+            },
+            {
+              "id": "c_cmp",
+              "left": 419.321533203125,
+              "right": 519.7930297851562,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 100.47149658203125,
+              "height": 57.125
+            },
+            {
+              "id": "uni",
+              "left": 624.5704345703125,
+              "right": 729.3478393554688,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 104.77740478515625,
+              "height": 57.12548828125
+            },
+            {
+              "id": "u_bib",
+              "left": 539.8873291015625,
+              "right": 666.1943359375,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 126.3070068359375,
+              "height": 57.125
+            },
+            {
+              "id": "u_ent",
+              "left": 686.2886352539062,
+              "right": 815.46630859375,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 129.17767333984375,
+              "height": 57.125
+            },
+            {
+              "id": "out",
+              "left": 835.5606079101562,
+              "right": 976.2206420898438,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 140.6600341796875,
+              "height": 57.12548828125
+            },
+            {
+              "id": "o_ch",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5618.14208984375,
+              "bottom": -5550.6826171875,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_db",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5543.505859375,
+              "bottom": -5476.04638671875,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_mov",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5468.8701171875,
+              "bottom": -5401.41064453125,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_tr",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5394.23388671875,
+              "bottom": -5326.7744140625,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "ops",
+              "left": 1041.527099609375,
+              "right": 1156.3516845703125,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 114.8245849609375,
+              "height": 57.12548828125
+            },
+            {
+              "id": "ops_rp",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5618.14208984375,
+              "bottom": -5563.60009765625,
+              "width": 159.7496337890625,
+              "height": 54.5419921875
+            },
+            {
+              "id": "ops_ch",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5556.423828125,
+              "bottom": -5501.88232421875,
+              "width": 159.7496337890625,
+              "height": 54.54150390625
+            },
+            {
+              "id": "ops_hn",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5494.70556640625,
+              "bottom": -5440.1640625,
+              "width": 159.7496337890625,
+              "height": 54.54150390625
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "asset-tree",
+          "minimum": 7.894188596491228,
+          "body": 14.5,
+          "ratio": 0.5444267997580157,
+          "smallest": {
+            "text": "Repository root",
+            "size": 7.894188596491228
+          },
+          "rect": {
+            "width": 1182,
+            "height": 490.875
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "490.875px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1498,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "26 58 1647 684",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": -5813.34375,
+            "bottom": -5321.609375,
+            "width": 1182,
+            "height": 491.734375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "repo",
+              "left": 557.8286743164062,
+              "right": 658.3001708984375,
+              "top": -5809.03759765625,
+              "bottom": -5753.7783203125,
+              "width": 100.47149658203125,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app",
+              "left": 53.31825637817383,
+              "right": 179.6252784729004,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 126.30702209472656,
+              "height": 57.12548828125
+            },
+            {
+              "id": "app_top",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5618.14208984375,
+              "bottom": -5562.8828125,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app_pipe",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5555.7060546875,
+              "bottom": -5500.44677734375,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "app_svc",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5493.2705078125,
+              "bottom": -5438.0107421875,
+              "width": 159.74966430664062,
+              "height": 55.259765625
+            },
+            {
+              "id": "app_cfg",
+              "left": 78.72319030761719,
+              "right": 238.4728546142578,
+              "top": -5430.83447265625,
+              "bottom": -5375.5751953125,
+              "width": 159.74966430664062,
+              "height": 55.25927734375
+            },
+            {
+              "id": "client",
+              "left": 336.07373046875,
+              "right": 462.3807678222656,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 126.30703735351562,
+              "height": 57.12548828125
+            },
+            {
+              "id": "c_scr",
+              "left": 258.567138671875,
+              "right": 399.22723388671875,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 140.66009521484375,
+              "height": 57.125
+            },
+            {
+              "id": "c_cmp",
+              "left": 419.321533203125,
+              "right": 519.7930297851562,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 100.47149658203125,
+              "height": 57.125
+            },
+            {
+              "id": "uni",
+              "left": 624.5704345703125,
+              "right": 729.3478393554688,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 104.77740478515625,
+              "height": 57.12548828125
+            },
+            {
+              "id": "u_bib",
+              "left": 539.8873291015625,
+              "right": 666.1943359375,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 126.3070068359375,
+              "height": 57.125
+            },
+            {
+              "id": "u_ent",
+              "left": 686.2886352539062,
+              "right": 815.46630859375,
+              "top": -5620.0078125,
+              "bottom": -5562.8828125,
+              "width": 129.17767333984375,
+              "height": 57.125
+            },
+            {
+              "id": "out",
+              "left": 835.5606079101562,
+              "right": 976.2206420898438,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 140.6600341796875,
+              "height": 57.12548828125
+            },
+            {
+              "id": "o_ch",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5618.14208984375,
+              "bottom": -5550.6826171875,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_db",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5543.505859375,
+              "bottom": -5476.04638671875,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_mov",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5468.8701171875,
+              "bottom": -5401.41064453125,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "o_tr",
+              "left": 860.9655151367188,
+              "right": 1021.432861328125,
+              "top": -5394.23388671875,
+              "bottom": -5326.7744140625,
+              "width": 160.46734619140625,
+              "height": 67.45947265625
+            },
+            {
+              "id": "ops",
+              "left": 1041.527099609375,
+              "right": 1156.3516845703125,
+              "top": -5715.4560546875,
+              "bottom": -5658.33056640625,
+              "width": 114.8245849609375,
+              "height": 57.12548828125
+            },
+            {
+              "id": "ops_rp",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5618.14208984375,
+              "bottom": -5563.60009765625,
+              "width": 159.7496337890625,
+              "height": 54.5419921875
+            },
+            {
+              "id": "ops_ch",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5556.423828125,
+              "bottom": -5501.88232421875,
+              "width": 159.7496337890625,
+              "height": 54.54150390625
+            },
+            {
+              "id": "ops_hn",
+              "left": 1066.93212890625,
+              "right": 1226.6817626953125,
+              "top": -5494.70556640625,
+              "bottom": -5440.1640625,
+              "width": 159.7496337890625,
+              "height": 54.54150390625
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"app/\" is 9.33px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"app/\" is 9.33px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Layered Python backend\" is 7.89px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Layered Python backend\" is 7.89px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"cli · control_api ·\" is 9.33px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"cli · control_api ·\" is 9.33px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"scheduler\" is 9.33px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+        "line": 639,
+        "component": "asset-tree",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"scheduler\" is 9.33px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 176,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 3,
+      "explainer/browser-readability": 159,
+      "explainer/browser-diagram-fit": 3,
+      "explainer/browser-diagram-text": 3
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 19716,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

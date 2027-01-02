@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d6dc4798-44f1-4406-9cb9-7f3bb58179b1",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_and_compute_hub_modules.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/runpod_and_compute_hub_modules.html",
+  "specification": {
+    "sha256": "a0c628cb527e71f2a7d2cd08918c428ff3f7f74029235490446bb6f0ca6270a6",
+    "bytes": 16064
+  },
+  "artifact": {
+    "sha256": "185b0ccd56c3cad2af560ae259931ab3f7e2d16cd240d2e4af4d13db76ba91cf",
+    "bytes": 917911
+  }
+}

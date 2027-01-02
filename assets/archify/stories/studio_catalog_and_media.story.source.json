@@ -1,0 +1,443 @@
+{
+  "title": "Studio Catalog, studio_media Spine & 9 Fitness Sensors Diagram",
+  "viewBox": "0 0 1282 618",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "shorts_long",
+      "label": "Shorts & Long",
+      "kind": "backend",
+      "sublabel": "publish vertical only",
+      "context": "Architecture component",
+      "details": [
+        "Shorts & Long",
+        "publish vertical only"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc1"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Shorts caller"
+        }
+      ]
+    },
+    {
+      "id": "movie",
+      "label": "Movie Pipeline",
+      "kind": "backend",
+      "sublabel": "cinema_only mode",
+      "context": "Architecture component",
+      "details": [
+        "Movie Pipeline",
+        "cinema_only mode"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc2",
+        "sc8"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/movie_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Cinema caller"
+        }
+      ]
+    },
+    {
+      "id": "api_gate",
+      "label": "services.studio_catalog.api",
+      "kind": "security",
+      "sublabel": "Only allowed import",
+      "context": "Architecture component",
+      "details": [
+        "services.studio_catalog.api",
+        "Only allowed import"
+      ],
+      "incoming": [
+        "sc7"
+      ],
+      "outgoing": [
+        "sc6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Public facade"
+        }
+      ]
+    },
+    {
+      "id": "sensors",
+      "label": "9 Fitness Sensors",
+      "kind": "security",
+      "sublabel": "harness/verify.sh Layer 1",
+      "context": "Architecture component",
+      "details": [
+        "9 Fitness Sensors",
+        "harness/verify.shLayer 1"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Boundary gate"
+        }
+      ]
+    },
+    {
+      "id": "pub_svc",
+      "label": "PublishReuseService",
+      "kind": "backend",
+      "sublabel": "cross-channel hash + sim",
+      "context": "studio_catalog (Single api.py Import Boundary)",
+      "details": [
+        "PublishReuseService",
+        "cross-channelhash + sim"
+      ],
+      "incoming": [
+        "sc1",
+        "sc6"
+      ],
+      "outgoing": [
+        "sc3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/reuse.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Publish reuse"
+        }
+      ]
+    },
+    {
+      "id": "cin_svc",
+      "label": "CinemaCanonReuse",
+      "kind": "backend",
+      "sublabel": "universe_id scoped",
+      "context": "studio_catalog (Single api.py Import Boundary)",
+      "details": [
+        "CinemaCanonReuse",
+        "universe_id scoped"
+      ],
+      "incoming": [
+        "sc2"
+      ],
+      "outgoing": [
+        "sc4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/canon_reuse.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Cinema canon reuse"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "label": "clawupload_studio.db",
+      "kind": "database",
+      "sublabel": "14 tables · 3 migrations",
+      "context": "studio_catalog (Single api.py Import Boundary)",
+      "details": [
+        "clawupload_studio.db",
+        "14 tables ·3 migrations"
+      ],
+      "incoming": [
+        "sc3",
+        "sc4"
+      ],
+      "outgoing": [
+        "sc5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "SQLite connection"
+        },
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 1,
+          "endLine": 18,
+          "label": "Initial DDL"
+        }
+      ]
+    },
+    {
+      "id": "blobs",
+      "label": "media_blobs Archive",
+      "kind": "database",
+      "sublabel": "output/archive/blobs/ SHA-256",
+      "context": "studio_catalog (Single api.py Import Boundary)",
+      "details": [
+        "media_blobs Archive",
+        "output/archive/blobs/SHA-256"
+      ],
+      "incoming": [
+        "sc5"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/002_vertical_blob_bridge_audit.sql",
+          "line": 1,
+          "endLine": 2,
+          "label": "Bridge audit DDL"
+        }
+      ]
+    },
+    {
+      "id": "router",
+      "label": "studio_media.router",
+      "kind": "backend",
+      "sublabel": "resolve_visual_backend",
+      "context": "studio_media Visual Spine",
+      "details": [
+        "studio_media.router",
+        "resolve_visual_backend"
+      ],
+      "incoming": [
+        "sc8"
+      ],
+      "outgoing": [
+        "sc9",
+        "sc10",
+        "sc11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "studio_media.router"
+        }
+      ]
+    },
+    {
+      "id": "or_b",
+      "label": "OpenRouter Backend",
+      "kind": "cloud",
+      "sublabel": "seedance-2.5 · gemini-3.1",
+      "context": "studio_media Visual Spine",
+      "details": [
+        "OpenRouter Backend",
+        "seedance-2.5 ·gemini-3.1"
+      ],
+      "incoming": [
+        "sc9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "OpenRouter backend"
+        }
+      ]
+    },
+    {
+      "id": "hub_b",
+      "label": "Colab Hub Backend",
+      "kind": "cloud",
+      "sublabel": "Drive mailbox failover",
+      "context": "studio_media Visual Spine",
+      "details": [
+        "Colab Hub Backend",
+        "Drive mailbox failover"
+      ],
+      "incoming": [
+        "sc10"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/colab_hub.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "ColabHub backend"
+        }
+      ]
+    },
+    {
+      "id": "comfy_b",
+      "label": "ComfyUI Backend",
+      "kind": "cloud",
+      "sublabel": "HTTP /prompt /view",
+      "context": "studio_media Visual Spine",
+      "details": [
+        "ComfyUI Backend",
+        "HTTP /prompt /view"
+      ],
+      "incoming": [
+        "sc11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/comfyui.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "ComfyUI backend"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "sc1",
+      "key": "0",
+      "from": "shorts_long",
+      "to": "pub_svc",
+      "label": "via api.py",
+      "animated": true
+    },
+    {
+      "id": "sc2",
+      "key": "1",
+      "from": "movie",
+      "to": "cin_svc",
+      "label": "cinema_only",
+      "animated": true
+    },
+    {
+      "id": "sc3",
+      "key": "2",
+      "from": "pub_svc",
+      "to": "db",
+      "label": "publish_*",
+      "animated": true
+    },
+    {
+      "id": "sc4",
+      "key": "3",
+      "from": "cin_svc",
+      "to": "db",
+      "label": "cinema_*",
+      "animated": true
+    },
+    {
+      "id": "sc5",
+      "key": "4",
+      "from": "db",
+      "to": "blobs",
+      "label": "Dedup SHA-256",
+      "animated": true
+    },
+    {
+      "id": "sc6",
+      "key": "5",
+      "from": "api_gate",
+      "to": "pub_svc",
+      "label": "Enforce",
+      "animated": true
+    },
+    {
+      "id": "sc7",
+      "key": "6",
+      "from": "sensors",
+      "to": "api_gate",
+      "label": "Verify",
+      "animated": true
+    },
+    {
+      "id": "sc8",
+      "key": "7",
+      "from": "movie",
+      "to": "router",
+      "label": "Visual gen",
+      "animated": true
+    },
+    {
+      "id": "sc9",
+      "key": "8",
+      "from": "router",
+      "to": "or_b",
+      "label": "API",
+      "animated": true
+    },
+    {
+      "id": "sc10",
+      "key": "9",
+      "from": "router",
+      "to": "hub_b",
+      "label": "Colab",
+      "animated": true
+    },
+    {
+      "id": "sc11",
+      "key": "10",
+      "from": "router",
+      "to": "comfy_b",
+      "label": "ComfyUI",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "security-group",
+      "label": "studio_catalog (Single api.py Import Boundary)",
+      "x": 22,
+      "y": 212,
+      "width": 1238,
+      "height": 122
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "studio_media Visual Spine",
+      "x": 22,
+      "y": 438,
+      "width": 1238,
+      "height": 122
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Vertical Callers & Spine"
+    },
+    {
+      "kind": "database",
+      "label": "SQLite & Blob Store"
+    },
+    {
+      "kind": "cloud",
+      "label": "Visual Backends"
+    },
+    {
+      "kind": "security",
+      "label": "Strict Boundaries & Sensors"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

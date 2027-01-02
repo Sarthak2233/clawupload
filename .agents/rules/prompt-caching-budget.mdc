@@ -1,0 +1,13 @@
+---
+description: LLM prefix caching and token budget rules for cinema orchestration
+globs:
+  - app/services/cinema/**
+  - app/configs/prompts.yaml
+alwaysApply: false
+---
+
+# Prompt caching and budget
+
+- Static prefix: universe bible, selected characters, outfit locks, JSON schemas.
+- Sliding window: beat sheet summary + prior scene tail only; no full-script resends.
+- Honor `max_llm_calls` and duration budgeter ceilings before OpenRouter calls.

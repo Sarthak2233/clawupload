@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Frontend Architecture: Landing Page & 12-Screen Studio PWA",
+    "locale": "en",
+    "output": "assets/archify/frontend_pwa_and_landing_architecture.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Pages & UI"
+        },
+        "security": {
+          "label": "Auth & Scope"
+        },
+        "backend": {
+          "label": "API Client & Server"
+        },
+        "database": {
+          "label": "Brand & State"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vite Multi-Page Build (client/dist/)",
+      "wraps": [
+        "landing",
+        "shell",
+        "channel_ctx",
+        "core_screens",
+        "cinema_ui",
+        "ops_screens",
+        "api_client",
+        "tokens"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "landing",
+      "type": "frontend",
+      "label": "Landing Page (/)",
+      "sublabel": "scroll-driven marketing HTML",
+      "row": 0,
+      "col": 0,
+      "explanation": "Public-facing animated landing page served at / using scroll-driven choreography and ClawUpload's espresso/parchment/vermilion design tokens.",
+      "sources": [
+        {
+          "path": "client/src/landing/main.ts",
+          "line": 1,
+          "end_line": 18,
+          "label": "Landing script"
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "type": "frontend",
+      "label": "AppShell (/app/*)",
+      "sublabel": "sidebar, topbar, RunPod pill",
+      "row": 0,
+      "col": 1,
+      "explanation": "Responsive AppShell hosts the desktop sidebar, mobile bottom nav, top channel switcher, GPU cost pill, command palette, and Guide modal.",
+      "sources": [
+        {
+          "path": "client/src/components/AppShell.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "AppShell"
+        }
+      ]
+    },
+    {
+      "id": "channel_ctx",
+      "type": "security",
+      "label": "ChannelProvider",
+      "sublabel": "single active channel state",
+      "row": 0,
+      "col": 2,
+      "explanation": "React context holding the active channel scope so every screen automatically reloads data, queues, universes, and secrets when you switch channels.",
+      "href": "channel_isolation_and_secrets.html",
+      "sources": [
+        {
+          "path": "client/src/state/channel.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "ChannelProvider"
+        }
+      ]
+    },
+    {
+      "id": "core_screens",
+      "type": "frontend",
+      "label": "Workspace Screens",
+      "sublabel": "Dashboard, Queues, Create",
+      "row": 1,
+      "col": 0,
+      "explanation": "Dashboard, Content & Queues, and Create screens let you monitor readiness, manage topic queues, and launch Shorts/Long/Cinema jobs in one click.",
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "Workspace routes"
+        }
+      ]
+    },
+    {
+      "id": "cinema_ui",
+      "type": "frontend",
+      "label": "Cinema & Workflows",
+      "sublabel": "Cast, Editor, Release, Graphs",
+      "row": 1,
+      "col": 1,
+      "explanation": "Cinema Studio (Cast Models, Launch Episode, Movie Runs, Casting Room chat) and live Workflows & LangGraph tracker showing active node states and interrupt gates.",
+      "href": "langgraph_workflow_tracker.html",
+      "sources": [
+        {
+          "path": "client/src/screens/CinemaScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "CinemaScreen"
+        }
+      ]
+    },
+    {
+      "id": "ops_screens",
+      "type": "frontend",
+      "label": "Operate & Configure",
+      "sublabel": "Health, Settings, Secrets, Guide",
+      "row": 1,
+      "col": 2,
+      "explanation": "Health & Farmer, Setup, Guide, unified Settings, Secrets, and Connection screens keep operations, RunPod batch controls, and OAuth setup under one roof.",
+      "sources": [
+        {
+          "path": "client/src/screens/SettingsScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "Ops screens"
+        }
+      ]
+    },
+    {
+      "id": "tokens",
+      "type": "database",
+      "label": "Design Tokens CSS",
+      "sublabel": "Espresso, Parchment, Vermilion",
+      "row": 2,
+      "col": 0,
+      "explanation": "Canonical CSS variables (espresso charcoal, parchment ink, vermilion signal, 4px spacing scale). token_fitness.py enforces zero raw colors across client/ and docs/*.html.",
+      "sources": [
+        {
+          "path": "client/src/styles/tokens.css",
+          "line": 1,
+          "end_line": 18,
+          "label": "Brand tokens"
+        }
+      ]
+    },
+    {
+      "id": "api_client",
+      "type": "backend",
+      "label": "api/client.ts",
+      "sublabel": "Bearer auth + AbortController",
+      "row": 2,
+      "col": 1,
+      "explanation": "Typed fetch wrapper attaching Bearer tokens, channel scope headers, and clean error handling across every /v1/* endpoint.",
+      "href": "backend_request_sequence.html",
+      "sources": [
+        {
+          "path": "client/src/api/client.ts",
+          "line": 1,
+          "end_line": 18,
+          "label": "API client"
+        }
+      ]
+    },
+    {
+      "id": "fastapi",
+      "type": "backend",
+      "label": "FastAPI (/v1/*)",
+      "sublabel": "serves landing, SPA, REST API",
+      "row": 3,
+      "col": 1,
+      "explanation": "Backend FastAPI server serving both the built SPA static assets and authenticated /v1/* JSON/WebSocket endpoints.",
+      "href": "backend_request_sequence.html",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "end_line": 42,
+          "label": "FastAPI server"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "landing",
+      "to": "shell",
+      "label": "Open Studio CTA"
+    },
+    {
+      "from": "channel_ctx",
+      "to": "shell",
+      "label": "active channel"
+    },
+    {
+      "from": "shell",
+      "to": "core_screens",
+      "label": "routes"
+    },
+    {
+      "from": "shell",
+      "to": "cinema_ui",
+      "label": "routes"
+    },
+    {
+      "from": "shell",
+      "to": "ops_screens",
+      "label": "routes"
+    },
+    {
+      "from": "tokens",
+      "to": "shell",
+      "label": "CSS variables",
+      "variant": "dashed"
+    },
+    {
+      "from": "core_screens",
+      "to": "api_client",
+      "label": "typed calls"
+    },
+    {
+      "from": "cinema_ui",
+      "to": "api_client",
+      "label": "typed calls"
+    },
+    {
+      "from": "ops_screens",
+      "to": "api_client",
+      "label": "typed calls"
+    },
+    {
+      "from": "api_client",
+      "to": "fastapi",
+      "label": "JSON + ?channel=",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Offline & Token Safe",
+      "items": [
+        "All fonts (@fontsource/*) are self-hosted WOFF2 \u2014 zero external CDN fetches.",
+        "token_fitness.py blocks any raw hex/rgb color outside tokens.css.",
+        "Mobile topbar keeps emergency RunPod STOP button visible below 640px."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Clean Channel Switching",
+      "items": [
+        "Changing the header channel clears old lists synchronously and aborts slow requests.",
+        "No screen exposes an 'All channels' toggle \u2014 every view matches the active channel."
+      ]
+    }
+  ]
+}

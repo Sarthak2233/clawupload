@@ -13,10 +13,9 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
 
 from pydub import AudioSegment
-from pydub.effects import normalize, compress_dynamic_range
+from pydub.effects import compress_dynamic_range
 
 from core.logger import get_logger
 from services.media.music_selector import classify_script_mood, get_music_path
@@ -67,8 +66,8 @@ def _calculate_pause_duration(
     """Calculate pause duration in milliseconds."""
     base = config.scene_end_pause_ms if is_scene_end else config.base_pause_ms
     
-    emotion_mod = config.emotion_pause_modifiers.get(emotion, 1.0)
-    pace_mod = config.pace_pause_modifiers.get(pace, 1.0)
+    emotion_mod = (config.emotion_pause_modifiers or {}).get(emotion, 1.0)
+    pace_mod = (config.pace_pause_modifiers or {}).get(pace, 1.0)
     
     return int(base * emotion_mod * pace_mod)
 

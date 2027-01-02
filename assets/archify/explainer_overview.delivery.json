@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9ff85018-25b8-4da6-ba0d-d827088aa27f",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+  "specification": {
+    "sha256": "ef7200acd2594d88dc7f26488983fba0fbfeceef6c89c79cfb538693451d17ef",
+    "bytes": 3958
+  },
+  "artifact": {
+    "sha256": "f8119166e73d818ac45cea588fc407ea124521bdf3efa3ff6702224b81c2745d",
+    "bytes": 2061631
+  },
+  "explainer": {
+    "preparedSha256": "324c866939fdd0d3f9a7b6f4411a7050a42196cacf4552c306cdedf080353223",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "routing_presets",
+        "path": "app/services/control_plane/routing_presets.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "ef8dd8ad0e3da998842cfccf373e580249702ce0e043ed790a851403ab466898",
+        "bytes": 674
+      },
+      {
+        "kind": "repository",
+        "id": "require_bearer",
+        "path": "app/control_api/main.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "2df37369af54fd510be94bc4c069bf992c0e81da198ab52a8ea0cb49e36d8348",
+        "bytes": 621
+      },
+      {
+        "kind": "repository",
+        "id": "env_iso",
+        "path": "app/services/storage/channel_credentials.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "6a18f1660d15b08841541be1c3e9726fa63fe44694c44b18826fecf6c7692dc9",
+        "bytes": 838
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "overview-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/system_overview.architecture.json",
+        "relativePath": "candidates/system_overview.architecture.json",
+        "sha256": "c073595e5b49fc4e3649b41a13f8ac0011674c07016a72e028012db4a7472893",
+        "bytes": 17773
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "ctrl-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/control_plane_and_state.architecture.json",
+        "relativePath": "candidates/control_plane_and_state.architecture.json",
+        "sha256": "7a6c23db25be35a4cab942c39c78ad61ec5e3bcfb0e22d7d617cc55ccdb9b97c",
+        "bytes": 10654
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "req-flow",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/backend_request_sequence.sequence.json",
+        "relativePath": "candidates/backend_request_sequence.sequence.json",
+        "sha256": "f8875fdcbe6e94468ce5841a7634c00708e4aed07bd3f0f850eab2da90a39215",
+        "bytes": 6882
+      }
+    ]
+  }
+}

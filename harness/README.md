@@ -9,7 +9,7 @@ All metadata, validation logs, and configuration state resides within these sect
 - `harness/sensors/` - Custom Python code/design compliance sensors.
 - `harness/logs/` - Execution trails and active histories.
 - `harness/state/` - Current milestone completion states.
-- `.cursor/` - Automated hooks and guides for AI coders workspace.
+- `.agents/` - Unified rules, skills, plans, and automated hooks for all AI coding agents.
 
 ## Command Matrix
 
@@ -24,7 +24,7 @@ bash harness/sensors/run-fast-sensors.sh
 
 ## Rules & Principles
 
-Core principles are outlined inside `AGENTS.md` and cursor rules in `.cursor/rules/`:
+Core principles are outlined inside `AGENTS.md` and rules in `.agents/rules/`:
 - **Downwards Dependency Rule**: Import flows must go down (`cli` -> `pipelines` -> `services` -> `core`).
 - **No Mock Creep**: Maintain separation of external systems and local execution layers when writing tests.
 - **Premium Frontend Aesthetics**: Elements must use strict CSS variables (HSL neon shades) and cubic-bezier timings.

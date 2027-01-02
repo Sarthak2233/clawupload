@@ -1,0 +1,642 @@
+{
+  "title": "Storage Engines, State Stores & Transit Persistence Diagram",
+  "viewBox": "0 0 1262 680",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "control_api",
+      "label": "Control API & CLI",
+      "kind": "backend",
+      "sublabel": "FastAPI :8080 · ./run.sh",
+      "context": "Architecture component",
+      "details": [
+        "Control API & CLI",
+        "FastAPI :8080 · ./run.sh"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "se1",
+        "se2",
+        "se3"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "endLine": 42,
+          "label": "FastAPI entry"
+        }
+      ]
+    },
+    {
+      "id": "graph_runtime",
+      "label": "LangGraph + Inspector",
+      "kind": "backend",
+      "sublabel": "4-tier RO fallback",
+      "context": "Architecture component",
+      "details": [
+        "LangGraph + Inspector",
+        "4-tier RO fallback"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "se10",
+        "se11",
+        "se12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 242,
+          "endLine": 258,
+          "label": "RO sqlite probe"
+        },
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 660,
+          "endLine": 674,
+          "label": "4-tier fallback"
+        }
+      ]
+    },
+    {
+      "id": "pipelines",
+      "label": "3 Vertical Pipelines",
+      "kind": "backend",
+      "sublabel": "Shorts · Long · Movie",
+      "context": "Architecture component",
+      "details": [
+        "3 Vertical Pipelines",
+        "Shorts · Long · Movie"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "se4",
+        "se5",
+        "se6",
+        "se7",
+        "se8",
+        "se9",
+        "se13",
+        "se14"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Shorts pipeline"
+        }
+      ]
+    },
+    {
+      "id": "gpu_workers",
+      "label": "RunPod & Colab",
+      "kind": "cloud",
+      "sublabel": "Spot GPU · Drive hub",
+      "context": "Architecture component",
+      "details": [
+        "RunPod & Colab",
+        "Spot GPU · Drive hub"
+      ],
+      "incoming": [
+        "se15",
+        "se16"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 158,
+          "endLine": 175,
+          "label": "Ephemeral pod config"
+        }
+      ]
+    },
+    {
+      "id": "studio_db",
+      "label": "clawupload_studio.db",
+      "kind": "database",
+      "sublabel": "14 tables · 3 migrations",
+      "context": "SQLite Databases (Zero-Ops Local DBs)",
+      "details": [
+        "clawupload_studio.db",
+        "14 tables ·3 migrations"
+      ],
+      "incoming": [
+        "se4"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 14,
+          "endLine": 31,
+          "label": "SQLite DSN connect"
+        },
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 1,
+          "endLine": 18,
+          "label": "Schema migrations"
+        }
+      ]
+    },
+    {
+      "id": "cinema_graph_db",
+      "label": "cinema_graph.db",
+      "kind": "database",
+      "sublabel": "LangGraph SqliteSaver",
+      "context": "SQLite Databases (Zero-Ops Local DBs)",
+      "details": [
+        "cinema_graph.db",
+        "LangGraph SqliteSaver"
+      ],
+      "incoming": [
+        "se10"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 334,
+          "endLine": 351,
+          "label": "Crew SqliteSaver"
+        },
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 279,
+          "endLine": 296,
+          "label": "Review SqliteSaver"
+        }
+      ]
+    },
+    {
+      "id": "r2_bucket",
+      "label": "Cloudflare R2 Bucket",
+      "kind": "cloud",
+      "sublabel": "10 GB free · cleanup_remote",
+      "context": "Cloud & Drive Transit (Ephemeral Only)",
+      "details": [
+        "Cloudflare R2 Bucket",
+        "10 GB free ·cleanup_remote"
+      ],
+      "incoming": [
+        "se13"
+      ],
+      "outgoing": [
+        "se15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "endLine": 40,
+          "label": "SecretInMailboxError"
+        },
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 206,
+          "endLine": 222,
+          "label": "R2Mailbox init"
+        }
+      ]
+    },
+    {
+      "id": "local_mailbox",
+      "label": "LocalMailbox",
+      "kind": "cloud",
+      "sublabel": "compute_hub/ · RO degrade",
+      "context": "Cloud & Drive Transit (Ephemeral Only)",
+      "details": [
+        "LocalMailbox",
+        "compute_hub/ ·RO degrade"
+      ],
+      "incoming": [
+        "se14"
+      ],
+      "outgoing": [
+        "se16"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 56,
+          "endLine": 72,
+          "label": "RO PermissionError"
+        },
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 312,
+          "endLine": 324,
+          "label": "is_dir_writable"
+        }
+      ]
+    },
+    {
+      "id": "studio_state",
+      "label": "studio_state.json",
+      "kind": "database",
+      "sublabel": "output/ · atomic JSON",
+      "context": "File State, Traces & Queues",
+      "details": [
+        "studio_state.json",
+        "output/ · atomic JSON"
+      ],
+      "incoming": [
+        "se1"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/core/state.py",
+          "line": 12,
+          "endLine": 28,
+          "label": "DEFAULT_STATE_PATH"
+        }
+      ]
+    },
+    {
+      "id": "run_registry",
+      "label": "control_runs.json",
+      "kind": "database",
+      "sublabel": "run_registry index",
+      "context": "File State, Traces & Queues",
+      "details": [
+        "control_runs.json",
+        "run_registry index"
+      ],
+      "incoming": [
+        "se2"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/control_plane/run_registry.py",
+          "line": 34,
+          "endLine": 51,
+          "label": "control_runs.json"
+        }
+      ]
+    },
+    {
+      "id": "run_traces",
+      "label": "Trace JSONL Logs",
+      "kind": "database",
+      "sublabel": "output/traces/<pipe>/<id>/",
+      "context": "File State, Traces & Queues",
+      "details": [
+        "Trace JSONL Logs",
+        "output/traces/<pipe>/<id>/"
+      ],
+      "incoming": [
+        "se5",
+        "se11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 94,
+          "endLine": 106,
+          "label": "events.jsonl path"
+        },
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "endLine": 218,
+          "label": "emit_event"
+        }
+      ]
+    },
+    {
+      "id": "scripts_topics",
+      "label": "Scripts & Topic Queues",
+      "kind": "database",
+      "sublabel": "temp/scripts · topics/*.txt",
+      "context": "File State, Traces & Queues",
+      "details": [
+        "Scripts & Topic Queues",
+        "temp/scripts ·topics/*.txt"
+      ],
+      "incoming": [
+        "se6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/content/script_store.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "script_store.py"
+        },
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 84,
+          "endLine": 99,
+          "label": "topic CSV ledger"
+        }
+      ]
+    },
+    {
+      "id": "channel_creds",
+      "label": "channels/<CH>/* (0600)",
+      "kind": "security",
+      "sublabel": "OAuth · keys · playlists",
+      "context": "Channel-Scoped Stores (Isolated per <CH>)",
+      "details": [
+        "channels/<CH>/* (0600)",
+        "OAuth · keys ·playlists"
+      ],
+      "incoming": [
+        "se3"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 231,
+          "endLine": 248,
+          "label": "0600 secret write"
+        },
+        {
+          "path": "app/services/control_plane/channel_playlists.py",
+          "line": 32,
+          "endLine": 46,
+          "label": "playlists.yaml"
+        }
+      ]
+    },
+    {
+      "id": "voice_cache",
+      "label": "Scoped Voice Cache",
+      "kind": "database",
+      "sublabel": "channels/<CH>/voice_cache",
+      "context": "Channel-Scoped Stores (Isolated per <CH>)",
+      "details": [
+        "Scoped Voice Cache",
+        "channels/<CH>/voice_cache"
+      ],
+      "incoming": [
+        "se7"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/audio/voice_cache.py",
+          "line": 12,
+          "endLine": 29,
+          "label": "_active_cache_dir"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint_state",
+      "label": "PipelineCheckpoint",
+      "kind": "database",
+      "sublabel": "temp/channels/<CH>/run_state",
+      "context": "Channel-Scoped Stores (Isolated per <CH>)",
+      "details": [
+        "PipelineCheckpoint",
+        "temp/channels/<CH>/run_state"
+      ],
+      "incoming": [
+        "se8"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 8,
+          "endLine": 25,
+          "label": "run_state.json path"
+        }
+      ]
+    },
+    {
+      "id": "movie_artifacts",
+      "label": "movies/<U>/<run_id>/*",
+      "kind": "database",
+      "sublabel": "11 JSON/MD + patched MP4",
+      "context": "Architecture component",
+      "details": [
+        "movies/<U>/<run_id>/*",
+        "11 JSON/MD+ patched MP4"
+      ],
+      "incoming": [
+        "se9",
+        "se12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/edit_notes.py",
+          "line": 109,
+          "endLine": 126,
+          "label": "edit_notes plan"
+        },
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 22,
+          "endLine": 39,
+          "label": "scene_XXX_patched.mp4"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "se1",
+      "key": "0",
+      "from": "control_api",
+      "to": "studio_state",
+      "label": "R/W config",
+      "animated": true
+    },
+    {
+      "id": "se2",
+      "key": "1",
+      "from": "control_api",
+      "to": "run_registry",
+      "label": "Index runs",
+      "animated": true
+    },
+    {
+      "id": "se3",
+      "key": "2",
+      "from": "control_api",
+      "to": "channel_creds",
+      "label": "0600 keys",
+      "animated": true
+    },
+    {
+      "id": "se4",
+      "key": "3",
+      "from": "pipelines",
+      "to": "studio_db",
+      "label": "via api.py",
+      "animated": true
+    },
+    {
+      "id": "se5",
+      "key": "4",
+      "from": "pipelines",
+      "to": "run_traces",
+      "label": "JSONL",
+      "animated": true
+    },
+    {
+      "id": "se6",
+      "key": "5",
+      "from": "pipelines",
+      "to": "scripts_topics",
+      "label": "Claim & log",
+      "animated": true
+    },
+    {
+      "id": "se7",
+      "key": "6",
+      "from": "pipelines",
+      "to": "voice_cache",
+      "label": "Cache",
+      "animated": true
+    },
+    {
+      "id": "se8",
+      "key": "7",
+      "from": "pipelines",
+      "to": "checkpoint_state",
+      "label": "Resume",
+      "animated": true
+    },
+    {
+      "id": "se9",
+      "key": "8",
+      "from": "pipelines",
+      "to": "movie_artifacts",
+      "animated": true
+    },
+    {
+      "id": "se10",
+      "key": "9",
+      "from": "graph_runtime",
+      "to": "cinema_graph_db",
+      "label": "SqliteSaver / RO",
+      "animated": true
+    },
+    {
+      "id": "se11",
+      "key": "10",
+      "from": "graph_runtime",
+      "to": "run_traces",
+      "label": "trace_fallback",
+      "animated": true
+    },
+    {
+      "id": "se12",
+      "key": "11",
+      "from": "graph_runtime",
+      "to": "movie_artifacts",
+      "animated": true
+    },
+    {
+      "id": "se13",
+      "key": "12",
+      "from": "pipelines",
+      "to": "r2_bucket",
+      "label": "Enqueue / sync",
+      "animated": true
+    },
+    {
+      "id": "se14",
+      "key": "13",
+      "from": "pipelines",
+      "to": "local_mailbox",
+      "label": "Opt Drive job",
+      "animated": true
+    },
+    {
+      "id": "se15",
+      "key": "14",
+      "from": "r2_bucket",
+      "to": "gpu_workers",
+      "label": "No secrets",
+      "animated": true
+    },
+    {
+      "id": "se16",
+      "key": "15",
+      "from": "local_mailbox",
+      "to": "gpu_workers",
+      "label": "Colab poll",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "SQLite Databases (Zero-Ops Local DBs)",
+      "x": 22,
+      "y": 38,
+      "width": 582,
+      "height": 116
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Cloud & Drive Transit (Ephemeral Only)",
+      "x": 658,
+      "y": 38,
+      "width": 582,
+      "height": 116
+    },
+    {
+      "id": "2",
+      "kind": "region",
+      "label": "File State, Traces & Queues",
+      "x": 22,
+      "y": 350,
+      "width": 1218,
+      "height": 116
+    },
+    {
+      "id": "3",
+      "kind": "security-group",
+      "label": "Channel-Scoped Stores (Isolated per <CH>)",
+      "x": 22,
+      "y": 506,
+      "width": 900,
+      "height": 116
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Writers & Readers"
+    },
+    {
+      "kind": "database",
+      "label": "SQLite & File Stores"
+    },
+    {
+      "kind": "cloud",
+      "label": "Transit Mailboxes"
+    },
+    {
+      "kind": "security",
+      "label": "0600 Secrets"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

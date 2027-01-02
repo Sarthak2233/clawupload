@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_batch_lifecycle.lifecycle.json",
+    "sha256": "7812ad8c40bc14f2dea50dadb5d8bcf0982279fc5eb63c9e7fcdacd77484d66a",
+    "bytes": 3688
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/runpod_batch_lifecycle.html",
+    "sha256": "04e1b9a1565a4ba2f2712aa24a96873937a7ce73250f3d8c57737345518f1250",
+    "bytes": 863482
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/runpod_batch_lifecycle.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/runpod_batch_lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/runpod_batch_lifecycle.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3505,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

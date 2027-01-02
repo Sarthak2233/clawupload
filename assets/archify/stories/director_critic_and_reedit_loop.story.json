@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "title": "Director Critic & Surgical Re-Edit Loop (CinemaReviewLoop) \u2014 Guided Walkthrough",
+  "intro": "Step through Director Critic & Surgical Re-Edit Loop (CinemaReviewLoop) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "CPU Review ($0)",
+      "points": [
+        {
+          "anchor": "sample",
+          "title": "Frame Sampler",
+          "text": "Extracts key frames from each rendered Cinema shot so the Vision Critic can inspect continuity, lighting, lip-sync, and framing without uploading huge video files.",
+          "caption": "start/mid/end JPGs",
+          "code": {
+            "node": "sample",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "critic",
+          "title": "Vision Critic",
+          "text": "Evaluates the assembled cut from a director's perspective, pinning exact timestamps and shot IDs into edit_notes_v*.json. Runs on OpenRouter (default google/gemini-3.1-flash-lite) while GPU is OFF.",
+          "caption": "edit_notes_v{p}.json",
+          "via": "edge:4",
+          "code": {
+            "node": "critic",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "patch",
+          "title": "FFmpeg Patcher",
+          "text": "Applies $0 local CPU edits (trim, color grade, volume, pacing) writing scene_XXX_patched.mp4\u2014never overwriting your original rendered scene_XXX.mp4.",
+          "caption": "scene_XXX_patched.mp4",
+          "via": "edge:2",
+          "code": {
+            "node": "patch",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Safety Gates",
+      "points": [
+        {
+          "anchor": "cost",
+          "title": "GPU Cost Gate",
+          "text": "Calculates exact GPU re-render spend before touching any dirty shot so CinemaReviewLoop never runs up a surprise bill. Enforces max_review_passes=2 hard cap.",
+          "caption": "dirty_shots vs cap",
+          "via": "edge:3",
+          "code": {
+            "node": "cost",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "approve",
+          "title": "Repair Gate",
+          "text": "LangGraph interrupt() pauses the review graph before spending GPU dollars (auto_reedit_gpu=False by default). You approve, skip, or adjust shots from the UI.",
+          "caption": "interrupt() pause",
+          "via": "edge:1",
+          "code": {
+            "node": "approve",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Targeted GPU",
+      "points": [
+        {
+          "anchor": "rerender",
+          "title": "Re-render Dirty",
+          "text": "Regenerates only the flagged dirty_shots while reusing every cached clean scene_XXX.png and scene_XXX.mp4 from movie_assembler.py.",
+          "caption": "ComfyUI / RunPod",
+          "via": "edge:0",
+          "code": {
+            "node": "rerender",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

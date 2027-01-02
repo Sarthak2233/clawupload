@@ -23,7 +23,7 @@ from services.content.scene_builder import Scene
 from services.media.audio_generator import generate_audio
 from services.video.subtitles import build_timed_captions, create_positioned_textclip
 from services.media.image_generator import generate_scene_images
-from services.video.effects import zoom_in_effect
+from services.video.effects import pan_effect, zoom_in_effect, zoom_out_effect
 from services.video.frame_geometry import (
     cover_scale,
     resolve_frame_size,
@@ -78,14 +78,32 @@ def _create_blank_frame_clip(duration: float, frame: tuple[int, int] = (1920, 10
     return ImageClip(black_frame).set_duration(duration)
 
 
-def _image_clip_from_path(path: str, duration: float, style_cfg: dict, frame: tuple[int, int]):
+def _image_clip_from_path(
+    path: str,
+    duration: float,
+    style_cfg: dict,
+    frame: tuple[int, int],
+    *,
+    camera_movement: str | None = None,
+):
     width, height = frame
-    zoom_ratio = style_cfg.get("zoom_ratio", 0.02)
-    clip = (
-        ImageClip(path)
-        .set_duration(duration)
-    )
+    clip = ImageClip(path).set_duration(duration)
     clip = fit_clip_to_frame(clip, width, height)
+    if style_cfg.get("director_camera_mode"):
+        move = (camera_movement or "static").strip().lower()
+        if move == "push_in":
+            return zoom_in_effect(clip, zoom_ratio=float(style_cfg.get("director_zoom_ratio", 0.015)))
+        if move == "pull_back":
+            return zoom_out_effect(clip, zoom_ratio=float(style_cfg.get("director_zoom_ratio", 0.015)))
+        if move in ("pan_left", "pan"):
+            return pan_effect(clip, direction="left")
+        if move == "pan_right":
+            return pan_effect(clip, direction="right")
+        # Default static for cinema: zero forced zoom or distortion
+        return clip
+    zoom_ratio = float(style_cfg.get("zoom_ratio", 0.02))
+    if zoom_ratio <= 0.0:
+        return clip
     return zoom_in_effect(clip, zoom_ratio=zoom_ratio)
 
 
@@ -117,6 +135,8 @@ def create_video(
     output_filename: str = "long.mp4",
     include_music: bool = True,
     music_path: str | None = None,
+    camera_movements: dict[int, str] | None = None,
+    prebuilt_audio: tuple | None = None,
 ) -> str:
     """
     Compose a hybrid video from scene assets:
@@ -149,16 +169,19 @@ def create_video(
     logger.info("Generating still images for image scenes …")
     image_paths = generate_scene_images(scenes, image_dir)
 
-    audio_result = generate_audio(
-        script,
-        topic,
-        music_volume_db=music_volume_db,
-        tts_language=tts_language,
-        voice_config=voice_config,
-        scene_texts=scenes,
-        include_music=include_music,
-        music_path=music_path,
-    )
+    if prebuilt_audio is not None:
+        audio_result = prebuilt_audio
+    else:
+        audio_result = generate_audio(
+            script,
+            topic,
+            music_volume_db=music_volume_db,
+            tts_language=tts_language,
+            voice_config=voice_config,
+            scene_texts=scenes,
+            include_music=include_music,
+            music_path=music_path,
+        )
 
     if isinstance(audio_result, (list, tuple)) and len(audio_result) == 4:
         audio_path, audio_duration, scene_offsets, scene_durations = audio_result
@@ -183,7 +206,16 @@ def create_video(
                 logger.warning("Failed to load video clip %s (%s); substituting black frame.", clip_paths[scene.index], exc)
         if not clip_created and scene.index in image_paths and os.path.isfile(image_paths[scene.index]):
             try:
-                visual_clips.append(_image_clip_from_path(image_paths[scene.index], duration, style, frame))
+                move = (camera_movements or {}).get(scene.index)
+                visual_clips.append(
+                    _image_clip_from_path(
+                        image_paths[scene.index],
+                        duration,
+                        style,
+                        frame,
+                        camera_movement=move,
+                    )
+                )
                 clip_created = True
             except Exception as exc:
                 logger.warning("Failed to load image %s (%s); substituting black frame.", image_paths[scene.index], exc)

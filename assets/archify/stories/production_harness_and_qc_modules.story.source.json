@@ -1,0 +1,609 @@
+{
+  "title": "Production Harness & QC Modules (app/services/production_harness/) Diagram",
+  "viewBox": "0 0 1380 732",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "brief_compiler",
+      "label": "Brief Compiler",
+      "kind": "backend",
+      "sublabel": "brief_compiler.py (no LLM)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Brief Compiler",
+        "brief_compiler.py(no LLM)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "p1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/brief_compiler.py",
+          "line": 77,
+          "endLine": 95,
+          "label": "compile_creative_brief"
+        }
+      ]
+    },
+    {
+      "id": "director",
+      "label": "Production Director",
+      "kind": "backend",
+      "sublabel": "director.py (stage-gated)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Production Director",
+        "director.py(stage-gated)"
+      ],
+      "incoming": [
+        "p1",
+        "p9"
+      ],
+      "outgoing": [
+        "p2",
+        "p3",
+        "p7",
+        "p10"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/director.py",
+          "line": 79,
+          "endLine": 97,
+          "label": "ProductionDirector"
+        },
+        {
+          "path": "app/services/production_harness/director.py",
+          "line": 110,
+          "endLine": 128,
+          "label": "Planning & dry-run gate"
+        }
+      ]
+    },
+    {
+      "id": "screenplay",
+      "label": "Screenplay Export",
+      "kind": "backend",
+      "sublabel": "screenplay.py (Markdown)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Screenplay Export",
+        "screenplay.py(Markdown)"
+      ],
+      "incoming": [
+        "p2"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/screenplay.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "beat_sheet_to_screenplay_md"
+        }
+      ]
+    },
+    {
+      "id": "manifest",
+      "label": "Production Manifest",
+      "kind": "database",
+      "sublabel": "manifest.py (revisions)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Production Manifest",
+        "manifest.py(revisions)"
+      ],
+      "incoming": [
+        "p3"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/manifest.py",
+          "line": 12,
+          "endLine": 30,
+          "label": "build_production_manifest"
+        }
+      ]
+    },
+    {
+      "id": "continuity_profile",
+      "label": "Continuity Profile",
+      "kind": "backend",
+      "sublabel": "continuity_profile.py",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Continuity Profile",
+        "continuity_profile.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "p4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/continuity_profile.py",
+          "line": 37,
+          "endLine": 55,
+          "label": "ContinuityProfile"
+        }
+      ]
+    },
+    {
+      "id": "capability_resolver",
+      "label": "Capability Resolver",
+      "kind": "backend",
+      "sublabel": "capability_resolver.py",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Capability Resolver",
+        "capability_resolver.py"
+      ],
+      "incoming": [
+        "p4"
+      ],
+      "outgoing": [
+        "p5",
+        "p6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/capability_resolver.py",
+          "line": 61,
+          "endLine": 79,
+          "label": "CapabilityResolver"
+        }
+      ]
+    },
+    {
+      "id": "model_router",
+      "label": "Model Router (Shim)",
+      "kind": "external",
+      "sublabel": "model_router.py (deprecated)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Model Router (Shim)",
+        "model_router.py(deprecated)"
+      ],
+      "incoming": [
+        "p5"
+      ],
+      "outgoing": [
+        "p16"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/model_router.py",
+          "line": 1,
+          "endLine": 19,
+          "label": "Deprecated router shim"
+        }
+      ]
+    },
+    {
+      "id": "approvals",
+      "label": "Stage Approvals",
+      "kind": "security",
+      "sublabel": "approvals.py (Gate A)",
+      "context": "Planning & Contracts (8 modules)",
+      "details": [
+        "Stage Approvals",
+        "approvals.py (Gate A)"
+      ],
+      "incoming": [
+        "p8"
+      ],
+      "outgoing": [
+        "p9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/approvals.py",
+          "line": 57,
+          "endLine": 75,
+          "label": "render_allowed"
+        }
+      ]
+    },
+    {
+      "id": "crew_graph",
+      "label": "CinemaCrewGraph",
+      "kind": "backend",
+      "sublabel": "crew_graph.py (6 nodes)",
+      "context": "LangGraph Graphs (2 modules)",
+      "details": [
+        "CinemaCrewGraph",
+        "crew_graph.py(6 nodes)"
+      ],
+      "incoming": [
+        "p7"
+      ],
+      "outgoing": [
+        "p8",
+        "p11",
+        "p12",
+        "p13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 96,
+          "endLine": 114,
+          "label": "CinemaCrewGraph class"
+        },
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 120,
+          "endLine": 138,
+          "label": "Graph node builders"
+        }
+      ]
+    },
+    {
+      "id": "review_loop",
+      "label": "CinemaReviewLoop",
+      "kind": "backend",
+      "sublabel": "review_loop.py (7 nodes)",
+      "context": "LangGraph Graphs (2 modules)",
+      "details": [
+        "CinemaReviewLoop",
+        "review_loop.py(7 nodes)"
+      ],
+      "incoming": [
+        "p10"
+      ],
+      "outgoing": [
+        "p15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 64,
+          "endLine": 82,
+          "label": "CinemaReviewLoop class"
+        }
+      ]
+    },
+    {
+      "id": "comfyui_client",
+      "label": "ComfyUI Client (Shim)",
+      "kind": "external",
+      "sublabel": "comfyui_client.py (deprecated)",
+      "context": "Infra Clients (2 modules)",
+      "details": [
+        "ComfyUI Client (Shim)",
+        "comfyui_client.py(deprecated)"
+      ],
+      "incoming": [
+        "p16"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/comfyui_client.py",
+          "line": 1,
+          "endLine": 3,
+          "label": "ComfyUI re-export shim"
+        }
+      ]
+    },
+    {
+      "id": "infra_health",
+      "label": "Infra Health Probes",
+      "kind": "security",
+      "sublabel": "infra_health.py (CPU/Hub)",
+      "context": "Infra Clients (2 modules)",
+      "details": [
+        "Infra Health Probes",
+        "infra_health.py(CPU/Hub)"
+      ],
+      "incoming": [
+        "p6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/infra_health.py",
+          "line": 8,
+          "endLine": 26,
+          "label": "Health probe helpers"
+        }
+      ]
+    },
+    {
+      "id": "shot_reviewer",
+      "label": "Shot Reviewer",
+      "kind": "backend",
+      "sublabel": "qc/shot_reviewer.py",
+      "context": "QC & Repair (4 modules in qc/)",
+      "details": [
+        "Shot Reviewer",
+        "qc/shot_reviewer.py"
+      ],
+      "incoming": [
+        "p11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/shot_reviewer.py",
+          "line": 1,
+          "endLine": 19,
+          "label": "review_shot_plan"
+        }
+      ]
+    },
+    {
+      "id": "runtime_qc",
+      "label": "Runtime QC",
+      "kind": "security",
+      "sublabel": "qc/runtime_qc.py (plan+master)",
+      "context": "QC & Repair (4 modules in qc/)",
+      "details": [
+        "Runtime QC",
+        "qc/runtime_qc.py(plan+master)"
+      ],
+      "incoming": [
+        "p12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/runtime_qc.py",
+          "line": 8,
+          "endLine": 26,
+          "label": "run_planning_qc"
+        }
+      ]
+    },
+    {
+      "id": "vision_critic",
+      "label": "Vision Critic",
+      "kind": "cloud",
+      "sublabel": "qc/vision_critic.py (M9b)",
+      "context": "QC & Repair (4 modules in qc/)",
+      "details": [
+        "Vision Critic",
+        "qc/vision_critic.py(M9b)"
+      ],
+      "incoming": [
+        "p13"
+      ],
+      "outgoing": [
+        "p14"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/vision_critic.py",
+          "line": 46,
+          "endLine": 64,
+          "label": "review_keyframe_against_canon"
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "label": "Shot Repair Budget",
+      "kind": "backend",
+      "sublabel": "qc/repair.py (bounded)",
+      "context": "QC & Repair (4 modules in qc/)",
+      "details": [
+        "Shot Repair Budget",
+        "qc/repair.py (bounded)"
+      ],
+      "incoming": [
+        "p14",
+        "p15"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/qc/repair.py",
+          "line": 22,
+          "endLine": 40,
+          "label": "attempt_shot_repair"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "p1",
+      "key": "0",
+      "from": "brief_compiler",
+      "to": "director",
+      "label": "ProductionSpec",
+      "animated": true
+    },
+    {
+      "id": "p2",
+      "key": "1",
+      "from": "director",
+      "to": "screenplay",
+      "label": "Export MD",
+      "animated": true
+    },
+    {
+      "id": "p3",
+      "key": "2",
+      "from": "director",
+      "to": "manifest",
+      "animated": true
+    },
+    {
+      "id": "p4",
+      "key": "3",
+      "from": "continuity_profile",
+      "to": "capability_resolver",
+      "label": "Resolve mode",
+      "animated": true
+    },
+    {
+      "id": "p5",
+      "key": "4",
+      "from": "capability_resolver",
+      "to": "model_router",
+      "label": "Backend plan",
+      "animated": true
+    },
+    {
+      "id": "p6",
+      "key": "5",
+      "from": "capability_resolver",
+      "to": "infra_health",
+      "label": "Probe targets",
+      "animated": true
+    },
+    {
+      "id": "p7",
+      "key": "6",
+      "from": "director",
+      "to": "crew_graph",
+      "animated": true
+    },
+    {
+      "id": "p8",
+      "key": "7",
+      "from": "crew_graph",
+      "to": "approvals",
+      "label": "Gate A pause",
+      "animated": true
+    },
+    {
+      "id": "p9",
+      "key": "8",
+      "from": "approvals",
+      "to": "director",
+      "label": "Render allow",
+      "animated": true
+    },
+    {
+      "id": "p10",
+      "key": "9",
+      "from": "director",
+      "to": "review_loop",
+      "label": "Post-render QA",
+      "animated": true
+    },
+    {
+      "id": "p11",
+      "key": "10",
+      "from": "crew_graph",
+      "to": "shot_reviewer",
+      "label": "Plan review",
+      "animated": true
+    },
+    {
+      "id": "p12",
+      "key": "11",
+      "from": "crew_graph",
+      "to": "runtime_qc",
+      "label": "Budget check",
+      "animated": true
+    },
+    {
+      "id": "p13",
+      "key": "12",
+      "from": "crew_graph",
+      "to": "vision_critic",
+      "label": "Keyframe QA",
+      "animated": true
+    },
+    {
+      "id": "p14",
+      "key": "13",
+      "from": "vision_critic",
+      "to": "repair",
+      "label": "Retry bad frame",
+      "animated": true
+    },
+    {
+      "id": "p15",
+      "key": "14",
+      "from": "review_loop",
+      "to": "repair",
+      "label": "Bounded retry",
+      "animated": true
+    },
+    {
+      "id": "p16",
+      "key": "15",
+      "from": "model_router",
+      "to": "comfyui_client",
+      "label": "Local/GPU shim",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Planning & Contracts (8 modules)",
+      "x": 22,
+      "y": 38,
+      "width": 1336,
+      "height": 258
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "LangGraph Graphs (2 modules)",
+      "x": 22,
+      "y": 366,
+      "width": 614,
+      "height": 116
+    },
+    {
+      "id": "2",
+      "kind": "region",
+      "label": "Infra Clients (2 modules)",
+      "x": 751,
+      "y": 366,
+      "width": 607,
+      "height": 116
+    },
+    {
+      "id": "3",
+      "kind": "security-group",
+      "label": "QC & Repair (4 modules in qc/)",
+      "x": 22,
+      "y": 552,
+      "width": 1336,
+      "height": 116
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Harness & Graphs"
+    },
+    {
+      "kind": "database",
+      "label": "Manifests"
+    },
+    {
+      "kind": "cloud",
+      "label": "Vision Critic API"
+    },
+    {
+      "kind": "security",
+      "label": "Gates & QC"
+    },
+    {
+      "kind": "external",
+      "label": "Deprecated Shims"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

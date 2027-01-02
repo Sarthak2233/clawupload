@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Autonomous Shorts Farmer (Scheduler, Redis & Celery)",
+    "locale": "en",
+    "output": "assets/archify/scheduler_and_farmer_architecture.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "UI Controls"
+        },
+        "backend": {
+          "label": "Scheduler & Worker"
+        },
+        "messagebus": {
+          "label": "Redis Queue"
+        },
+        "database": {
+          "label": "State & Files"
+        },
+        "external": {
+          "label": "YouTube API"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Docker Compose / Always-On CPU Host",
+      "wraps": [
+        "ui",
+        "state",
+        "sched",
+        "policy",
+        "hb",
+        "redis",
+        "worker",
+        "subproc"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Farmer Timer UI",
+      "sublabel": "HealthScreen per-channel",
+      "row": 0,
+      "col": 0,
+      "explanation": "Control the autonomous Shorts Farmer timer, pause/resume toggle, and per-channel schedule right from the Health & Farmer screen.",
+      "sources": [
+        {
+          "path": "client/src/components/FarmerTimerPanel.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "FarmerTimerPanel"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "StudioState JSON",
+      "sublabel": "output/studio_state.json",
+      "row": 0,
+      "col": 1,
+      "explanation": "Stores global farmer on/off state and schedule intervals in output/studio_state.json so restarts remember your toggle.",
+      "sources": [
+        {
+          "path": "app/core/state.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "studio_state.json"
+        }
+      ]
+    },
+    {
+      "id": "sched",
+      "type": "backend",
+      "label": "StudioScheduler",
+      "sublabel": "APScheduler 15s sync loop",
+      "row": 1,
+      "col": 1,
+      "explanation": "APScheduler process ticks periodically, reading channel policies and enqueueing Shorts jobs into Redis without blocking API requests.",
+      "sources": [
+        {
+          "path": "app/scheduler/scheduler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "StudioScheduler"
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "backend",
+      "label": "Schedule Policy",
+      "sublabel": "window, cap, keep-alive",
+      "row": 1,
+      "col": 0,
+      "explanation": "Calculates allowed posting windows, jitter, and per-channel daily caps so uploads never spam YouTube.",
+      "sources": [
+        {
+          "path": "app/scheduler/schedule_policy.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "schedule_policy"
+        }
+      ]
+    },
+    {
+      "id": "hb",
+      "type": "database",
+      "label": "Heartbeat File",
+      "sublabel": "scheduler_heartbeat.json",
+      "row": 1,
+      "col": 2,
+      "explanation": "Writes a lightweight heartbeat timestamp so the Health screen knows immediately if the scheduler daemon stopped.",
+      "sources": [
+        {
+          "path": "app/scheduler/scheduler.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Scheduler heartbeat"
+        }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "messagebus",
+      "label": "Redis Broker",
+      "sublabel": "redis:7-alpine (:6379)",
+      "row": 2,
+      "col": 1,
+      "explanation": "Message broker decoupling scheduled ticks from slow FFmpeg video rendering jobs.",
+      "sources": [
+        {
+          "path": "app/services/queue/tasks.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Celery broker"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Celery Worker",
+      "sublabel": "run_shorts_pipeline_task",
+      "row": 2,
+      "col": 2,
+      "explanation": "Celery worker picks queued Shorts jobs and invokes the deterministic pipeline isolated per channel.",
+      "sources": [
+        {
+          "path": "app/services/queue/tasks.py",
+          "line": 20,
+          "end_line": 38,
+          "label": "run_shorts_pipeline_task"
+        }
+      ]
+    },
+    {
+      "id": "subproc",
+      "type": "backend",
+      "label": "Shorts Pipeline",
+      "sublabel": "isolated channel env",
+      "row": 2,
+      "col": 0,
+      "explanation": "Runs the deterministic 9:16 Shorts pipeline using that channel's own topics, credentials, and playlist overrides.",
+      "href": "shorts_pipeline_flow.html",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "shorts_pipeline"
+        }
+      ]
+    },
+    {
+      "id": "yt",
+      "type": "external",
+      "label": "YouTube Data v3",
+      "sublabel": "OAuth upload + playlist",
+      "row": 3,
+      "col": 0,
+      "explanation": "Publishes finished Shorts via YouTube Data API v3 using the target channel's isolated OAuth token.",
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "YouTube uploader"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "ui",
+      "to": "state",
+      "label": "PUT /v1/scheduler"
+    },
+    {
+      "from": "state",
+      "to": "sched",
+      "label": "reads every 15s"
+    },
+    {
+      "from": "policy",
+      "to": "sched",
+      "label": "allows / skips"
+    },
+    {
+      "from": "sched",
+      "to": "hb",
+      "label": "writes alive ts",
+      "variant": "dashed"
+    },
+    {
+      "from": "sched",
+      "to": "redis",
+      "label": "enqueue task"
+    },
+    {
+      "from": "redis",
+      "to": "worker",
+      "label": "dispatch job"
+    },
+    {
+      "from": "worker",
+      "to": "subproc",
+      "label": "runs Shorts"
+    },
+    {
+      "from": "subproc",
+      "to": "yt",
+      "label": "uploads video"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Per-Channel Autonomy",
+      "items": [
+        "Each channel configures its own interval or cron schedule, active time window, keep-alive expiry, and daily run cap.",
+        "Respects global pause_all_uploads and skip_if_paused flags automatically."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Optional Service",
+      "items": [
+        "Redis + worker + scheduler are only needed for unattended Shorts Farmer runs.",
+        "Manual Shorts, Long-Form, and Cinema runs work without Redis."
+      ]
+    }
+  ]
+}

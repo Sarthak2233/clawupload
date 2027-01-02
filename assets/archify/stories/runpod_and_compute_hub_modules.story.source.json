@@ -1,0 +1,618 @@
+{
+  "title": "RunPod, Compute Hub & Studio Media Service Modules Diagram",
+  "viewBox": "0 0 1375 726",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "rp_watchdog",
+      "label": "RunPod Watchdog",
+      "kind": "security",
+      "sublabel": "watchdog.py",
+      "context": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "details": [
+        "RunPod Watchdog",
+        "watchdog.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "r1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/watchdog.py",
+          "line": 192,
+          "endLine": 209,
+          "label": "PodSpec volume_in_gb=0"
+        },
+        {
+          "path": "app/services/runpod/watchdog.py",
+          "line": 218,
+          "endLine": 232,
+          "label": "finish & enforce cap"
+        }
+      ]
+    },
+    {
+      "id": "rp_api_client",
+      "label": "RunPod API Client",
+      "kind": "security",
+      "sublabel": "api_client.py (REST v2)",
+      "context": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "details": [
+        "RunPod API Client",
+        "api_client.py(REST v2)"
+      ],
+      "incoming": [
+        "r1"
+      ],
+      "outgoing": [
+        "r3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 186,
+          "endLine": 200,
+          "label": "stop_pod ephemeral guard"
+        },
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 201,
+          "endLine": 213,
+          "label": "terminate_pod DELETE v2"
+        }
+      ]
+    },
+    {
+      "id": "rp_planner_bridge",
+      "label": "Batch Planner & Bridge",
+      "kind": "backend",
+      "sublabel": "batch_planner · producer_bridge",
+      "context": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "details": [
+        "Batch Planner & Bridge",
+        "batch_planner ·producer_bridge"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "r2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/batch_planner.py",
+          "line": 40,
+          "endLine": 58,
+          "label": "sort_jobs_by_stage"
+        },
+        {
+          "path": "app/services/runpod/producer_bridge.py",
+          "line": 22,
+          "endLine": 40,
+          "label": "enqueue_movie_batch"
+        }
+      ]
+    },
+    {
+      "id": "rp_r2_mailbox",
+      "label": "R2 & Local Mailbox",
+      "kind": "messagebus",
+      "sublabel": "r2_mailbox.py",
+      "context": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "details": [
+        "R2 & Local Mailbox",
+        "r2_mailbox.py"
+      ],
+      "incoming": [
+        "r2"
+      ],
+      "outgoing": [
+        "r4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "endLine": 40,
+          "label": "SecretInMailboxError"
+        },
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 56,
+          "endLine": 72,
+          "label": "LocalMailbox read-only"
+        },
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 206,
+          "endLine": 220,
+          "label": "R2Mailbox S3 client"
+        }
+      ]
+    },
+    {
+      "id": "hub_models",
+      "label": "Hub Models",
+      "kind": "database",
+      "sublabel": "compute_hub/models.py",
+      "context": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "details": [
+        "Hub Models",
+        "compute_hub/models.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "r5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/compute_hub/models.py",
+          "line": 16,
+          "endLine": 30,
+          "label": "HubHeartbeat dataclass"
+        },
+        {
+          "path": "app/services/compute_hub/models.py",
+          "line": 31,
+          "endLine": 40,
+          "label": "HubJob dataclass"
+        }
+      ]
+    },
+    {
+      "id": "hub_client",
+      "label": "Hub Mailbox Client",
+      "kind": "messagebus",
+      "sublabel": "compute_hub/client.py",
+      "context": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "details": [
+        "Hub Mailbox Client",
+        "compute_hub/client.py"
+      ],
+      "incoming": [
+        "r5",
+        "r6",
+        "r14"
+      ],
+      "outgoing": [
+        "r7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 50,
+          "endLine": 60,
+          "label": "SecretInManifestError"
+        }
+      ]
+    },
+    {
+      "id": "hub_llm_hook",
+      "label": "Hub LLM Hook",
+      "kind": "backend",
+      "sublabel": "compute_hub/llm_hook.py",
+      "context": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "details": [
+        "Hub LLM Hook",
+        "compute_hub/llm_hook.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "r6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/compute_hub/llm_hook.py",
+          "line": 15,
+          "endLine": 33,
+          "label": "try_hub_llm failover"
+        }
+      ]
+    },
+    {
+      "id": "cloud_targets",
+      "label": "Cloud & Free Compute",
+      "kind": "cloud",
+      "sublabel": "RunPod v2 · R2 · Colab Drive",
+      "context": "Architecture component",
+      "details": [
+        "Cloud & Free Compute",
+        "RunPod v2 ·R2 · Colab Drive"
+      ],
+      "incoming": [
+        "r3",
+        "r4",
+        "r7"
+      ],
+      "outgoing": [],
+      "sources": []
+    },
+    {
+      "id": "sm_api",
+      "label": "Studio Media API",
+      "kind": "backend",
+      "sublabel": "studio_media/api.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "Studio Media API",
+        "studio_media/api.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "r8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/api.py",
+          "line": 1,
+          "endLine": 6,
+          "label": "Public API re-export"
+        }
+      ]
+    },
+    {
+      "id": "sm_protocol",
+      "label": "VisualBackend Protocol",
+      "kind": "backend",
+      "sublabel": "studio_media/protocol.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "VisualBackend Protocol",
+        "studio_media/protocol.py"
+      ],
+      "incoming": [
+        "r9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/protocol.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "VisualBackend protocol"
+        }
+      ]
+    },
+    {
+      "id": "sm_router",
+      "label": "Visual Router",
+      "kind": "backend",
+      "sublabel": "studio_media/router.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "Visual Router",
+        "studio_media/router.py"
+      ],
+      "incoming": [
+        "r8"
+      ],
+      "outgoing": [
+        "r9",
+        "r10",
+        "r11",
+        "r12",
+        "r13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 17,
+          "endLine": 35,
+          "label": "resolve_visual_backend"
+        }
+      ]
+    },
+    {
+      "id": "sm_placeholder",
+      "label": "Placeholder Backend",
+      "kind": "backend",
+      "sublabel": "studio_media/placeholder.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "Placeholder Backend",
+        "studio_media/placeholder.py"
+      ],
+      "incoming": [
+        "r10"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/placeholder.py",
+          "line": 31,
+          "endLine": 49,
+          "label": "PlaceholderVisualBackend"
+        }
+      ]
+    },
+    {
+      "id": "sm_openrouter",
+      "label": "OpenRouter Visual",
+      "kind": "cloud",
+      "sublabel": "studio_media/openrouter.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "OpenRouter Visual",
+        "studio_media/openrouter.py"
+      ],
+      "incoming": [
+        "r11",
+        "r15"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 13,
+          "endLine": 31,
+          "label": "OpenRouterVisualBackend"
+        }
+      ]
+    },
+    {
+      "id": "sm_colab_hub",
+      "label": "Colab Hub Visual",
+      "kind": "backend",
+      "sublabel": "studio_media/colab_hub.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "Colab Hub Visual",
+        "studio_media/colab_hub.py"
+      ],
+      "incoming": [
+        "r12"
+      ],
+      "outgoing": [
+        "r14",
+        "r15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/colab_hub.py",
+          "line": 22,
+          "endLine": 38,
+          "label": "ColabHubVisualBackend"
+        }
+      ]
+    },
+    {
+      "id": "sm_comfyui",
+      "label": "ComfyUI Visual",
+      "kind": "backend",
+      "sublabel": "studio_media/comfyui.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "ComfyUI Visual",
+        "studio_media/comfyui.py"
+      ],
+      "incoming": [
+        "r13"
+      ],
+      "outgoing": [
+        "r16"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/comfyui.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "ComfyUIVisualBackend"
+        }
+      ]
+    },
+    {
+      "id": "sm_comfy_client",
+      "label": "ComfyUI HTTP Client",
+      "kind": "backend",
+      "sublabel": "studio_media/comfyui_client.py",
+      "context": "Studio Media Spine (app/services/studio_media/)",
+      "details": [
+        "ComfyUI HTTP Client",
+        "studio_media/comfyui_client.py"
+      ],
+      "incoming": [
+        "r16"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_media/comfyui_client.py",
+          "line": 100,
+          "endLine": 117,
+          "label": "generate_still_via_comfy"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "r1",
+      "key": "0",
+      "from": "rp_watchdog",
+      "to": "rp_api_client",
+      "label": "Enforce cap / DELETE",
+      "animated": true
+    },
+    {
+      "id": "r2",
+      "key": "1",
+      "from": "rp_planner_bridge",
+      "to": "rp_r2_mailbox",
+      "label": "Stage-ordered jobs",
+      "animated": true
+    },
+    {
+      "id": "r3",
+      "key": "2",
+      "from": "rp_api_client",
+      "to": "cloud_targets",
+      "label": "REST v2 pods",
+      "animated": true
+    },
+    {
+      "id": "r4",
+      "key": "3",
+      "from": "rp_r2_mailbox",
+      "to": "cloud_targets",
+      "label": "S3 / R2 transit",
+      "animated": true
+    },
+    {
+      "id": "r5",
+      "key": "4",
+      "from": "hub_models",
+      "to": "hub_client",
+      "label": "Typed JSON",
+      "animated": true
+    },
+    {
+      "id": "r6",
+      "key": "5",
+      "from": "hub_llm_hook",
+      "to": "hub_client",
+      "label": "Try llm_batch",
+      "animated": true
+    },
+    {
+      "id": "r7",
+      "key": "6",
+      "from": "hub_client",
+      "to": "cloud_targets",
+      "label": "Drive mailbox",
+      "animated": true
+    },
+    {
+      "id": "r8",
+      "key": "7",
+      "from": "sm_api",
+      "to": "sm_router",
+      "label": "resolve_visual_backend",
+      "animated": true
+    },
+    {
+      "id": "r9",
+      "key": "8",
+      "from": "sm_router",
+      "to": "sm_protocol",
+      "label": "Contract",
+      "animated": true
+    },
+    {
+      "id": "r10",
+      "key": "9",
+      "from": "sm_router",
+      "to": "sm_placeholder",
+      "label": "Offline / default",
+      "animated": true
+    },
+    {
+      "id": "r11",
+      "key": "10",
+      "from": "sm_router",
+      "to": "sm_openrouter",
+      "label": "openrouter",
+      "animated": true
+    },
+    {
+      "id": "r12",
+      "key": "11",
+      "from": "sm_router",
+      "to": "sm_colab_hub",
+      "label": "colab_hub",
+      "animated": true
+    },
+    {
+      "id": "r13",
+      "key": "12",
+      "from": "sm_router",
+      "to": "sm_comfyui",
+      "label": "comfyui",
+      "animated": true
+    },
+    {
+      "id": "r14",
+      "key": "13",
+      "from": "sm_colab_hub",
+      "to": "hub_client",
+      "label": "Enqueue & poll",
+      "animated": true
+    },
+    {
+      "id": "r15",
+      "key": "14",
+      "from": "sm_colab_hub",
+      "to": "sm_openrouter",
+      "label": "Offline failover",
+      "animated": true
+    },
+    {
+      "id": "r16",
+      "key": "15",
+      "from": "sm_comfyui",
+      "to": "sm_comfy_client",
+      "label": "HTTP :8188",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "security-group",
+      "label": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "x": 22,
+      "y": 38,
+      "width": 1325,
+      "height": 116
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "x": 22,
+      "y": 224,
+      "width": 957,
+      "height": 116
+    },
+    {
+      "id": "2",
+      "kind": "region",
+      "label": "Studio Media Spine (app/services/studio_media/)",
+      "x": 22,
+      "y": 410,
+      "width": 1325,
+      "height": 258
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Core Spine & Planner"
+    },
+    {
+      "kind": "database",
+      "label": "Typed Manifests"
+    },
+    {
+      "kind": "cloud",
+      "label": "External Cloud / API"
+    },
+    {
+      "kind": "security",
+      "label": "Wallet & API Guards"
+    },
+    {
+      "kind": "messagebus",
+      "label": "Async Mailbox Transit"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Long-Form Pipeline Flow (16:9 + Upstream Topic Curator)",
+    "locale": "en",
+    "output": "assets/archify/longform_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Queue & Output"
+        },
+        "backend": {
+          "label": "Deterministic Stages"
+        },
+        "cloud": {
+          "label": "Upstream Editorial"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "lanes": [
+    {
+      "id": "cur",
+      "label": "Upstream (P10)"
+    },
+    {
+      "id": "pipe",
+      "label": "LongVideoPipeline"
+    },
+    {
+      "id": "out",
+      "label": "Publish & Clean"
+    }
+  ],
+  "mainPath": [
+    "curator",
+    "pick",
+    "script",
+    "scenes",
+    "compose",
+    "title",
+    "upload",
+    "clean"
+  ],
+  "nodes": [
+    {
+      "id": "curator",
+      "lane": "cur",
+      "col": 0,
+      "type": "cloud",
+      "icon": "bot",
+      "label": "Topic Curator",
+      "sublabel": "Writes queue only",
+      "explanation": "Optional upstream assistant that drafts thoughtful educational topic ideas into the Long queue without ever touching the deterministic render pipeline.",
+      "sources": [
+        {
+          "path": "app/services/content/topic_curator.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "topic_curator"
+        }
+      ]
+    },
+    {
+      "id": "pick",
+      "lane": "pipe",
+      "col": 0,
+      "type": "frontend",
+      "icon": "doc",
+      "label": "Pick Topic",
+      "sublabel": "long_<NICHE>.txt",
+      "explanation": "Reads the next unprocessed topic strictly from the active channel's Long queue while preserving next_unprocessed_topic semantics.",
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "topic_store"
+        }
+      ]
+    },
+    {
+      "id": "script",
+      "lane": "pipe",
+      "col": 1,
+      "type": "backend",
+      "icon": "ai",
+      "label": "Long Script",
+      "sublabel": "22 scenes default",
+      "explanation": "Generates a structured 16:9 educational script using the configured OpenRouter LLM (zero LangGraph inside Long).",
+      "sources": [
+        {
+          "path": "app/services/content/script_writer.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "script_writer"
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "lane": "pipe",
+      "col": 2,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Build Scenes",
+      "sublabel": "15 stills \u00b7 0.3 clip",
+      "explanation": "Splits the script into timed idea-conveying visual scenes (no lip-sync and no last-frame chaining needed for educational explainers).",
+      "sources": [
+        {
+          "path": "app/services/content/scene_builder.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "scene_builder"
+        }
+      ]
+    },
+    {
+      "id": "compose",
+      "lane": "pipe",
+      "col": 3,
+      "type": "backend",
+      "icon": "server",
+      "label": "Compose 16:9",
+      "sublabel": "16:9 \u00b7 no subs",
+      "explanation": "Renders 16:9 video with burn_subtitles=False default via composer.create_video() on local CPU FFmpeg.",
+      "href": "content_media_video_audio_services.html",
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "end_line": 140,
+          "label": "create_video"
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "lane": "pipe",
+      "col": 4,
+      "type": "backend",
+      "icon": "edit",
+      "label": "Auto Title",
+      "sublabel": "LLM + fallback",
+      "explanation": "Creates a crisp, curiosity-driven YouTube title and description metadata tailored for long-form discovery.",
+      "sources": [
+        {
+          "path": "app/services/content/youtube_title.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "youtube_title"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "lane": "out",
+      "col": 4,
+      "type": "frontend",
+      "icon": "upload",
+      "label": "YouTube Upload",
+      "sublabel": "Playlist by niche",
+      "explanation": "Uploads the finished 16:9 MP4 to the scoped YouTube channel using its isolated OAuth token and playlist override.",
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "uploader"
+        }
+      ]
+    },
+    {
+      "id": "clean",
+      "lane": "out",
+      "col": 5,
+      "type": "frontend",
+      "icon": "success",
+      "label": "Mark & Clean",
+      "sublabel": "Clear temps always",
+      "explanation": "Marks the topic processed in output/topics_processed_<channel>.csv and clears temporary media files.",
+      "href": "pipeline_execution_lifecycle.html",
+      "sources": [
+        {
+          "path": "app/pipelines/long_video_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "long_video_pipeline"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "l1",
+      "from": "curator",
+      "to": "pick",
+      "label": "Dedup append",
+      "variant": "dashed"
+    },
+    {
+      "id": "l2",
+      "from": "pick",
+      "to": "script",
+      "label": "Env/queue/AI",
+      "variant": "emphasis"
+    },
+    {
+      "id": "l3",
+      "from": "script",
+      "to": "scenes",
+      "label": "Save script",
+      "variant": "emphasis"
+    },
+    {
+      "id": "l4",
+      "from": "scenes",
+      "to": "compose",
+      "label": "Publish reuse",
+      "variant": "emphasis"
+    },
+    {
+      "id": "l5",
+      "from": "compose",
+      "to": "title",
+      "label": "long.mp4",
+      "variant": "emphasis"
+    },
+    {
+      "id": "l6",
+      "from": "title",
+      "to": "upload",
+      "label": "Metadata",
+      "variant": "emphasis"
+    },
+    {
+      "id": "l7",
+      "from": "upload",
+      "to": "clean",
+      "label": "video_id",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Distinct from Shorts & Movies",
+      "items": [
+        "1920x1080 widescreen, burn_subtitles=false, music at -8 dB, playlist chosen by --niche.",
+        "topic_curator.py never triggers rendering or uploads \u2014 it only writes draft ideas into the queue."
+      ]
+    }
+  ]
+}

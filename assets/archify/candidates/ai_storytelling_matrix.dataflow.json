@@ -1,0 +1,275 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Cinema Look Bible, DoP & Model Routing Dataflow",
+    "output": "assets/archify/ai_storytelling_matrix.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "movie_pipeline_flow.html"
+  },
+  "stages": [
+    {
+      "label": "Canon & Bible"
+    },
+    {
+      "label": "AI Story / DoP"
+    },
+    {
+      "label": "Deterministic Lock"
+    },
+    {
+      "label": "Render & Critic"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "bible",
+      "type": "database",
+      "label": "Universe YAML",
+      "sublabel": "LookBible \u00b7 Sound",
+      "stage": 0,
+      "row": 0,
+      "tag": "canon",
+      "explanation": "Every movie starts from your universe's permanent style guide so episodes feel like the same show. Technical source: universes/<U>/universe.yaml stores VisualLookBible, SoundBible, story_format, and tone constraints.",
+      "href": "universe_and_canon_subsystem.html",
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Universe schema"
+        }
+      ]
+    },
+    {
+      "id": "chars",
+      "type": "database",
+      "label": "Chars & Locations",
+      "sublabel": "traits \u00b7 props \u00b7 TOD",
+      "stage": 0,
+      "row": 1,
+      "tag": "refs",
+      "explanation": "Saved character portraits, outfits, voice seeds, and location plates keep faces and rooms consistent across shots. Technical modules: app/services/universe/registry.py manages authority='creator' and pinned canon assets.",
+      "href": "universe_and_canon_subsystem.html",
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Universe registry"
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "type": "cloud",
+      "label": "Screenwriter LLM",
+      "sublabel": "gemini-3.1-flash-lite",
+      "stage": 1,
+      "row": 0,
+      "tag": "story",
+      "explanation": "Writes the screenplay and scene beats while respecting your locked cast, plot mandates, and episode count. Technical module: app/services/cinema/shot_planner.py and app/services/production_harness/crew_graph.py run text LLMs while GPU is OFF.",
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Shot planner"
+        }
+      ]
+    },
+    {
+      "id": "dop",
+      "type": "cloud",
+      "label": "DoP Coverage",
+      "sublabel": "WS \u00b7 MCU \u00b7 CU \u00b7 lens",
+      "stage": 1,
+      "row": 1,
+      "tag": "camera",
+      "explanation": "The Director of Photography turns beats into concrete camera framing, lens, lighting, and movement shots. Defaults keep zoom_ratio=0.0 (director_camera_mode=True) so no cheap Ken Burns zoom sneaks into Cinema.",
+      "href": "cinema_services_internals.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "DoP coverage"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "backend",
+      "label": "SceneState Ledger",
+      "sublabel": "weather \u00b7 wardrobe \u00b7 180",
+      "stage": 2,
+      "row": 1,
+      "tag": "state",
+      "explanation": "Tracks props, injuries, weather, wardrobe, and who is in the room from scene to scene so nothing teleports or resets. Technical module: app/services/cinema/scene_state.py writes scene_state_ledger.json.",
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "SceneStateLedger"
+        }
+      ]
+    },
+    {
+      "id": "compiler",
+      "type": "backend",
+      "label": "Prompt Compiler",
+      "sublabel": "$0 pos/neg + LUT",
+      "stage": 2,
+      "row": 0,
+      "tag": "locked",
+      "explanation": "Compiles the Look Bible, active character refs, location plate, camera angle, and scene ledger into deterministic generation prompts. Technical module: app/services/cinema/prompt_compiler.py.",
+      "href": "cinema_services_internals.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/prompt_compiler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "PromptCompiler"
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "type": "external",
+      "label": "ComfyUI / API",
+      "sublabel": "FLUX \u00b7 Wan 2.2 \u00b7 Seed",
+      "stage": 3,
+      "row": 0,
+      "tag": "pixels",
+      "explanation": "Sends compiled shots to whichever backend your routing preset chose (RunPod ComfyUI Spot GPU, OpenRouter API failover, or optional Colab Hub). I2V HTTP 400 errors pause via I2VRejectedError with allow_t2v_fallback=False.",
+      "href": "runpod_and_compute_hub_modules.html",
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Media router"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "type": "security",
+      "label": "Director Critic",
+      "sublabel": "edit_notes vs DoP",
+      "stage": 3,
+      "row": 1,
+      "tag": "review",
+      "explanation": "Reviews sampled frames and timing against continuity and director intent, writing timestamped edit notes for $0 FFmpeg patches or dirty_shots GPU re-renders. Technical module: app/services/cinema/director_critic.py.",
+      "href": "director_critic_and_reedit_loop.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Director critic"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "f1",
+      "from": "bible",
+      "to": "writer",
+      "label": "theme & tone",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f2",
+      "from": "chars",
+      "to": "ledger",
+      "label": "refs",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          100,
+          355
+        ],
+        [
+          530,
+          355
+        ]
+      ]
+    },
+    {
+      "id": "f3",
+      "from": "writer",
+      "to": "ledger",
+      "label": "state_changes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f4",
+      "from": "ledger",
+      "to": "dop",
+      "label": "180\u00b0 axis",
+      "variant": "default"
+    },
+    {
+      "id": "f5",
+      "from": "dop",
+      "to": "compiler",
+      "label": "shot specs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f6",
+      "from": "bible",
+      "to": "compiler",
+      "label": "palette",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "top",
+      "via": [
+        [
+          100,
+          62
+        ],
+        [
+          530,
+          62
+        ]
+      ]
+    },
+    {
+      "id": "f7",
+      "from": "compiler",
+      "to": "render",
+      "label": "locked prompt",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f8",
+      "from": "render",
+      "to": "critic",
+      "variant": "dashed",
+      "label": "qc"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Updated 2026 Model Matrix",
+      "items": [
+        "LLM/Critic: gemini-3.1-flash-lite ($0.25/M in) \u00b7 nemotron:free ($0).",
+        "Image: gemini-3.1-flash-lite-image ($0.0336) or RunPod FLUX.1-schnell.",
+        "Video: seedance-2.5-flash ($0.067/s 480p) or RunPod Wan 2.2 4-step.",
+        "Voice: Qwen3-TTS (Apache 2.0) \u00b7 inworld/tts-2-flash \u00b7 gTTS."
+      ]
+    }
+  ]
+}

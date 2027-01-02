@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "95e67e66-1b5f-4833-b63d-8d151d30b9e5",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/cinema_services_internals.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/cinema_services_internals.html",
+  "specification": {
+    "sha256": "e794ccee8643a988e6a41c64c8224844b01740e32836525bcb41ac52371fc4b1",
+    "bytes": 17434
+  },
+  "artifact": {
+    "sha256": "66b475a5f3eea25f34428d54d10c648feda0a23f232485fe2ee4f82568fe01d5",
+    "bytes": 914333
+  }
+}

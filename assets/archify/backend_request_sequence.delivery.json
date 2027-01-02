@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "834cf1fb-9b70-442e-b84a-f97e1f056113",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/backend_request_sequence.sequence.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/backend_request_sequence.html",
+  "specification": {
+    "sha256": "f8875fdcbe6e94468ce5841a7634c00708e4aed07bd3f0f850eab2da90a39215",
+    "bytes": 6882
+  },
+  "artifact": {
+    "sha256": "0b2acf6a67fbea70037efb10164c12adc93b4cd7991e2e8f8cdf08cd1f09e9a4",
+    "bytes": 859071
+  }
+}

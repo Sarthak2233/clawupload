@@ -54,7 +54,7 @@ def main() -> None:
 
     token_path.write_text(creds.to_json(), encoding="utf-8")
     print(f"Success. Token saved to: {token_path}")
-    print(f"Add this one-line JSON to .env or BYOK Omni Settings as {env_var}=...")
+    print(f"Add this one-line JSON to .env as {env_var}=... or upload via More → Secrets.")
 
 
 if __name__ == "__main__":

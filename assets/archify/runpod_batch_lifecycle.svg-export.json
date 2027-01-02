@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "lifecycle",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_batch_lifecycle.lifecycle.json",
+  "theme": "dark",
+  "preset": "signal-flow",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/runpod_batch_lifecycle.svg",
+      "bytes": 209443,
+      "sha256": "13b24120b1d3cdc026fada8d2bab571106c245a83ceed29897d9258928bc2b9c",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 209443,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

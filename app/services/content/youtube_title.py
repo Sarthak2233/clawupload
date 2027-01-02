@@ -12,7 +12,10 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+def _get_openrouter_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
+
+
 YOUTUBE_TITLE_MAX = 100
 
 _TITLE_SYSTEM = (
@@ -77,7 +80,8 @@ def generate_long_youtube_title(
     niche: str | None = None,
 ) -> str | None:
     """Ask OpenRouter for a YouTube title grounded in the long script."""
-    if not OPENROUTER_API_KEY:
+    api_key = _get_openrouter_api_key()
+    if not api_key:
         logger.warning("OPENROUTER_API_KEY missing; cannot auto-generate long title")
         return None
 
@@ -92,10 +96,15 @@ def generate_long_youtube_title(
         excerpt or "(empty script)",
         "Write one YouTube title for this documentary video.",
     ]
+    from core.config import resolve_model_setting
+
     payload = {
-        "model": os.getenv(
-            "OPENROUTER_TITLE_MODEL",
-            os.getenv("OPENROUTER_SCRIPT_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+        "model": os.getenv("OPENROUTER_TITLE_MODEL", "").strip()
+        or resolve_model_setting(
+            "OPENROUTER_SCRIPT_MODEL",
+            "cinema.script_model",
+            "script_model",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         ),
         "messages": [
             {"role": "system", "content": _TITLE_SYSTEM},
@@ -106,7 +115,7 @@ def generate_long_youtube_title(
         response = requests.post(
             url=API_URL,
             headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
             json=payload,

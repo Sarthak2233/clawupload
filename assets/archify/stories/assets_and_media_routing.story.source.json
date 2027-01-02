@@ -1,0 +1,606 @@
+{
+  "title": "ClawUpload Directory, Asset & Output Layout Diagram",
+  "viewBox": "0 0 1699 780",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "relation",
+  "nodes": [
+    {
+      "id": "repo",
+      "label": "clawupload/",
+      "kind": "frontend",
+      "sublabel": "Repository root",
+      "context": "Root",
+      "details": [
+        "clawupload/",
+        "Repository root"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:0",
+        "edge:5",
+        "edge:8",
+        "edge:11",
+        "edge:16"
+      ],
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 1,
+          "endLine": 18,
+          "label": "AGENTS.md"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "label": "app/",
+      "kind": "backend",
+      "sublabel": "Layered Python backend",
+      "context": "Branch",
+      "details": [
+        "app/",
+        "Layered Python backend"
+      ],
+      "incoming": [
+        "edge:0"
+      ],
+      "outgoing": [
+        "edge:1",
+        "edge:2",
+        "edge:3",
+        "edge:4"
+      ],
+      "sources": []
+    },
+    {
+      "id": "app_top",
+      "label": "cli · control_api · scheduler",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "cli · control_api ·scheduler"
+      ],
+      "incoming": [
+        "edge:1"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/cli/main.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "cli/main.py"
+        }
+      ]
+    },
+    {
+      "id": "app_pipe",
+      "label": "pipelines/",
+      "kind": "external",
+      "sublabel": "shorts · long · movie",
+      "context": "Leaf",
+      "details": [
+        "pipelines/",
+        "shorts · long · movie"
+      ],
+      "incoming": [
+        "edge:2"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "pipelines/"
+        }
+      ]
+    },
+    {
+      "id": "app_svc",
+      "label": "services/ (16 packages)",
+      "kind": "external",
+      "sublabel": "runpod · cinema · harness",
+      "context": "Leaf",
+      "details": [
+        "services/ (16 packages)",
+        "runpod · cinema · harness"
+      ],
+      "incoming": [
+        "edge:3"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "services/"
+        }
+      ]
+    },
+    {
+      "id": "app_cfg",
+      "label": "configs/",
+      "kind": "external",
+      "sublabel": "YAML registries",
+      "context": "Leaf",
+      "details": [
+        "configs/",
+        "YAML registries"
+      ],
+      "incoming": [
+        "edge:4"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/configs/model_capabilities.yaml",
+          "line": 1,
+          "endLine": 18,
+          "label": "model_capabilities.yaml"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "label": "client/src/",
+      "kind": "backend",
+      "sublabel": "Vite React PWA (/app/)",
+      "context": "Branch",
+      "details": [
+        "client/src/",
+        "Vite React PWA (/app/)"
+      ],
+      "incoming": [
+        "edge:5"
+      ],
+      "outgoing": [
+        "edge:6",
+        "edge:7"
+      ],
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "client/src/App.tsx"
+        }
+      ]
+    },
+    {
+      "id": "c_scr",
+      "label": "screens/ (12 active)",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "screens/ (12 active)"
+      ],
+      "incoming": [
+        "edge:6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "client/src/screens/CinemaScreen.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "screens/"
+        }
+      ]
+    },
+    {
+      "id": "c_cmp",
+      "label": "components/ · tokens.css",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "components/ ·tokens.css"
+      ],
+      "incoming": [
+        "edge:7"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "client/src/styles/tokens.css",
+          "line": 1,
+          "endLine": 18,
+          "label": "tokens.css"
+        }
+      ]
+    },
+    {
+      "id": "uni",
+      "label": "universes/<U>/",
+      "kind": "backend",
+      "sublabel": "Canon YAML & refs",
+      "context": "Branch",
+      "details": [
+        "universes/<U>/",
+        "Canon YAML & refs"
+      ],
+      "incoming": [
+        "edge:8"
+      ],
+      "outgoing": [
+        "edge:9",
+        "edge:10"
+      ],
+      "sources": []
+    },
+    {
+      "id": "u_bib",
+      "label": "universe.yaml",
+      "kind": "external",
+      "sublabel": "LookBible · SoundBible",
+      "context": "Leaf",
+      "details": [
+        "universe.yaml",
+        "LookBible · SoundBible"
+      ],
+      "incoming": [
+        "edge:9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "universe/schema.py"
+        }
+      ]
+    },
+    {
+      "id": "u_ent",
+      "label": "characters · locations · ledger",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "characters ·locations · ledger"
+      ],
+      "incoming": [
+        "edge:10"
+      ],
+      "outgoing": [],
+      "sources": []
+    },
+    {
+      "id": "out",
+      "label": "output/ (gitignored)",
+      "kind": "backend",
+      "sublabel": "State & artifacts",
+      "context": "Branch",
+      "details": [
+        "output/ (gitignored)",
+        "State & artifacts"
+      ],
+      "incoming": [
+        "edge:11"
+      ],
+      "outgoing": [
+        "edge:12",
+        "edge:13",
+        "edge:14",
+        "edge:15"
+      ],
+      "sources": []
+    },
+    {
+      "id": "o_ch",
+      "label": "channels/<CH>/ (0600)",
+      "kind": "external",
+      "sublabel": "OAuth · OR · RunPod · R2",
+      "context": "Leaf",
+      "details": [
+        "channels/<CH>/ (0600)",
+        "OAuth · OR · RunPod · R2"
+      ],
+      "incoming": [
+        "edge:12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "channel_credentials.py"
+        }
+      ]
+    },
+    {
+      "id": "o_db",
+      "label": "*.db · studio_state.json",
+      "kind": "external",
+      "sublabel": "catalog · cinema_graph",
+      "context": "Leaf",
+      "details": [
+        "*.db ·studio_state.json",
+        "catalog · cinema_graph"
+      ],
+      "incoming": [
+        "edge:13"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "SQLite DSN"
+        }
+      ]
+    },
+    {
+      "id": "o_mov",
+      "label": "movies/<U>/<run_id>/",
+      "kind": "external",
+      "sublabel": "edit_notes · final.mp4",
+      "context": "Leaf",
+      "details": [
+        "movies/<U>/<run_id>/",
+        "edit_notes · final.mp4"
+      ],
+      "incoming": [
+        "edge:14"
+      ],
+      "outgoing": [],
+      "sources": []
+    },
+    {
+      "id": "o_tr",
+      "label": "traces/<pipe>/<run_id>/",
+      "kind": "external",
+      "sublabel": "events.jsonl",
+      "context": "Leaf",
+      "details": [
+        "traces/<pipe>/<run_id>/",
+        "events.jsonl"
+      ],
+      "incoming": [
+        "edge:15"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "run_trace.py"
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "label": "config · docker · harness",
+      "kind": "backend",
+      "sublabel": "Infra & verification",
+      "context": "Branch",
+      "details": [
+        "config · docker· harness",
+        "Infra & verification"
+      ],
+      "incoming": [
+        "edge:16"
+      ],
+      "outgoing": [
+        "edge:17",
+        "edge:18",
+        "edge:19"
+      ],
+      "sources": []
+    },
+    {
+      "id": "ops_rp",
+      "label": "config/runpod · docker/runpod_worker",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "config/runpod ·docker/runpod_worker"
+      ],
+      "incoming": [
+        "edge:17"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "docker/runpod_worker/bootstrap.sh",
+          "line": 1,
+          "endLine": 18,
+          "label": "bootstrap.sh"
+        }
+      ]
+    },
+    {
+      "id": "ops_ch",
+      "label": "config/colab_hub · notebooks",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "config/colab_hub ·notebooks"
+      ],
+      "incoming": [
+        "edge:18"
+      ],
+      "outgoing": [],
+      "sources": []
+    },
+    {
+      "id": "ops_hn",
+      "label": "harness/ (9 sensors)",
+      "kind": "external",
+      "context": "Leaf",
+      "details": [
+        "harness/ (9 sensors)"
+      ],
+      "incoming": [
+        "edge:19"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "harness/verify.sh",
+          "line": 1,
+          "endLine": 18,
+          "label": "harness/verify.sh"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:0",
+      "key": "0",
+      "from": "repo",
+      "to": "app",
+      "animated": true
+    },
+    {
+      "id": "edge:1",
+      "key": "1",
+      "from": "app",
+      "to": "app_top",
+      "animated": true
+    },
+    {
+      "id": "edge:2",
+      "key": "2",
+      "from": "app",
+      "to": "app_pipe",
+      "animated": true
+    },
+    {
+      "id": "edge:3",
+      "key": "3",
+      "from": "app",
+      "to": "app_svc",
+      "animated": true
+    },
+    {
+      "id": "edge:4",
+      "key": "4",
+      "from": "app",
+      "to": "app_cfg",
+      "animated": true
+    },
+    {
+      "id": "edge:5",
+      "key": "5",
+      "from": "repo",
+      "to": "client",
+      "animated": true
+    },
+    {
+      "id": "edge:6",
+      "key": "6",
+      "from": "client",
+      "to": "c_scr",
+      "animated": true
+    },
+    {
+      "id": "edge:7",
+      "key": "7",
+      "from": "client",
+      "to": "c_cmp",
+      "animated": true
+    },
+    {
+      "id": "edge:8",
+      "key": "8",
+      "from": "repo",
+      "to": "uni",
+      "animated": true
+    },
+    {
+      "id": "edge:9",
+      "key": "9",
+      "from": "uni",
+      "to": "u_bib",
+      "animated": true
+    },
+    {
+      "id": "edge:10",
+      "key": "10",
+      "from": "uni",
+      "to": "u_ent",
+      "animated": true
+    },
+    {
+      "id": "edge:11",
+      "key": "11",
+      "from": "repo",
+      "to": "out",
+      "animated": true
+    },
+    {
+      "id": "edge:12",
+      "key": "12",
+      "from": "out",
+      "to": "o_ch",
+      "animated": true
+    },
+    {
+      "id": "edge:13",
+      "key": "13",
+      "from": "out",
+      "to": "o_db",
+      "animated": true
+    },
+    {
+      "id": "edge:14",
+      "key": "14",
+      "from": "out",
+      "to": "o_mov",
+      "animated": true
+    },
+    {
+      "id": "edge:15",
+      "key": "15",
+      "from": "out",
+      "to": "o_tr",
+      "animated": true
+    },
+    {
+      "id": "edge:16",
+      "key": "16",
+      "from": "repo",
+      "to": "ops",
+      "animated": true
+    },
+    {
+      "id": "edge:17",
+      "key": "17",
+      "from": "ops",
+      "to": "ops_rp",
+      "animated": true
+    },
+    {
+      "id": "edge:18",
+      "key": "18",
+      "from": "ops",
+      "to": "ops_ch",
+      "animated": true
+    },
+    {
+      "id": "edge:19",
+      "key": "19",
+      "from": "ops",
+      "to": "ops_hn",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [],
+  "phases": [],
+  "legend": [],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

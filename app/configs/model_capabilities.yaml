@@ -1,0 +1,102 @@
+# OpenRouter model capability hints, verified pricing, and failover defaults.
+# Values here are overridable via StudioState (cinema.*_model) and env vars.
+defaults:
+  script_model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+  image_model: "google/gemini-3.1-flash-lite-image"
+  video_model: "bytedance/seedance-2.5-flash"
+
+budget_defaults:
+  script_model: "google/gemini-3.1-flash-lite"
+  script_model_alt: "deepseek/deepseek-chat"
+  image_model: "google/gemini-3.1-flash-lite-image"
+  video_model: "bytedance/seedance-2.5-flash"
+  notes: "Used when Colab Compute Hub is off/offline. Strong harness prompts + canon refs compensate for cheaper models."
+
+openrouter_deposit_fee_pct: 5.5
+
+# Auto-selected OpenRouter native lip-sync failover when Free Colab T4 MuseTalk is offline.
+lipsync_failover:
+  480p: "alibaba/happywan"
+  720p: "google/gemini-omni-1.2-flash"
+
+# Estimated USD rates (primary-source researched in docs/RESEARCH_VIDEO_COMPUTE_PRICING.md).
+pricing_per_sec:
+  bytedance/seedance-2.5-flash:
+    480p: 0.06726
+    720p: 0.143
+  bytedance/seedance-2.0:
+    480p: 0.06726
+    720p: 0.143
+  alibaba/happywan:
+    480p: 0.05
+    720p: 0.10
+  google/gemini-omni-1.2-flash:
+    480p: 0.0695
+    720p: 0.0695
+  alibaba/wan-3.0:
+    480p: 0.045
+    720p: 0.09
+    1080p: 0.15
+
+still_pricing_usd:
+  google/gemini-3.1-flash-lite-image: 0.0336
+  default: 0.0336
+
+tts_defaults:
+  fallback_model: "inworld/tts-2-flash"
+  curated_openrouter_models:
+    - id: "inworld/tts-2-flash"
+      label: "Inworld TTS-2 Flash"
+      pricing_label: "$15 / 1M chars"
+    - id: "inworld/tts-2"
+      label: "Inworld TTS-2"
+      pricing_label: "$20 / 1M chars"
+    - id: "google/gemini-3.8-flash-lite-tts"
+      label: "Gemini 3.8 Flash Lite TTS"
+      pricing_label: "$0.50/M in · $9/M out"
+    - id: "google/gemini-3.8-flash-tts"
+      label: "Gemini 3.8 Flash TTS"
+      pricing_label: "$0.50/M in · $9/M out"
+
+tts_pricing_per_million_chars:
+  inworld/tts-2-flash: 15.0
+  inworld/tts-2: 20.0
+  elevenlabs/eleven-v3: 80.0
+
+tts_pricing_per_million_tokens:
+  google/gemini-3.8-flash-lite-tts:
+    input: 0.5
+    output: 9.0
+  google/gemini-3.8-flash-tts:
+    input: 0.5
+    output: 9.0
+
+models:
+  google/gemini-3.1-flash-lite-image:
+    image_ref: true
+    i2v: false
+    max_clip_seconds: 0
+  bytedance/seedance-2.5-flash:
+    image_ref: false
+    i2v: true
+    audio_ref: false
+    generate_audio: false
+    max_clip_seconds: 10
+  bytedance/seedance-2.0:
+    image_ref: false
+    i2v: true
+    audio_ref: false
+    generate_audio: false
+    max_clip_seconds: 10
+  alibaba/happywan:
+    image_ref: true
+    i2v: true
+    audio_ref: true
+    generate_audio: true
+    max_clip_seconds: 10
+  google/gemini-omni-1.2-flash:
+    image_ref: false
+    i2v: true
+    audio_ref: false
+    generate_audio: true
+    max_clip_seconds: 10

@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
+    "sha256": "52751a2bfceca2bec2d289e66904fc3e190956a8cb65a2d250c435459bf209e9",
+    "bytes": 5486
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.html",
+    "sha256": "26be177b0a4d5c70ffbc1fbecc33ebaeef20ae07b424bcffa6627913f0d5bd3c",
+    "bytes": 885586
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"publish_*\" line runs 12 px from the bottom edge of \"studio_catalog (Single api.py Import Boundary)\" for 422 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 2,
+        "id": "sc3",
+        "from": "pub_svc",
+        "to": "db",
+        "path": "/connections/2"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "studio_catalog (Single api.py Import Boundary)",
+            "frameKind": "security-group",
+            "frameIndex": 0,
+            "side": "bottom",
+            "segmentIndex": 1,
+            "distancePx": 12,
+            "overlapLengthPx": 422
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Visual gen\" line runs 12 px from the top edge of \"studio_media Visual Spine\" for 120 px.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "id": "sc8",
+        "from": "movie",
+        "to": "router",
+        "path": "/connections/7"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "studio_media Visual Spine",
+            "frameKind": "region",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 3,
+            "distancePx": 12,
+            "overlapLengthPx": 120
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"Colab\" line runs 8 px from the top edge of \"studio_media Visual Spine\" for 299 px (closest of 3 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 9,
+        "id": "sc10",
+        "from": "router",
+        "to": "hub_b",
+        "path": "/connections/9"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "studio_media Visual Spine",
+            "frameKind": "region",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 8,
+            "overlapLengthPx": 299
+          },
+          {
+            "componentId": "or_b",
+            "side": "top",
+            "segmentIndex": 2,
+            "distancePx": 18,
+            "overlapLengthPx": 212
+          },
+          {
+            "componentId": "hub_b",
+            "side": "left",
+            "segmentIndex": 3,
+            "distancePx": 24,
+            "overlapLengthPx": 24
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    },
+    {
+      "code": "architecture/outline-run",
+      "severity": "warning",
+      "message": "The \"ComfyUI\" line runs 8 px from the top edge of \"studio_media Visual Spine\" for 790 px (closest of 2 runs).",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 10,
+        "id": "sc11",
+        "from": "router",
+        "to": "comfy_b",
+        "path": "/connections/10"
+      },
+      "evidence": {
+        "runs": [
+          {
+            "frameLabel": "studio_media Visual Spine",
+            "frameKind": "region",
+            "frameIndex": 1,
+            "side": "top",
+            "segmentIndex": 1,
+            "distancePx": 8,
+            "overlapLengthPx": 790
+          },
+          {
+            "componentId": "comfy_b",
+            "side": "left",
+            "segmentIndex": 2,
+            "distancePx": 24,
+            "overlapLengthPx": 24
+          }
+        ],
+        "thresholdPx": 24,
+        "minimumOverlapPx": 12
+      },
+      "supportedFixes": [
+        "If the line is hard to follow, leave more space between the cards you can move."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 4,
+    "shown": 4,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4612,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 3,
+      "routesOverSuggestedBends": 3
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "sc2",
+            "from": "movie",
+            "to": "cin_svc",
+            "label": "cinema_only",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "sc6",
+            "from": "api_gate",
+            "to": "pub_svc",
+            "label": "Enforce",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "point": [
+            469,
+            145
+          ]
+        },
+        {
+          "left": {
+            "id": "sc3",
+            "from": "pub_svc",
+            "to": "db",
+            "label": "publish_*",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "sc8",
+            "from": "movie",
+            "to": "router",
+            "label": "Visual gen",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            298,
+            342
+          ]
+        },
+        {
+          "left": {
+            "id": "sc6",
+            "from": "api_gate",
+            "to": "pub_svc",
+            "label": "Enforce",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "sc8",
+            "from": "movie",
+            "to": "router",
+            "label": "Visual gen",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "point": [
+            446.7846096908265,
+            145
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "sc8",
+            "from": "movie",
+            "to": "router",
+            "label": "Visual gen",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "sc10",
+            "from": "router",
+            "to": "hub_b",
+            "label": "Colab",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 4,
+          "stretch": 1.157,
+          "directCorridorBlockers": [
+            {
+              "id": "or_b",
+              "label": "OpenRouter Backend",
+              "box": [
+                344,
+                460,
+                228,
+                76
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "sc11",
+            "from": "router",
+            "to": "comfy_b",
+            "label": "ComfyUI",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1.078,
+          "directCorridorBlockers": [
+            {
+              "id": "or_b",
+              "label": "OpenRouter Backend",
+              "box": [
+                344,
+                460,
+                228,
+                76
+              ]
+            },
+            {
+              "id": "hub_b",
+              "label": "Colab Hub Backend",
+              "box": [
+                680,
+                460,
+                228,
+                76
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "movie → cin_svc crosses api_gate → pub_svc. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "pub_svc → db crosses movie → router. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "api_gate → pub_svc crosses movie → router. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "movie → router needs 4 bends. If the detour is confusing, move node movie or router to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

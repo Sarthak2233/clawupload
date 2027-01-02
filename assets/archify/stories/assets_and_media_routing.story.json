@@ -1,0 +1,221 @@
+{
+  "version": 2,
+  "title": "ClawUpload Directory, Asset & Output Layout \u2014 Guided Walkthrough",
+  "intro": "Step through ClawUpload Directory, Asset & Output Layout from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Part 1: clawupload/",
+      "points": [
+        {
+          "anchor": "repo",
+          "title": "clawupload/",
+          "text": "clawupload/: Repository root",
+          "caption": "Repository root",
+          "action": "relation",
+          "code": {
+            "node": "repo",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app",
+          "title": "app/",
+          "text": "app/: Layered Python backend",
+          "caption": "Layered Python backend",
+          "action": "relation"
+        },
+        {
+          "anchor": "app_top",
+          "title": "cli \u00b7 control_api \u00b7 scheduler",
+          "text": "Inspect cli \u00b7 control_api \u00b7 scheduler inside this subsystem.",
+          "caption": "cli \u00b7 control_api \u00b7 scheduler",
+          "action": "relation",
+          "code": {
+            "node": "app_top",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_pipe",
+          "title": "pipelines/",
+          "text": "pipelines/: shorts \u00b7 long \u00b7 movie",
+          "caption": "shorts \u00b7 long \u00b7 movie",
+          "action": "relation",
+          "code": {
+            "node": "app_pipe",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_svc",
+          "title": "services/ (16 packages)",
+          "text": "services/ (16 packages): runpod \u00b7 cinema \u00b7 harness",
+          "caption": "runpod \u00b7 cinema \u00b7 harness",
+          "action": "relation",
+          "code": {
+            "node": "app_svc",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_cfg",
+          "title": "configs/",
+          "text": "configs/: YAML registries",
+          "caption": "YAML registries",
+          "action": "relation",
+          "code": {
+            "node": "app_cfg",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Part 2: client/src/",
+      "points": [
+        {
+          "anchor": "client",
+          "title": "client/src/",
+          "text": "client/src/: Vite React PWA (/app/)",
+          "caption": "Vite React PWA (/app/)",
+          "action": "relation",
+          "code": {
+            "node": "client",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "c_scr",
+          "title": "screens/ (12 active)",
+          "text": "Inspect screens/ (12 active) inside this subsystem.",
+          "caption": "screens/ (12 active)",
+          "action": "relation",
+          "code": {
+            "node": "c_scr",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "c_cmp",
+          "title": "components/ \u00b7 tokens.css",
+          "text": "Inspect components/ \u00b7 tokens.css inside this subsystem.",
+          "caption": "components/ \u00b7 tokens.css",
+          "action": "relation",
+          "code": {
+            "node": "c_cmp",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "uni",
+          "title": "universes/<U>/",
+          "text": "universes/<U>/: Canon YAML & refs",
+          "caption": "Canon YAML & refs",
+          "action": "relation"
+        },
+        {
+          "anchor": "u_bib",
+          "title": "universe.yaml",
+          "text": "universe.yaml: LookBible \u00b7 SoundBible",
+          "caption": "LookBible \u00b7 SoundBible",
+          "action": "relation",
+          "code": {
+            "node": "u_bib",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "u_ent",
+          "title": "characters \u00b7 locations \u00b7 ledger",
+          "text": "Inspect characters \u00b7 locations \u00b7 ledger inside this subsystem.",
+          "caption": "characters \u00b7 locations \u00b7 ledger",
+          "action": "relation"
+        }
+      ]
+    },
+    {
+      "title": "Part 3: output/ (gitignored)",
+      "points": [
+        {
+          "anchor": "out",
+          "title": "output/ (gitignored)",
+          "text": "output/ (gitignored): State & artifacts",
+          "caption": "State & artifacts",
+          "action": "relation"
+        },
+        {
+          "anchor": "o_ch",
+          "title": "channels/<CH>/ (0600)",
+          "text": "channels/<CH>/ (0600): OAuth \u00b7 OR \u00b7 RunPod \u00b7 R2",
+          "caption": "OAuth \u00b7 OR \u00b7 RunPod \u00b7 R2",
+          "action": "relation",
+          "code": {
+            "node": "o_ch",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "o_db",
+          "title": "*.db \u00b7 studio_state.json",
+          "text": "*.db \u00b7 studio_state.json: catalog \u00b7 cinema_graph",
+          "caption": "catalog \u00b7 cinema_graph",
+          "action": "relation",
+          "code": {
+            "node": "o_db",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "o_mov",
+          "title": "movies/<U>/<run_id>/",
+          "text": "movies/<U>/<run_id>/: edit_notes \u00b7 final.mp4",
+          "caption": "edit_notes \u00b7 final.mp4",
+          "action": "relation"
+        },
+        {
+          "anchor": "o_tr",
+          "title": "traces/<pipe>/<run_id>/",
+          "text": "traces/<pipe>/<run_id>/: events.jsonl",
+          "caption": "events.jsonl",
+          "action": "relation",
+          "code": {
+            "node": "o_tr",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "ops",
+          "title": "config \u00b7 docker \u00b7 harness",
+          "text": "config \u00b7 docker \u00b7 harness: Infra & verification",
+          "caption": "Infra & verification",
+          "action": "relation"
+        }
+      ]
+    }
+  ]
+}

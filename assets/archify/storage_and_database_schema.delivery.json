@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e0194fab-3972-4843-a53c-fd8e0ccb4bf4",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+  "specification": {
+    "sha256": "7a8bf4f16f32a452782482736f3e67078814424163056bca388d45feaaee46d5",
+    "bytes": 20133
+  },
+  "artifact": {
+    "sha256": "a58b6ad3c6229d609b44960f059c68e7869c64cfa602b7405e9f3e0607d594ba",
+    "bytes": 935527
+  }
+}

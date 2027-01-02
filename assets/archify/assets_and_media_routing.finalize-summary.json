@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "tree",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/assets_and_media_routing.tree.json",
+    "sha256": "cd9762722ac671d3d7e1f9c9ce030b320cb8e5c7228ffd11fc5e9150c6ccf053",
+    "bytes": 3005
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/assets_and_media_routing.html",
+    "sha256": "b8f01be6f69547e08650a57dc1fb985a393517f9881f4ae1cbe883e5266ee4e6",
+    "bytes": 875546
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/assets_and_media_routing.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/assets_and_media_routing.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/assets_and_media_routing.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4387,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

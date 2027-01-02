@@ -1,0 +1,598 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "YouTube, Control Plane, Observability & Utils Modules",
+    "locale": "en",
+    "output": "assets/archify/youtube_and_control_plane_services.html",
+    "parentHref": "control_plane_and_state.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "security": {
+          "label": "OAuth & Secrets"
+        },
+        "backend": {
+          "label": "Control Plane & Utils"
+        },
+        "database": {
+          "label": "Local State & Traces"
+        },
+        "cloud": {
+          "label": "YouTube Data API"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "id": "b_youtube",
+      "kind": "region",
+      "label": "YouTube Publishing (app/services/youtube/)",
+      "wraps": [
+        "yt_scopes_auth",
+        "yt_oauth_connect",
+        "yt_upload_playlist"
+      ]
+    },
+    {
+      "id": "b_control_plane",
+      "kind": "region",
+      "label": "Control Plane (app/services/control_plane/)",
+      "wraps": [
+        "routing_presets",
+        "effective_config",
+        "channel_cp",
+        "graph_inspector",
+        "run_and_status",
+        "cost_estimator"
+      ]
+    },
+    {
+      "id": "b_storage_obs",
+      "kind": "security-group",
+      "label": "Storage & Observability (storage/ + observability/)",
+      "wraps": [
+        "channel_creds",
+        "metadata_store",
+        "run_trace"
+      ]
+    },
+    {
+      "id": "b_utils",
+      "kind": "region",
+      "label": "Shared Utilities (app/utils/)",
+      "wraps": [
+        "openrouter_utils",
+        "checkpoint_util",
+        "options_utils",
+        "exec_utils"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "yt_scopes_auth",
+      "row": 0,
+      "col": 0,
+      "type": "security",
+      "icon": "key",
+      "label": "YouTube Auth & Scopes",
+      "sublabel": "scopes.py \u00b7 auth.py",
+      "explanation": "Loads and refreshes per-channel YouTube login credentials while restricting permissions to the approved OAuth scope whitelist. Technical modules: app/services/youtube/scopes.py (SCOPES, scopes_for_credentials intersects token scopes) and app/services/youtube/auth.py (YouTubeAuthError, get_available_env_channels, validate_youtube_auth_config, get_credentials).",
+      "sources": [
+        {
+          "path": "app/services/youtube/scopes.py",
+          "line": 15,
+          "end_line": 25,
+          "label": "scopes_for_credentials"
+        },
+        {
+          "path": "app/services/youtube/auth.py",
+          "line": 189,
+          "end_line": 204,
+          "label": "validate_youtube_auth_config"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
+    },
+    {
+      "id": "yt_oauth_connect",
+      "row": 1,
+      "col": 0,
+      "type": "security",
+      "icon": "lock",
+      "label": "OAuth Connect Flow",
+      "sublabel": "oauth_connect.py",
+      "explanation": "Runs the browser consent handshake that lets a creator link a YouTube channel using that channel's own stored client secrets file. Technical module: app/services/youtube/oauth_connect.py defines extract_code(), build_authorization_url(), start_connect(), exchange_code(), and complete_connect(), storing tokens via services.storage.channel_credentials.put_youtube_token().",
+      "sources": [
+        {
+          "path": "app/services/youtube/oauth_connect.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "Channel-scoped OAuth flow"
+        },
+        {
+          "path": "app/services/youtube/oauth_connect.py",
+          "line": 44,
+          "end_line": 60,
+          "label": "build_authorization_url"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
+    },
+    {
+      "id": "yt_upload_playlist",
+      "row": 2,
+      "col": 0,
+      "type": "cloud",
+      "icon": "upload",
+      "label": "Uploader & Playlists",
+      "sublabel": "uploader \u00b7 playlist_manager",
+      "explanation": "Uploads finished MP4 videos to YouTube with automatic retries and sorts each video into the right channel playlist. Technical modules: app/services/youtube/uploader.py (upload_to_youtube decorated with @retry(max_attempts=3, delay=10.0), build_upload_metadata) and app/services/youtube/playlist_manager.py (find_playlist_by_title, create_playlist, resolve_or_create_playlist, add_video_to_playlist, organize_video, clear_playlist_cache).",
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 11,
+          "end_line": 22,
+          "label": "upload_to_youtube"
+        },
+        {
+          "path": "app/services/youtube/playlist_manager.py",
+          "line": 159,
+          "end_line": 173,
+          "label": "resolve_or_create_playlist"
+        }
+      ]
+    },
+    {
+      "id": "routing_presets",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Routing Presets",
+      "sublabel": "routing_presets.py",
+      "explanation": "Translates one chosen compute preset (default budget_batch_runpod) into consistent task-by-task backend routes across LLM, critic, image, video, voice, lipsync, transcribe, and repair. Technical module: app/services/control_plane/routing_presets.py defines preset_routes(), preset_catalog(), and compile_effective_routing(). Precedence: env override > channel profile > active preset > YAML default.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "end_line": 139,
+          "label": "preset_routes & catalog"
+        },
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 142,
+          "end_line": 150,
+          "label": "compile_effective_routing"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "effective_config",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Effective Config",
+      "sublabel": "effective_config.py",
+      "explanation": "Single source of truth combining unified routing presets, legacy flags, voice catalog, and active model selections so every UI screen and worker agrees. Technical module: app/services/control_plane/effective_config.py defines resolve_setting_with_source(), resolve_effective_voice(), build_voice_catalog(), build_effective_model_map(), build_effective_config(), and apply_pipeline_state_overrides().",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 242,
+          "end_line": 260,
+          "label": "resolve_setting_with_source"
+        },
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 626,
+          "end_line": 644,
+          "label": "build_effective_config"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "channel_cp",
+      "row": 1,
+      "col": 1,
+      "type": "backend",
+      "icon": "person",
+      "label": "Channel Discovery & Lists",
+      "sublabel": "channel_discovery \u00b7 channel_playlists",
+      "explanation": "Finds which YouTube channels are configured and ready, and loads each channel's own playlist overrides without leaking across channels. Technical modules: app/services/control_plane/channel_discovery.py (discover_channels, channel_oauth_ready, resolve_active_channel, apply_runtime_credentials) and app/services/control_plane/channel_playlists.py (output/channels/<CH>/playlists.yaml overrides).",
+      "sources": [
+        {
+          "path": "app/services/control_plane/channel_discovery.py",
+          "line": 35,
+          "end_line": 46,
+          "label": "discover_channels"
+        },
+        {
+          "path": "app/services/control_plane/channel_playlists.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "Per-channel playlists.yaml"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
+    },
+    {
+      "id": "graph_inspector",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "eye",
+      "label": "Graph Inspector",
+      "sublabel": "graph_inspector.py",
+      "explanation": "Gives the Control Plane a read-only window into paused LangGraph checkpoints and unified workflow run histories across pipelines. Technical module: app/services/control_plane/graph_inspector.py provides is_safe_id(), get_graph_db_path() (output/cinema_graph.db), inspect_workflow_graph(), and list_workflow_runs() without mutating active graphs.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 173,
+          "end_line": 179,
+          "label": "Safe ID & graph DB path"
+        },
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 617,
+          "end_line": 635,
+          "label": "inspect_workflow_graph"
+        }
+      ],
+      "href": "langgraph_workflow_tracker.html"
+    },
+    {
+      "id": "run_and_status",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "chart",
+      "label": "Runs, Studio & Setup",
+      "sublabel": "run_registry \u00b7 studio/setup_status",
+      "explanation": "Tracks live job records, computes studio readiness summaries, and builds the step-by-step onboarding checklist for the web UI. Technical modules: app/services/control_plane/run_registry.py (RunRecord, create_run, list_runs, update_run), app/services/control_plane/studio_status.py (build_studio_status), and app/services/control_plane/setup_status.py (build_setup_checklist).",
+      "sources": [
+        {
+          "path": "app/services/control_plane/run_registry.py",
+          "line": 18,
+          "end_line": 26,
+          "label": "RunRecord dataclass"
+        },
+        {
+          "path": "app/services/control_plane/studio_status.py",
+          "line": 52,
+          "end_line": 70,
+          "label": "build_studio_status"
+        },
+        {
+          "path": "app/services/control_plane/setup_status.py",
+          "line": 603,
+          "end_line": 621,
+          "label": "build_setup_checklist"
+        }
+      ]
+    },
+    {
+      "id": "cost_estimator",
+      "row": 2,
+      "col": 2,
+      "type": "backend",
+      "icon": "search",
+      "label": "Vertical Cost Estimator",
+      "sublabel": "vertical_cost_estimator.py",
+      "explanation": "Estimates run spend before launching Shorts, Long, or Cinema jobs\u2014charging $0.00 for online Colab Hub or gTTS tasks and flagging API failover spend upfront. Technical module: app/services/control_plane/vertical_cost_estimator.py defines estimate_vertical_cost() using utils.openrouter_pricing (YAML strictly as offline fallback) and returns if_colab_offline_usd.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/vertical_cost_estimator.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "Estimator pricing contract"
+        },
+        {
+          "path": "app/services/control_plane/vertical_cost_estimator.py",
+          "line": 51,
+          "end_line": 69,
+          "label": "estimate_vertical_cost"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "channel_creds",
+      "row": 0,
+      "col": 3,
+      "type": "security",
+      "icon": "lock",
+      "label": "Channel Credentials",
+      "sublabel": "channel_credentials.py",
+      "explanation": "Stores OAuth tokens, OpenRouter keys, RunPod keys, and R2 settings strictly inside each channel's private folder at mode 0600, returning only redacted flags on GET. Technical module: app/services/storage/channel_credentials.py defines ChannelCredentialError, channels_dir(), topics_dir(), channel_dir(), token_file_path(), normalize_channel(), and load_store(). Read-only .env/root fallback.",
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 66,
+          "end_line": 84,
+          "label": "channel_dir & normalize"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
+    },
+    {
+      "id": "metadata_store",
+      "row": 1,
+      "col": 3,
+      "type": "database",
+      "icon": "database",
+      "label": "Metadata Store",
+      "sublabel": "metadata_store.py",
+      "explanation": "Provides lightweight shared output-directory setup and UTC timestamp helpers used across all three pipelines. Technical module: app/services/storage/metadata_store.py exposes ensure_storage_paths() (resolving /app/output or repo output/) and now_iso().",
+      "sources": [
+        {
+          "path": "app/services/storage/metadata_store.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "ensure_storage_paths"
+        }
+      ],
+      "href": "storage_and_database_schema.html"
+    },
+    {
+      "id": "run_trace",
+      "row": 2,
+      "col": 3,
+      "type": "database",
+      "icon": "doc",
+      "label": "Run Trace (JSONL)",
+      "sublabel": "observability/run_trace.py",
+      "explanation": "Writes a secret-free event log for every Shorts, Long, and Cinema run so operators can audit routing choices, model calls, and failures. Technical module: app/services/observability/run_trace.py defines ActiveRunTrace (output/traces/<pipeline>/<run_id>/events.jsonl), redact_text(), redact_value(), emit_event(), emit_route_decision(), and emit_model_io(). Supports optional OTel export.",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 86,
+          "end_line": 103,
+          "label": "ActiveRunTrace paths"
+        },
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "end_line": 218,
+          "label": "emit_event & route"
+        }
+      ],
+      "href": "langgraph_workflow_tracker.html"
+    },
+    {
+      "id": "openrouter_utils",
+      "row": 3,
+      "col": 0,
+      "type": "backend",
+      "icon": "ai",
+      "label": "OpenRouter & Pricing",
+      "sublabel": "openrouter \u00b7 openrouter_pricing",
+      "explanation": "Shared HTTP error helpers and a live 30-minute cached catalog of OpenRouter model pricing across text, image, video, and TTS. Technical modules: app/utils/openrouter.py (get_openrouter_api_key, OpenRouterError, openrouter_headers, classify_openrouter_failure, raise_for_openrouter_response) and app/utils/openrouter_pricing.py (LlmPricing, ImagePricing, VideoPricing, TtsPricing, get_text_and_image_catalog, get_video_catalog, get_tts_catalog).",
+      "sources": [
+        {
+          "path": "app/utils/openrouter.py",
+          "line": 14,
+          "end_line": 32,
+          "label": "Headers & error class"
+        },
+        {
+          "path": "app/utils/openrouter_pricing.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "30-min live pricing cache"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "checkpoint_util",
+      "row": 3,
+      "col": 1,
+      "type": "database",
+      "icon": "cache",
+      "label": "Pipeline Checkpoint",
+      "sublabel": "utils/checkpoint.py",
+      "explanation": "Saves stage progress during a run so an interrupted Short, Long, or Movie job can resume from the last completed step without repeating work. Technical module: app/utils/checkpoint.py defines PipelineCheckpoint (mark_stage, has_stage), save_checkpoint(), load_checkpoint(), and clear_checkpoint().",
+      "sources": [
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 19,
+          "end_line": 37,
+          "label": "PipelineCheckpoint fields"
+        },
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 41,
+          "end_line": 58,
+          "label": "mark_stage & save"
+        }
+      ]
+    },
+    {
+      "id": "options_utils",
+      "row": 3,
+      "col": 2,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Option Resolvers",
+      "sublabel": "audio_options \u00b7 long_scene_options",
+      "explanation": "Safely resolves CLI, environment, and StudioState overrides for background music paths and Long-form scene counts before rendering starts. Technical modules: app/utils/audio_options.py (MusicPathError, resolve_include_music, enforce_music_path, resolve_music_path) and app/utils/long_scene_options.py (LongSceneCountError, resolve_long_scene_counts with MIN_LONG_SCENES=8).",
+      "sources": [
+        {
+          "path": "app/utils/audio_options.py",
+          "line": 11,
+          "end_line": 28,
+          "label": "MusicPathError & resolve"
+        },
+        {
+          "path": "app/utils/long_scene_options.py",
+          "line": 7,
+          "end_line": 14,
+          "label": "Scene count bounds"
+        }
+      ]
+    },
+    {
+      "id": "exec_utils",
+      "row": 3,
+      "col": 3,
+      "type": "backend",
+      "icon": "sync",
+      "label": "Execution Utilities",
+      "sublabel": "parallel \u00b7 retry \u00b7 run_cleanup",
+      "explanation": "Core helpers that run tasks concurrently, retry flaky network calls with exponential backoff, and wipe temporary working files after a successful upload. Technical modules: app/utils/parallel.py (run_parallel via ThreadPoolExecutor), app/utils/retry.py (retry decorator), and app/utils/run_cleanup.py (clear_pipeline_temps).",
+      "sources": [
+        {
+          "path": "app/utils/parallel.py",
+          "line": 12,
+          "end_line": 28,
+          "label": "run_parallel"
+        },
+        {
+          "path": "app/utils/retry.py",
+          "line": 9,
+          "end_line": 24,
+          "label": "retry decorator"
+        },
+        {
+          "path": "app/utils/run_cleanup.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "clear_pipeline_temps"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "y1",
+      "from": "channel_creds",
+      "to": "yt_scopes_auth",
+      "variant": "security"
+    },
+    {
+      "id": "y2",
+      "from": "yt_oauth_connect",
+      "to": "channel_creds",
+      "label": "Store token",
+      "variant": "security"
+    },
+    {
+      "id": "y3",
+      "from": "yt_scopes_auth",
+      "to": "yt_upload_playlist",
+      "label": "OAuth creds",
+      "variant": "emphasis"
+    },
+    {
+      "id": "y4",
+      "from": "routing_presets",
+      "to": "effective_config",
+      "label": "Compiled routes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "y5",
+      "from": "channel_cp",
+      "to": "effective_config",
+      "label": "Channel overrides"
+    },
+    {
+      "id": "y6",
+      "from": "channel_cp",
+      "to": "channel_creds",
+      "variant": "security"
+    },
+    {
+      "id": "y7",
+      "from": "effective_config",
+      "to": "cost_estimator"
+    },
+    {
+      "id": "y8",
+      "from": "openrouter_utils",
+      "to": "cost_estimator",
+      "label": "Live pricing"
+    },
+    {
+      "id": "y9",
+      "from": "graph_inspector",
+      "to": "run_and_status",
+      "label": "Paused state",
+      "variant": "dashed"
+    },
+    {
+      "id": "y10",
+      "from": "run_and_status",
+      "to": "metadata_store",
+      "label": "Output paths"
+    },
+    {
+      "id": "y11",
+      "from": "run_and_status",
+      "to": "run_trace",
+      "variant": "dashed"
+    },
+    {
+      "id": "y12",
+      "from": "effective_config",
+      "to": "options_utils",
+      "label": "StudioState flags"
+    },
+    {
+      "id": "y13",
+      "from": "exec_utils",
+      "to": "yt_upload_playlist",
+      "variant": "dashed"
+    },
+    {
+      "id": "y14",
+      "from": "checkpoint_util",
+      "to": "run_and_status",
+      "label": "Stage status"
+    },
+    {
+      "id": "y15",
+      "from": "openrouter_utils",
+      "to": "effective_config"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Per-Channel Isolation",
+      "items": [
+        "channel_credentials.py keeps secrets under output/channels/<CH>/ at mode 0600 with redacted GET flags.",
+        "scopes.py intersects token scopes against the allowed whitelist before any YouTube upload."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "One Precedence Source",
+      "items": [
+        "routing_presets.py + effective_config.py enforce: env override > channel profile > active preset > YAML default.",
+        "vertical_cost_estimator.py reads live openrouter_pricing.py with YAML strictly as offline fallback."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Secret-Free Observability",
+      "items": [
+        "run_trace.py redacts secrets before appending events.jsonl across Shorts, Long, and Cinema.",
+        "graph_inspector.py inspects output/cinema_graph.db strictly read-only."
+      ]
+    }
+  ]
+}

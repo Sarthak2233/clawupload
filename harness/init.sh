@@ -11,8 +11,9 @@ mkdir -p harness/sensors
 mkdir -p harness/hooks
 mkdir -p harness/logs
 mkdir -p harness/state
-mkdir -p .cursor/rules
-mkdir -p .cursor/skills
+mkdir -p .agents/rules
+mkdir -p .agents/skills
+mkdir -p .agents/plans
 
 # Make sure permissions are correct
 chmod +x harness/verify.sh

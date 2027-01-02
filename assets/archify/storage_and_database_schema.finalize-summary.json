@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+    "sha256": "166e2783867b857aa628b467c93c3203908b1b6314a1f456104fdf7fd845a530",
+    "bytes": 12658
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+    "sha256": "1d704b1b487dce0810fc90c5a1609f172d83622089305e243976097287501af1",
+    "bytes": 933112
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json\".",
+      "subject": {
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "evidencePath": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2036,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "version": 2,
+  "title": "Unified Voice Engine, Routing Presets & Live Pricing Flow \u2014 Guided Walkthrough",
+  "intro": "Step through Unified Voice Engine, Routing Presets & Live Pricing Flow from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "UI",
+      "points": [
+        {
+          "anchor": "preset",
+          "title": "4 Routing Presets",
+          "text": "4 unified routing presets assign all 8 task types at once so you never mix incompatible backends by accident (default: budget_batch_runpod).",
+          "caption": "RunPod/API/Colab",
+          "code": {
+            "node": "preset",
+            "source": 0,
+            "fromLine": 121,
+            "toLine": 137
+          }
+        }
+      ]
+    },
+    {
+      "title": "TTS",
+      "points": [
+        {
+          "anchor": "voice_sel",
+          "title": "Voice Selector",
+          "text": "Lets you pick one primary voice engine (Qwen3-TTS Apache 2.0, Kokoro, Zonos, OpenRouter TTS, or Colab XTTS v2) plus gTTS safety floor.",
+          "caption": "one engine for all verticals",
+          "code": {
+            "node": "voice_sel",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "compile",
+      "points": [
+        {
+          "anchor": "eff_cfg",
+          "title": "effective_config.py",
+          "text": "Merges env > channel profile > active preset > YAML defaults into a single consistent runtime configuration.",
+          "caption": "maps 8 tasks to flags",
+          "via": "f1",
+          "code": {
+            "node": "eff_cfg",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    },
+    {
+      "title": "USD",
+      "points": [
+        {
+          "anchor": "pricing",
+          "title": "OpenRouter Pricing",
+          "text": "Fetches live OpenRouter model pricing (with deposit fee %) so you see real Shorts/Long/Cinema cost estimates before running.",
+          "caption": "live catalog (30m cache)",
+          "code": {
+            "node": "pricing",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "guard",
+      "points": [
+        {
+          "anchor": "gate",
+          "title": "Provider Cost Gate",
+          "text": "Provider-aware cost gate compares projected spend against your budget cap before executing paid image, video, or GPU calls.",
+          "caption": "checks budget cap pre-run",
+          "via": "f3",
+          "code": {
+            "node": "gate",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "batch",
+      "points": [
+        {
+          "anchor": "runpod",
+          "title": "RunPod Spot GPU",
+          "text": "Default heavy media lane (image, video, voice, lipsync, transcribe, repair) on Spot GPUs with volumeInGb=0 and auto-DELETE.",
+          "caption": "ComfyUI, Qwen3-TTS, MuseTalk",
+          "via": "f5",
+          "code": {
+            "node": "runpod",
+            "source": 0,
+            "fromLine": 158,
+            "toLine": 174
+          }
+        }
+      ]
+    },
+    {
+      "title": "API",
+      "points": [
+        {
+          "anchor": "openrouter",
+          "title": "OpenRouter API",
+          "text": "Default llm/critic lane plus fast pay-per-use failover for stills, video (Seedance/Wan), and TTS (Inworld/Gemini).",
+          "caption": "LLM, Seedance, TTS failover",
+          "via": "f6",
+          "code": {
+            "node": "openrouter",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "free",
+      "points": [
+        {
+          "anchor": "colab",
+          "title": "Colab Drive Hub",
+          "text": "Optional free/Pro notebook lane via zero-tunnel Google Drive mailbox (enqueue_if_offline=False default).",
+          "caption": "free T4 / TPU mailbox",
+          "via": "f7",
+          "code": {
+            "node": "colab",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "safety",
+      "points": [
+        {
+          "anchor": "gtts",
+          "title": "gTTS Floor",
+          "text": "Zero-cost emergency voice floor so a pipeline never crashes completely if both GPU TTS and OpenRouter TTS are offline.",
+          "caption": "always-on free narration",
+          "via": "f8",
+          "code": {
+            "node": "gtts",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

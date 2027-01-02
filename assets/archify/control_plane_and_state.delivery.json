@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fd3603ba-5856-4073-b5cf-c3b1b9780928",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/control_plane_and_state.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/control_plane_and_state.html",
+  "specification": {
+    "sha256": "7a6c23db25be35a4cab942c39c78ad61ec5e3bcfb0e22d7d617cc55ccdb9b97c",
+    "bytes": 10654
+  },
+  "artifact": {
+    "sha256": "45d6b8bb967728f96a2fb1ca7e7f2fee6402c1903a9126efb918c534c49807bb",
+    "bytes": 900125
+  }
+}

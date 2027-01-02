@@ -1,0 +1,431 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "LangGraph Dual-Thread Execution & Human Interrupt Map",
+    "locale": "en",
+    "output": "assets/archify/langgraph_workflow_tracker.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "cloud": {
+          "label": "AI / Critic Nodes"
+        },
+        "backend": {
+          "label": "Deterministic Nodes"
+        },
+        "frontend": {
+          "label": "Human Interrupt Gates"
+        },
+        "security": {
+          "label": "Hard Stop / Cap Exits"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "movie_pipeline_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "crew",
+      "label": "CinemaCrewGraph (thread: run_id)"
+    },
+    {
+      "id": "review",
+      "label": "CinemaReviewLoop (thread: run_id:review)"
+    },
+    {
+      "id": "EX",
+      "label": "Interrupt / Stop",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "screenwriter",
+    "cast_reconcile",
+    "director_dp",
+    "script_supervisor",
+    "cost_gate",
+    "human_story_approval"
+  ],
+  "nodes": [
+    {
+      "id": "screenwriter",
+      "lane": "crew",
+      "col": 0,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "screenwriter",
+      "sublabel": "build_beat_sheet",
+      "explanation": "CinemaCrewGraph node 1: drafts the episode screenplay honoring story_format (standalone/limited_series/episodic), episode_log.yaml, and pinned plot mandates.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "CinemaCrewGraph"
+        }
+      ]
+    },
+    {
+      "id": "cast_reconcile",
+      "lane": "crew",
+      "col": 1,
+      "type": "backend",
+      "icon": "person",
+      "label": "cast_reconcile",
+      "sublabel": "auto_cast_policy",
+      "explanation": "CinemaCrewGraph node 2: reconciles crew-suggested extras with locked canon, protecting authority='creator' cast and soft-retiring unused ai_auto characters.",
+      "href": "casting_room_and_plot_mandates.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Cast reconcile"
+        }
+      ]
+    },
+    {
+      "id": "director_dp",
+      "lane": "crew",
+      "col": 2,
+      "type": "backend",
+      "icon": "edit",
+      "label": "director_dp",
+      "sublabel": "build_shot_list",
+      "explanation": "CinemaCrewGraph node 3: converts scenes into DoP camera shots (lens, angle, lighting, duration) with zoom_ratio=0.0 default.",
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "director_dp"
+        }
+      ]
+    },
+    {
+      "id": "script_supervisor",
+      "lane": "crew",
+      "col": 3,
+      "type": "backend",
+      "icon": "search",
+      "label": "script_supervisor",
+      "sublabel": "audit_continuity",
+      "explanation": "CinemaCrewGraph node 4: checks continuity across props, wardrobe, locations, and timeline against scene_state_ledger.json.",
+      "sources": [
+        {
+          "path": "app/services/cinema/continuity_supervisor.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ContinuitySupervisor"
+        }
+      ]
+    },
+    {
+      "id": "cost_gate",
+      "lane": "crew",
+      "col": 4,
+      "type": "backend",
+      "icon": "lock",
+      "label": "cost_gate",
+      "sublabel": "provider-aware cap",
+      "explanation": "CinemaCrewGraph node 5: estimates provider-aware render cost before allowing any video/GPU spend.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "human_story_approval",
+      "lane": "crew",
+      "col": 5,
+      "type": "frontend",
+      "icon": "eye",
+      "label": "human_story_approval",
+      "sublabel": "interrupt(Story)",
+      "explanation": "Gate A interrupt(): pauses thread_id=run_id in output/cinema_graph.db until you approve the script, cast, and budget.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Gate A interrupt"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "lane": "review",
+      "col": 0,
+      "type": "cloud",
+      "icon": "search",
+      "label": "critic",
+      "sublabel": "edit_notes_vN.json",
+      "explanation": "CinemaReviewLoop node: inspects rendered frames and emits timestamped director notes in edit_notes_v*.json.",
+      "href": "director_critic_and_reedit_loop.html",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "CinemaReviewLoop"
+        }
+      ]
+    },
+    {
+      "id": "apply_cpu_patches",
+      "lane": "review",
+      "col": 1,
+      "type": "backend",
+      "icon": "tool",
+      "label": "apply_cpu_patches",
+      "sublabel": "$0 FFmpeg edits",
+      "explanation": "Applies $0 local FFmpeg patches into scene_XXX_patched.mp4 without overwriting original shots.",
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "CPU patches"
+        }
+      ]
+    },
+    {
+      "id": "gpu_cost_gate",
+      "lane": "review",
+      "col": 2,
+      "type": "backend",
+      "icon": "lock",
+      "label": "gpu_cost_gate",
+      "sublabel": "repair_jobs vs cap",
+      "explanation": "Estimates the exact GPU cost to regenerate only dirty_shots before pausing at the Repair Gate.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "GPU cost gate"
+        }
+      ]
+    },
+    {
+      "id": "human_repair_approval",
+      "lane": "review",
+      "col": 3,
+      "type": "frontend",
+      "icon": "eye",
+      "label": "human_repair_approval",
+      "sublabel": "interrupt(Repair)",
+      "explanation": "Repair interrupt() on thread_id=f'{run_id}:review': pauses by default (auto_reedit_gpu=False) for human sign-off before re-rendering on GPU.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Repair interrupt"
+        }
+      ]
+    },
+    {
+      "id": "rerender_dirty_shots",
+      "lane": "review",
+      "col": 4,
+      "type": "cloud",
+      "icon": "server",
+      "label": "rerender_dirty_shots",
+      "sublabel": "dirty_shots only",
+      "explanation": "Regenerates only shots flagged dirty, reusing all clean cached scene_XXX.png and scene_XXX.mp4 files.",
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "dirty_shots"
+        }
+      ]
+    },
+    {
+      "id": "mark_done",
+      "lane": "review",
+      "col": 5,
+      "type": "backend",
+      "icon": "success",
+      "label": "passed / max_passes",
+      "sublabel": "max_review_passes=2",
+      "explanation": "Terminal state reached when critique passes or max_review_passes=2 hard cap finishes.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 20,
+          "end_line": 36,
+          "label": "max_review_passes"
+        }
+      ]
+    },
+    {
+      "id": "cast_pause",
+      "lane": "EX",
+      "col": 1,
+      "type": "security",
+      "icon": "waiting",
+      "label": "awaiting_casting",
+      "sublabel": "Casting Room lock",
+      "explanation": "Pauses the run when a new casting proposal needs confirmation in the Casting Room before proceeding.",
+      "href": "casting_room_and_plot_mandates.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 40,
+          "end_line": 56,
+          "label": "awaiting_casting"
+        }
+      ]
+    },
+    {
+      "id": "cap_block",
+      "lane": "EX",
+      "col": 4,
+      "type": "security",
+      "icon": "stop",
+      "label": "blocked_budget_cap",
+      "sublabel": "Over provider cap",
+      "explanation": "Hard safety stop triggered if estimated render spend exceeds your configured cap or RunPod max_session_usd.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Budget cap block"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "g1",
+      "from": "screenwriter",
+      "to": "cast_reconcile",
+      "label": "story_planned",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g2",
+      "from": "cast_reconcile",
+      "to": "cast_pause",
+      "label": "paused",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "g3",
+      "from": "cast_reconcile",
+      "to": "director_dp",
+      "label": "reconciled",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g4",
+      "from": "director_dp",
+      "to": "script_supervisor",
+      "label": "shot_list",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g5",
+      "from": "script_supervisor",
+      "to": "cost_gate",
+      "label": "continuity",
+      "variant": "emphasis"
+    },
+    {
+      "id": "g6",
+      "from": "cost_gate",
+      "to": "cap_block",
+      "label": "over cap",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "g7",
+      "from": "cost_gate",
+      "to": "human_story_approval",
+      "label": "within cap",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r1",
+      "from": "human_story_approval",
+      "to": "critic",
+      "label": "After render",
+      "variant": "dashed"
+    },
+    {
+      "id": "r2",
+      "from": "critic",
+      "to": "apply_cpu_patches",
+      "label": "needs_reedit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r3",
+      "from": "apply_cpu_patches",
+      "to": "gpu_cost_gate",
+      "label": "gpu_notes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r4",
+      "from": "gpu_cost_gate",
+      "to": "human_repair_approval",
+      "label": "auto=false",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r5",
+      "from": "human_repair_approval",
+      "to": "rerender_dirty_shots",
+      "label": "approved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r6",
+      "from": "rerender_dirty_shots",
+      "to": "mark_done",
+      "label": "pass >= max",
+      "variant": "emphasis"
+    },
+    {
+      "id": "r7",
+      "from": "rerender_dirty_shots",
+      "to": "critic",
+      "label": "loop",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Checkpointed Persistence",
+      "items": [
+        "Both graphs persist in output/cinema_graph.db via SqliteSaver with distinct thread_ids.",
+        "Resuming Gate A (Command(resume=...)) never re-runs screenwriter or wastes LLM tokens."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Live Workflow Tracking",
+      "items": [
+        "Use docs/workflow_tracker.html to step through every node or load real output/traces/<pipeline>/<run_id>/events.jsonl."
+      ]
+    }
+  ]
+}

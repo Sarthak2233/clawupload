@@ -105,7 +105,7 @@ def generate_audio(
 
         results = run_parallel(_gen_one_voice, indexed_items, desc="Voice Generation")
 
-        valid_results = [r for r in results if r is not None and isinstance(r, (tuple, list)) and len(r) == 2]
+        valid_results = [r for r in results if r is not None and isinstance(r, tuple) and len(r) == 2]
         idx_to_path = dict(valid_results)
 
         voice_paths = []

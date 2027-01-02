@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "33164beb-f99e-40b1-8dd9-9bb4e260353d",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/langgraph_workflow_tracker.workflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/langgraph_workflow_tracker.html",
+  "specification": {
+    "sha256": "d7d17dae6089fce1c1fad763e4b0328e287e3ede19aa0bcb8ae5ff90c440c08f",
+    "bytes": 11640
+  },
+  "artifact": {
+    "sha256": "7e429887e555ebdeb43cd8a6538c8eb8a50a6f9a04a9de1417949b8dae3557f2",
+    "bytes": 878372
+  }
+}

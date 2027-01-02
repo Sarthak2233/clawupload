@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "18da15d2-832a-4810-ae5d-5cc270c3e224",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/youtube_and_control_plane_services.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/youtube_and_control_plane_services.html",
+  "specification": {
+    "sha256": "a5286814f72d9b87b1163e23e4005cdc99665826b0e26be3ccdfb4d9bf5615d1",
+    "bytes": 20994
+  },
+  "artifact": {
+    "sha256": "bec76d25b6c564c7e6e413b78978245eb8e5f7b2156495505314cf22a2ef4d5b",
+    "bytes": 921994
+  }
+}

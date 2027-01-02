@@ -1,0 +1,287 @@
+{
+  "title": "End-to-End Backend Request & Isolated Worker Lifecycle Diagram",
+  "viewBox": "0 0 977 578",
+  "sequence": true,
+  "choreography": "sequence",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "ui",
+      "label": "Studio PWA",
+      "kind": "frontend",
+      "sublabel": "browser / phone",
+      "context": "Sequence participant",
+      "details": [
+        "Studio PWA",
+        "browser / phone"
+      ],
+      "incoming": [
+        "accepted"
+      ],
+      "outgoing": [
+        "post_run",
+        "poll"
+      ],
+      "sources": [
+        {
+          "path": "client/src/api/client.ts",
+          "line": 1,
+          "endLine": 18,
+          "label": "PWA API client"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "label": "Control API",
+      "kind": "backend",
+      "sublabel": "FastAPI /v1/*",
+      "context": "Sequence participant",
+      "details": [
+        "Control API",
+        "FastAPI /v1/*"
+      ],
+      "incoming": [
+        "post_run",
+        "auth_ok",
+        "cfg_out",
+        "poll"
+      ],
+      "outgoing": [
+        "check_auth",
+        "load_cfg",
+        "spawn",
+        "accepted",
+        "read_ro"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "endLine": 42,
+          "label": "FastAPI routes"
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "label": "Auth & Owner",
+      "kind": "security",
+      "sublabel": "Bearer + 403 check",
+      "context": "Sequence participant",
+      "details": [
+        "Auth & Owner",
+        "Bearer + 403 check"
+      ],
+      "incoming": [
+        "check_auth"
+      ],
+      "outgoing": [
+        "auth_ok"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 40,
+          "endLine": 56,
+          "label": "require_bearer"
+        }
+      ]
+    },
+    {
+      "id": "cfg",
+      "label": "Config & Creds",
+      "kind": "backend",
+      "sublabel": "effective_config.py",
+      "context": "Sequence participant",
+      "details": [
+        "Config & Creds",
+        "effective_config.py"
+      ],
+      "incoming": [
+        "load_cfg"
+      ],
+      "outgoing": [
+        "cfg_out"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "effective_config"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "label": "Pipeline Worker",
+      "kind": "cloud",
+      "sublabel": "isolated subprocess",
+      "context": "Sequence participant",
+      "details": [
+        "Pipeline Worker",
+        "isolated subprocess"
+      ],
+      "incoming": [
+        "spawn"
+      ],
+      "outgoing": [
+        "emit_trace"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/run_worker.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "run_worker"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "label": "Trace & DB",
+      "kind": "database",
+      "sublabel": "events.jsonl + SQLite",
+      "context": "Sequence participant",
+      "details": [
+        "Trace & DB",
+        "events.jsonl + SQLite"
+      ],
+      "incoming": [
+        "emit_trace",
+        "read_ro"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "endLine": 218,
+          "label": "emit_event"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "post_run",
+      "key": "0",
+      "from": "ui",
+      "to": "api",
+      "label": "POST /v1/runs or /release",
+      "animated": true
+    },
+    {
+      "id": "check_auth",
+      "key": "1",
+      "from": "api",
+      "to": "guard",
+      "label": "require_bearer + owner check",
+      "animated": true
+    },
+    {
+      "id": "auth_ok",
+      "key": "2",
+      "from": "guard",
+      "to": "api",
+      "label": "ok (or 401/403/409)",
+      "animated": true
+    },
+    {
+      "id": "load_cfg",
+      "key": "3",
+      "from": "api",
+      "to": "cfg",
+      "label": "build_channel_process_env()",
+      "animated": true
+    },
+    {
+      "id": "cfg_out",
+      "key": "4",
+      "from": "cfg",
+      "to": "api",
+      "label": "isolated env + playlists",
+      "animated": true
+    },
+    {
+      "id": "spawn",
+      "key": "5",
+      "from": "api",
+      "to": "worker",
+      "label": "spawn subprocess / thread",
+      "animated": true
+    },
+    {
+      "id": "accepted",
+      "key": "6",
+      "from": "api",
+      "to": "ui",
+      "label": "200 run_id (queued)",
+      "animated": true
+    },
+    {
+      "id": "emit_trace",
+      "key": "7",
+      "from": "worker",
+      "to": "store",
+      "label": "events.jsonl + catalog upsert",
+      "animated": true
+    },
+    {
+      "id": "poll",
+      "key": "8",
+      "from": "ui",
+      "to": "api",
+      "label": "GET /workflows/{id}/graph",
+      "animated": true
+    },
+    {
+      "id": "read_ro",
+      "key": "9",
+      "from": "api",
+      "to": "store",
+      "label": "read mode=ro + events",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "segment",
+      "label": "",
+      "x": 48,
+      "y": 160,
+      "width": 881,
+      "height": 95
+    },
+    {
+      "id": "1",
+      "kind": "segment",
+      "label": "",
+      "x": 48,
+      "y": 265,
+      "width": 881,
+      "height": 109
+    },
+    {
+      "id": "2",
+      "kind": "segment",
+      "label": "",
+      "x": 48,
+      "y": 380,
+      "width": 881,
+      "height": 100
+    }
+  ],
+  "phases": [],
+  "legend": [],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

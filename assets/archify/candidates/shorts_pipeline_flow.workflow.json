@@ -1,0 +1,289 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Shorts Pipeline Flow (9:16 Deterministic)",
+    "locale": "en",
+    "output": "assets/archify/shorts_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Trigger / Queue"
+        },
+        "backend": {
+          "label": "Deterministic Stages"
+        },
+        "security": {
+          "label": "Guards & Aborts"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "lanes": [
+    {
+      "id": "in",
+      "label": "Trigger"
+    },
+    {
+      "id": "pipe",
+      "label": "ShortsPipeline"
+    },
+    {
+      "id": "EX",
+      "label": "Guards / Exits",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "topic",
+    "script",
+    "scenes",
+    "compose",
+    "cap",
+    "upload",
+    "cleanup"
+  ],
+  "nodes": [
+    {
+      "id": "topic",
+      "lane": "in",
+      "col": 0,
+      "type": "frontend",
+      "icon": "doc",
+      "label": "Select Topic",
+      "sublabel": "shorts_<CH>.txt",
+      "explanation": "Reads the next unprocessed topic from the active channel's Shorts queue (output/channels/<CH>/ or topics/shorts_<CH>.txt).",
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "next_unprocessed_topic"
+        }
+      ]
+    },
+    {
+      "id": "script",
+      "lane": "pipe",
+      "col": 0,
+      "type": "backend",
+      "icon": "ai",
+      "label": "Write Script",
+      "sublabel": "OpenRouter / Hub",
+      "explanation": "Generates a punchy vertical script using the configured OpenRouter LLM\u2014deterministic flow with zero LangGraph overhead.",
+      "sources": [
+        {
+          "path": "app/services/content/script_writer.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "script_writer"
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "lane": "pipe",
+      "col": 1,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Build Scenes",
+      "sublabel": "6 scenes \u00b7 4 stills",
+      "explanation": "Splits the Short into fast visual scenes with prompts and timing\u2014no lip-sync or last-frame chaining.",
+      "sources": [
+        {
+          "path": "app/services/content/scene_builder.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "scene_builder"
+        }
+      ]
+    },
+    {
+      "id": "compose",
+      "lane": "pipe",
+      "col": 2,
+      "type": "backend",
+      "icon": "server",
+      "label": "Compose 9:16",
+      "sublabel": "9:16 \u00b7 voice \u00b7 subs",
+      "explanation": "Stitches images/clips, voiceover, music, and captions into a 9:16 vertical MP4 via local CPU FFmpeg.",
+      "href": "content_media_video_audio_services.html",
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "end_line": 140,
+          "label": "create_video"
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "lane": "pipe",
+      "col": 3,
+      "type": "backend",
+      "icon": "clock",
+      "label": "ffprobe Check",
+      "sublabel": "duration <= 180s",
+      "explanation": "Runs ffprobe to verify total duration stays under YouTube Shorts' 180-second hard ceiling before uploading.",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Shorts duration cap"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "lane": "pipe",
+      "col": 4,
+      "type": "backend",
+      "icon": "upload",
+      "label": "YouTube Upload",
+      "sublabel": "Playlist by channel",
+      "explanation": "Uploads the 9:16 MP4 directly to the active channel's YouTube account using its isolated OAuth token.",
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "uploader"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "lane": "in",
+      "col": 5,
+      "type": "frontend",
+      "icon": "success",
+      "label": "Mark & Clean",
+      "sublabel": "CSV \u00b7 clear temps",
+      "explanation": "Marks the topic processed in output/topics_processed_<channel>.csv and clears scratch files.",
+      "href": "pipeline_execution_lifecycle.html",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Mark & clean"
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "lane": "EX",
+      "col": 0,
+      "type": "security",
+      "icon": "stop",
+      "label": "No Topic",
+      "sublabel": "Exit cleanly",
+      "explanation": "Clean no-op exit when the channel's Shorts queue has zero unprocessed topics\u2014never fails loudly or charges APIs.",
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Empty queue exit"
+        }
+      ]
+    },
+    {
+      "id": "overcap",
+      "lane": "EX",
+      "col": 3,
+      "type": "security",
+      "icon": "failure",
+      "label": "Over 180s",
+      "sublabel": "Abort upload",
+      "explanation": "Stops upload cleanly if ffprobe measures duration > 180s so the video isn't rejected or misclassified by YouTube.",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Overcap guard"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "s1",
+      "from": "topic",
+      "to": "script",
+      "label": "Next pending",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s2",
+      "from": "script",
+      "to": "scenes",
+      "label": "Saved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s3",
+      "from": "scenes",
+      "to": "compose",
+      "label": "Publish reuse",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s4",
+      "from": "compose",
+      "to": "cap",
+      "label": "short.mp4",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s5",
+      "from": "cap",
+      "to": "upload",
+      "label": "<= 180s",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s6",
+      "from": "upload",
+      "to": "cleanup",
+      "label": "video_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "s7",
+      "from": "topic",
+      "to": "empty",
+      "label": "Exhausted",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "s8",
+      "from": "cap",
+      "to": "overcap",
+      "label": "> 180s",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Deterministic Boundary",
+      "items": [
+        "No LangGraph loop, no lip-sync, and no last-frame I2V chaining inside Shorts.",
+        "Burned-in subtitles ON; default zoom_ratio=0.02; playlist matched by channel."
+      ]
+    }
+  ]
+}

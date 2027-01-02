@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
 from core.config import get_prompts_config
 from core.logger import get_logger
@@ -80,7 +80,7 @@ def _detect_emotion(text: str) -> Emotion:
         return "neutral"
     
     best_emotion = max(scores, key=lambda k: scores[k])
-    return best_emotion if scores[best_emotion] > 0 else "neutral"
+    return cast(Emotion, best_emotion if scores[best_emotion] > 0 else "neutral")
 
 
 def _detect_pace(text: str) -> Pace:
@@ -307,8 +307,8 @@ def build_scenes(
         )
         cumulative += duration
 
-    emotion_counts = {}
-    pace_counts = {}
+    emotion_counts: dict[str, int] = {}
+    pace_counts: dict[str, int] = {}
     for s in scenes:
         emotion_counts[s.emotion] = emotion_counts.get(s.emotion, 0) + 1
         pace_counts[s.pace] = pace_counts.get(s.pace, 0) + 1

@@ -1,0 +1,13 @@
+---
+description: Control API and universe UI must mirror CLI contracts
+globs:
+  - app/control_api/**
+  - docs/control_api_universe_ui.html
+alwaysApply: false
+---
+
+# Control plane UI
+
+- No silent defaults for movie runs: universe, cast, outfits, profile, duration, premise, channel are required.
+- Use design tokens and 8-state machine per AGENTS.md §4 for interactive surfaces.
+- API payloads must match Typer flags on `run --pipeline movie` and `studio catalog`.

@@ -1,0 +1,113 @@
+{
+  "version": 2,
+  "title": "Casting Room (M10): Propose, Confirm, Lock & Plot Mandates \u2014 Guided Walkthrough",
+  "intro": "Step through Casting Room (M10): Propose, Confirm, Lock & Plot Mandates from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Creator UI",
+      "points": [
+        {
+          "anchor": "chat",
+          "title": "Casting Chat",
+          "text": "You talk freely with the Casting Director over read-only chat (WebSocket/HTTP) to brainstorm new characters, rivalries, or story twists. Nothing in your universe changes just from chatting.",
+          "caption": "POST /message",
+          "code": {
+            "node": "chat",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "review",
+          "title": "Confirm Card",
+          "text": "You inspect the character look, voice description, role, and mandate card in the UI and choose Confirm or Reject. This enforces the strict Propose -> Confirm -> Lock flow.",
+          "caption": "Propose -> Confirm",
+          "via": "edge:3",
+          "code": {
+            "node": "review",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Casting Agent",
+      "points": [
+        {
+          "anchor": "propose",
+          "title": "LLM Proposals",
+          "text": "The LLM turns your ideas into structured, previewable proposals (add, modify, retire character, or pinned plot mandate) before touching any file on disk.",
+          "caption": "read-only turn",
+          "via": "edge:0",
+          "code": {
+            "node": "propose",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "lock",
+          "title": "Lock Proposal",
+          "text": "Only after you confirm does ClawUpload stamp the decision into universe canon. Creator-authored characters get authority='creator' and are protected from AI deletion or silent redesign.",
+          "caption": "POST /casting/lock",
+          "via": "edge:4",
+          "code": {
+            "node": "lock",
+            "source": 0,
+            "fromLine": 40,
+            "toLine": 56
+          }
+        },
+        {
+          "anchor": "reconcile",
+          "title": "Cast Reconcile",
+          "text": "During CinemaCrewGraph, cast_reconcile merges crew-invented extras with your locked canon. Unused ai_auto cast are soft-retired (dormant, departed, deceased, or flashback_only)\u2014never erased.",
+          "caption": "auto_cast_policy",
+          "via": "edge:1",
+          "code": {
+            "node": "reconcile",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Universe Canon",
+      "points": [
+        {
+          "anchor": "yaml",
+          "title": "Cast & Mandates",
+          "text": "Confirmed characters, voice seeds, and pinned plot mandates persist inside universes/<U>/ alongside episode_log.yaml so future episodes inherit them automatically.",
+          "caption": "characters/*.yaml",
+          "via": "edge:2",
+          "code": {
+            "node": "yaml",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "ledger",
+          "title": "Casting Ledger",
+          "text": "Every episode run records which cast members appeared, returned, or were soft-retired inside casting_report.json so continuity stays auditable.",
+          "caption": "casting_ledger.yaml",
+          "via": "edge:5",
+          "code": {
+            "node": "ledger",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

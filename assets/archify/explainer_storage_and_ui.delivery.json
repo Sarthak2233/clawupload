@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a3d87dbd-bf5f-4711-8f33-ed312aaa66a1",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+  "specification": {
+    "sha256": "5a57af89f476ce3dba52605e8668f4b66e1cb4be5e8ed6f7c994f2f62fed7e56",
+    "bytes": 3296
+  },
+  "artifact": {
+    "sha256": "7aac22d51950cfe05df64f2b8aa949f627dd5e288082192513a56609280ac2f1",
+    "bytes": 3057151
+  },
+  "explainer": {
+    "preparedSha256": "f043330e16f7a0722f181dd75563425dff8e709cdd62df7e85b9d4c1e3524b87",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "conn_src",
+        "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "db4d4609d2806ea9fd664ef36c5bd72667b38b380a1466f972cddc6747dc93e1",
+        "bytes": 492
+      },
+      {
+        "kind": "repository",
+        "id": "facade_src",
+        "path": "app/services/studio_catalog/api.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "e82c18411226fc5f0f180bf3f7f8c12e63044b9df37a753d256233c4074ff8ce",
+        "bytes": 676
+      },
+      {
+        "kind": "repository",
+        "id": "ckpt_src",
+        "path": "app/utils/checkpoint.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "72b811767fa631701a96689b6f1222dd3596f891443d1055052874a100535e8b",
+        "bytes": 461
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "eng-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_engines_and_persistence.architecture.json",
+        "relativePath": "candidates/storage_engines_and_persistence.architecture.json",
+        "sha256": "a72c0f0dd00f20c048ce87c0f19021a7e9577fc41b3e6f3a8ac85e21077efc0b",
+        "bytes": 18844
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "cat-erd",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+        "relativePath": "candidates/storage_and_database_schema.erd.json",
+        "sha256": "7a8bf4f16f32a452782482736f3e67078814424163056bca388d45feaaee46d5",
+        "bytes": 20133
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "catmod-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_modules.architecture.json",
+        "relativePath": "candidates/studio_catalog_modules.architecture.json",
+        "sha256": "5a44604fc3a01439f92ab8e58897ac5183fc6374755b5a383b708f038dc525c3",
+        "bytes": 23399
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "catspine-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
+        "relativePath": "candidates/studio_catalog_and_media.architecture.json",
+        "sha256": "3854bc04a43b77545fe61489b0ced9276e9ebe6d014edac6baaea9f0f47ebcf6",
+        "bytes": 10331
+      }
+    ]
+  }
+}

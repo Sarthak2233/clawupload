@@ -1,0 +1,603 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+    "sha256": "436f0e6718f6f53aadcf2d78e76ad430ad3cde058e48c69dfdbf1d42c328c116",
+    "bytes": 2462
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+    "sha256": "059274f060ca95ffbabc646b62f6b09618932eac2b5753022cb3c7b7df177b41",
+    "bytes": 2298107
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Content Services (app/services/content/)\" is 9.52px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Content Services (app/services/content/)\" is 9.52px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "cmva-arch",
+          "minimum": 9.516663370253164,
+          "body": 14.5,
+          "ratio": 0.6563216117415975,
+          "smallest": {
+            "text": "Content Services (app/services/content/)",
+            "size": 9.516663370253164
+          },
+          "rect": {
+            "width": 1182,
+            "height": 601.453125
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "601.453px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1243,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "16 20 1242 632",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 473.65625,
+            "bottom": 1075.875,
+            "width": 1182,
+            "height": 602.21875
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "topic_store",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97994995117188,
+              "height": 68.52001953125
+            },
+            {
+              "id": "topic_curator",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "script_writer",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "scene_and_title",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "image_prompts",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "image_generator",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "audio_generator",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "music_selector",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "voice_generator",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "openrouter_tts",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "voice_cache",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "audio_shaper",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "video_models_probe",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "openrouter_video",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "frame_fx_subs",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "composer",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "cmva-arch",
+          "minimum": 9.516663370253164,
+          "body": 14.5,
+          "ratio": 0.6563216117415975,
+          "smallest": {
+            "text": "Content Services (app/services/content/)",
+            "size": 9.516663370253164
+          },
+          "rect": {
+            "width": 1182,
+            "height": 601.453125
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "601.453px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1243,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "16 20 1242 632",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 473.65625,
+            "bottom": 1075.875,
+            "width": 1182,
+            "height": 602.21875
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "topic_store",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97994995117188,
+              "height": 68.52001953125
+            },
+            {
+              "id": "topic_curator",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "script_writer",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "scene_and_title",
+              "left": 71.85519409179688,
+              "right": 288.83514404296875,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97994995117188,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "image_prompts",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "image_generator",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "audio_generator",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "music_selector",
+              "left": 378.291748046875,
+              "right": 595.2716674804688,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "voice_generator",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "openrouter_tts",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "voice_cache",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "audio_shaper",
+              "left": 684.7283325195312,
+              "right": 901.708251953125,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "video_models_probe",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 515.529541015625,
+              "bottom": 584.049560546875,
+              "width": 216.97991943359375,
+              "height": 68.52001953125
+            },
+            {
+              "id": "openrouter_video",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 667.7962036132812,
+              "bottom": 736.316162109375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "frame_fx_subs",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 820.0628051757812,
+              "bottom": 888.582763671875,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            },
+            {
+              "id": "composer",
+              "left": 991.1648559570312,
+              "right": 1208.144775390625,
+              "top": 972.3294067382812,
+              "bottom": 1040.849365234375,
+              "width": 216.97991943359375,
+              "height": 68.51995849609375
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 1166,
+        "component": "ytcp-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 1691,
+        "component": "rphub-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Media Services (app/services/media/)\" is 9.87px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Media Services (app/services/media/)\" is 9.87px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Audio Services (app/services/audio/)\" is 9.87px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+        "line": 639,
+        "component": "cmva-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Audio Services (app/services/audio/)\" is 9.87px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 88,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 9,
+      "explainer/browser-readability": 49,
+      "explainer/browser-diagram-fit": 11,
+      "explainer/browser-diagram-text": 11
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 21383,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

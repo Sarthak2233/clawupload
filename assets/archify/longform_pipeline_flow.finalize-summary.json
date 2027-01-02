@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/longform_pipeline_flow.workflow.json",
+    "sha256": "222f58337728ea76dae99921793e1e9c5c00f27d17d5d09e8bf90f30516fc369",
+    "bytes": 3688
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/longform_pipeline_flow.html",
+    "sha256": "f5e0f3b5e8bcefbe9adbfa9ce264eba4e0926fa203ff78be3fd4437f30a950ac",
+    "bytes": 871379
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/longform_pipeline_flow.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/longform_pipeline_flow.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/longform_pipeline_flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3829,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/control_plane_and_state.architecture.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/control_plane_and_state.svg",
+      "bytes": 230409,
+      "sha256": "f3267609dfb5db7b1b9216654eefe4c2fa169358528c2e4ac0296f88781d0010",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 230409,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

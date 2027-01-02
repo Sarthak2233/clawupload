@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "standard",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+    "sha256": "5a57af89f476ce3dba52605e8668f4b66e1cb4be5e8ed6f7c994f2f62fed7e56",
+    "bytes": 3296
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+    "sha256": "7aac22d51950cfe05df64f2b8aa949f627dd5e288082192513a56609280ac2f1",
+    "bytes": 3057151
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.finalize-summary.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5810,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "version": 2,
+  "title": "LangGraph Dual-Thread Execution & Human Interrupt Map \u2014 Guided Walkthrough",
+  "intro": "Step through LangGraph Dual-Thread Execution & Human Interrupt Map from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "CinemaCrewGraph (thread: run_id)",
+      "points": [
+        {
+          "anchor": "screenwriter",
+          "title": "screenwriter",
+          "text": "CinemaCrewGraph node 1: drafts the episode screenplay honoring story_format (standalone/limited_series/episodic), episode_log.yaml, and pinned plot mandates.",
+          "caption": "build_beat_sheet",
+          "code": {
+            "node": "screenwriter",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "cast_reconcile",
+          "title": "cast_reconcile",
+          "text": "CinemaCrewGraph node 2: reconciles crew-suggested extras with locked canon, protecting authority='creator' cast and soft-retiring unused ai_auto characters.",
+          "caption": "auto_cast_policy",
+          "via": "g1",
+          "code": {
+            "node": "cast_reconcile",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "director_dp",
+          "title": "director_dp",
+          "text": "CinemaCrewGraph node 3: converts scenes into DoP camera shots (lens, angle, lighting, duration) with zoom_ratio=0.0 default.",
+          "caption": "build_shot_list",
+          "via": "g3",
+          "code": {
+            "node": "director_dp",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "script_supervisor",
+          "title": "script_supervisor",
+          "text": "CinemaCrewGraph node 4: checks continuity across props, wardrobe, locations, and timeline against scene_state_ledger.json.",
+          "caption": "audit_continuity",
+          "via": "g4",
+          "code": {
+            "node": "script_supervisor",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "cost_gate",
+          "title": "cost_gate",
+          "text": "CinemaCrewGraph node 5: estimates provider-aware render cost before allowing any video/GPU spend.",
+          "caption": "provider-aware cap",
+          "via": "g5",
+          "code": {
+            "node": "cost_gate",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "human_story_approval",
+          "title": "human_story_approval",
+          "text": "Gate A interrupt(): pauses thread_id=run_id in output/cinema_graph.db until you approve the script, cast, and budget.",
+          "caption": "interrupt(Story)",
+          "via": "g7",
+          "code": {
+            "node": "human_story_approval",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    },
+    {
+      "title": "CinemaReviewLoop (thread: run_id:review)",
+      "points": [
+        {
+          "anchor": "critic",
+          "title": "critic",
+          "text": "CinemaReviewLoop node: inspects rendered frames and emits timestamped director notes in edit_notes_v*.json.",
+          "caption": "edit_notes_vN.json",
+          "via": "r1",
+          "code": {
+            "node": "critic",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "apply_cpu_patches",
+          "title": "apply_cpu_patches",
+          "text": "Applies $0 local FFmpeg patches into scene_XXX_patched.mp4 without overwriting original shots.",
+          "caption": "$0 FFmpeg edits",
+          "via": "r2",
+          "code": {
+            "node": "apply_cpu_patches",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "gpu_cost_gate",
+          "title": "gpu_cost_gate",
+          "text": "Estimates the exact GPU cost to regenerate only dirty_shots before pausing at the Repair Gate.",
+          "caption": "repair_jobs vs cap",
+          "via": "r3",
+          "code": {
+            "node": "gpu_cost_gate",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "human_repair_approval",
+          "title": "human_repair_approval",
+          "text": "Repair interrupt() on thread_id=f'{run_id}:review': pauses by default (auto_reedit_gpu=False) for human sign-off before re-rendering on GPU.",
+          "caption": "interrupt(Repair)",
+          "via": "r4",
+          "code": {
+            "node": "human_repair_approval",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "rerender_dirty_shots",
+          "title": "rerender_dirty_shots",
+          "text": "Regenerates only shots flagged dirty, reusing all clean cached scene_XXX.png and scene_XXX.mp4 files.",
+          "caption": "dirty_shots only",
+          "via": "r5",
+          "code": {
+            "node": "rerender_dirty_shots",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "mark_done",
+          "title": "passed / max_passes",
+          "text": "Terminal state reached when critique passes or max_review_passes=2 hard cap finishes.",
+          "caption": "max_review_passes=2",
+          "via": "r6",
+          "code": {
+            "node": "mark_done",
+            "source": 0,
+            "fromLine": 20,
+            "toLine": 36
+          }
+        }
+      ]
+    },
+    {
+      "title": "Interrupt / Stop",
+      "points": [
+        {
+          "anchor": "cast_pause",
+          "title": "awaiting_casting",
+          "text": "Pauses the run when a new casting proposal needs confirmation in the Casting Room before proceeding.",
+          "caption": "Casting Room lock",
+          "via": "g2",
+          "code": {
+            "node": "cast_pause",
+            "source": 0,
+            "fromLine": 40,
+            "toLine": 56
+          }
+        },
+        {
+          "anchor": "cap_block",
+          "title": "blocked_budget_cap",
+          "text": "Hard safety stop triggered if estimated render spend exceeds your configured cap or RunPod max_session_usd.",
+          "caption": "Over provider cap",
+          "via": "g6",
+          "code": {
+            "node": "cap_block",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    }
+  ]
+}

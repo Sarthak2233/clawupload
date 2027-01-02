@@ -37,11 +37,21 @@ def clear_pipeline_temps() -> int:
     scene-index-keyed images/clips/audio from a previous run.
     """
     removed = 0
+    scoped = constants.active_channel_scope() is not None
     temp_dirs = (
-        constants.TEMP_IMAGES_DIR,
-        constants.TEMP_AUDIO_DIR,
-        constants.TEMP_CLIPS_DIR,
-        constants.TEMP_SCRIPTS_DIR,
+        (
+            constants._scoped_temp("images"),
+            constants._scoped_temp("audio"),
+            constants._scoped_temp("clips"),
+            constants._scoped_temp("scripts"),
+        )
+        if scoped
+        else (
+            constants.TEMP_IMAGES_DIR,
+            constants.TEMP_AUDIO_DIR,
+            constants.TEMP_CLIPS_DIR,
+            constants.TEMP_SCRIPTS_DIR,
+        )
     )
     for path in temp_dirs:
         n = _wipe_dir_contents(path)
@@ -51,8 +61,15 @@ def clear_pipeline_temps() -> int:
         os.makedirs(path, exist_ok=True)
 
     working = (
-        (constants.OUTPUT_LONG_DIR, "long.mp4"),
-        (constants.OUTPUT_SHORTS_DIR, "short.mp4"),
+        (
+            (constants._scoped_output("long"), "long.mp4"),
+            (constants._scoped_output("shorts"), "short.mp4"),
+        )
+        if scoped
+        else (
+            (constants.OUTPUT_LONG_DIR, "long.mp4"),
+            (constants.OUTPUT_SHORTS_DIR, "short.mp4"),
+        )
     )
     for directory, filename in working:
         target = os.path.join(directory, filename)

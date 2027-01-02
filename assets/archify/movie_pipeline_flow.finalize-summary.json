@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/movie_pipeline_flow.workflow.json",
+    "sha256": "1418847b8c13b862b73e8525353d0123156c07af8aa7474cf4aa100e0fa7bd80",
+    "bytes": 3788
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/movie_pipeline_flow.html",
+    "sha256": "20bb807d4acf7025a63e2ab4ec1851c732ec5494d60afb3226cff139d320e1d3",
+    "bytes": 876239
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/movie_pipeline_flow.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/movie_pipeline_flow.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/movie_pipeline_flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4529,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

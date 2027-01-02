@@ -3,25 +3,33 @@
 Full operator documentation (all control planes, commands, recipes, troubleshooting) lives in one place:
 
 * **[docs/OPERATIONS_MANUAL.md](docs/OPERATIONS_MANUAL.md)** — especially **§2 First-time setup** and **§11 Recipes**.
-* **[docs/multi_channel_operations_guide.md](docs/multi_channel_operations_guide.md)** — **Multi-Channel OAuth & topic-file Shorts Guide**.
+* **[docs/multi_channel_operations_guide.md](docs/multi_channel_operations_guide.md)** — **Multi-Channel OAuth, per-channel folders & topic-file Shorts Guide**.
 
-Minimal first pass (topic file → Shorts):
+## Get secrets first (pick one)
 
-```Get secrets first./venv/bin/python scripts/youtube_oauth_setup.py -c TOPICSDIGEST```
+- **CLI (local browser):**
+  ```bash
+  ./venv/bin/python scripts/youtube_oauth_setup.py -c TOPICSDIGEST
+  ```
+- **Web UI (Tailscale PWA):** Start the Control API (`docker compose up -d control_api` or `PYTHONPATH=app python -m control_api.main`), open `http://<host>:8080/app/`, unlock with `CONTROL_API_BEARER_TOKEN`, and use **More → Setup** (**New channel** or **Keys for `<CHANNEL>`**).
+
+## Minimal first pass (topic file → Shorts)
 
 ```bash
 ./run.sh setup
 ./run.sh status
-# Ensure topics/shorts_TECH.txt has at least one unused topic
+# Ensure topics/shorts_TOPICSDIGEST.txt has at least one unused topic
 ./run.sh run --pipeline shorts --channel TOPICSDIGEST --from-file
 ```
 
-Single-topic Shorts (skips the topics file queue):
+Single-topic Shorts with custom AI script instructions (skips the topics file queue):
 
 ```bash
 ./run.sh run --pipeline shorts \
   --channel TOPICSDIGEST \
-  --topic "Three Vim Shortcuts That Save 10 Minutes a Day"
+  --topic "What if the smartest species on Earth isn't human and never went extinct?" \
+  --prompt-override "$(cat ./script.txt)" \
+  --num-images 4 --num-videos 2
 ```
 
 Long video with explicit scene/image counts (mins: scenes ≥ 8, images ≥ 4, images ≤ scenes):

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5fdc6c63-197a-45d5-b5e1-95a7b251a083",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/content_media_video_audio_services.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/content_media_video_audio_services.html",
+  "specification": {
+    "sha256": "ef3efa0f2bf5d9bf6f1039194db192fbb5e5218c7cd524ec041dda2958e9f634",
+    "bytes": 20651
+  },
+  "artifact": {
+    "sha256": "35d2cdbf697135977a5723a11463759c718501d355642308460cbefa6db473e6",
+    "bytes": 920197
+  }
+}

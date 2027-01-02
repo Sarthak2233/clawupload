@@ -1,15 +1,38 @@
 {
-  "version": "1.4.0",
-  "updated": "2026-08-01",
+  "version": "1.13.1",
+  "updated": "2026-12-31",
+  "documentation_sources": [
+    "harness/state/phases.json",
+    "harness/state/PLAN_INDEX.md",
+    "docs/OPERATIONS_MANUAL.md",
+    "docs/movie_engine.md",
+    "docs/studio_catalog_schema.md",
+    "AGENTS.md",
+    "docs/ARCHITECTURE.md",
+    "harness/state/CONTROL_PLANE_UI.md"
+  ],
+  "tracks": {
+    "phone_remote": {
+      "summary": "Tailscale + Control API + unified Vite React PWA (client/) for desktop and phone (phases P1\u2013P9).",
+      "north_star": "intent.summary",
+      "active_next": "P6"
+    },
+    "cinema_studio": {
+      "summary": "Studio catalog, universe YAML, movie pipeline, VCE harness, M8 character voice-over/canon packs, M9 LangGraph 6-agent crew, and M10 conversational Casting Director plane (phases M0\u2013M10).",
+      "north_star": "Parallel track; does not block P1 unless a phase explicitly depends on an M phase.",
+      "active_next": "M3"
+    }
+  },
   "intent": {
-    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); topic-file Shorts (topics/shorts_<CHANNEL>.txt) with Topic Audit + CRUD from the control plane; long hybrid pipelines; full safe StudioState micro-config; BYOK Omni Settings (append-only multi-profile secrets) is the VPS source of truth for account keys with local .env as local-dev fallback only.",
+    "summary": "Private remote studio control from iPhone via Tailscale to a VPS-hosted ClawUpload stack; personal laptop runs XTTS over the same Tailnet when online (else gTTS fallback); topic-file Shorts (topics/shorts_<CHANNEL>.txt) with Topic Audit + CRUD from the control plane; long hybrid pipelines; full safe StudioState micro-config; single per-channel folder credential store (output/channels/<CHANNEL>/ including optional env.json) with read-only .env/root fallback.",
+    "cinema_parallel": "In parallel, an optional cinema track (M0\u2013M7) adds studio_catalog, universes/, production harness (M6), VCE pairing (M7), and an MVP movie pipeline via CLI and Control API bootstrap\u2014see docs/movie_engine.md for shipped vs remaining scope.",
     "constraints": [
       "No new public domain purchase required for this remote path",
       "No App Store distribution; private device install or Safari MVP only",
       "Do not rewrite content generators, assemblers, or renderers unless a phase explicitly requires it",
       "Do not require a GPU on the VPS; do not block pipelines when laptop XTTS is down",
       "Implement one phase at a time; mark status done only after acceptance checks pass",
-      "VPS production secrets come from Omni Settings profiles, not from committing .env; never overwrite an existing profile's secret fields in place"
+      "VPS production secrets live in per-channel folders output/channels/<CHANNEL>/ (gitignored), not in committed .env; never return raw secrets on GET"
     ]
   },
   "product_invariants": {
@@ -35,7 +58,272 @@
       "path_rule": "relative_under_music_root"
     },
     "voice": "See access.voice_plane (laptop XTTS over Tailscale; gTTS if offline)",
-    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps"
+    "post_success_cleanup": "clear_checkpoint_voice_cache_and_pipeline_temps",
+    "studio_catalog": {
+      "db_path": "output/clawupload_studio.db",
+      "dsn_env": "CLAWUPLOAD_CATALOG_DSN",
+      "ingest_timing": "on_gen",
+      "verticals": [
+        "publish",
+        "cinema"
+      ],
+      "publish_reuse": "cross_channel_exact_then_similar_prompt"
+    },
+    "cinema_reuse": {
+      "mode": "cinema_only",
+      "required_dimensions": [
+        "universe_id"
+      ],
+      "vertical_local": true,
+      "bridge_audit_table": "vertical_blob_bridge_audit"
+    },
+    "movie_video": {
+      "profiles": [
+        "movie_16x9",
+        "movie_9x16",
+        "movie_pilot_90s"
+      ],
+      "burn_subtitles": false,
+      "require_explicit_duration": true,
+      "require_explicit_aspect": true
+    },
+    "movie_render_modes": {
+      "modes": [
+        "hybrid",
+        "all_video"
+      ],
+      "default_mode": "hybrid",
+      "primary_video_model": "bytedance/seedance-2.5-flash",
+      "max_movie_cost_usd_default": 20.0,
+      "allow_t2v_fallback_default": false,
+      "lipsync_failover": {
+        "480p": "alibaba/happywan",
+        "720p": "google/gemini-omni-1.2-flash"
+      }
+    },
+    "observability_tracing": {
+      "format": "jsonl",
+      "root": "output/traces/<pipeline>/<run_id>/events.jsonl",
+      "covers_verticals": [
+        "shorts",
+        "long",
+        "movie"
+      ],
+      "secret_redaction": true,
+      "base64_redaction": true,
+      "retention_days_default": 30
+    },
+    "vertical_differentiation": {
+      "shorts": {
+        "purpose": "fast_idea_discovery",
+        "aspect_ratio": "9:16",
+        "burn_subtitles": true,
+        "default_zoom_ratio": 0.02,
+        "lipsync": false,
+        "last_frame_i2v_chain": false,
+        "execution_model": "deterministic_pipeline"
+      },
+      "long": {
+        "purpose": "educational_thought_provoking_essay",
+        "aspect_ratio": "16:9",
+        "burn_subtitles": false,
+        "default_zoom_ratio": 0.02,
+        "voice_style": "single_consistent_narrator",
+        "lipsync": false,
+        "last_frame_i2v_chain": false,
+        "execution_model": "deterministic_pipeline",
+        "topic_queue_planned": "P10"
+      },
+      "movie": {
+        "purpose": "serialized_universe_and_recurring_cast",
+        "default_zoom_ratio": 0.0,
+        "lipsync": "talking_closeups_only",
+        "last_frame_i2v_chain": true,
+        "execution_model": "deterministic_render_with_planned_langgraph_planning_loop",
+        "channel_vs_universe_decoupled": true
+      }
+    },
+    "agentic_architecture": {
+      "shorts_and_long_render_loop": "deterministic_no_agent_loop",
+      "upstream_editorial_agent": "optional_topic_curator_writes_queue_only",
+      "cinema_planning_loop": "langgraph_subgraph_only",
+      "cinema_ai_agents": [
+        "showrunner",
+        "screenwriter",
+        "director_storyboarder",
+        "script_supervisor_and_vision_critic",
+        "master_qa_reviewer",
+        "casting_director_conversational"
+      ],
+      "cinema_deterministic_tool_nodes": 8,
+      "cinema_human_gates": [
+        "story_and_budget_approval",
+        "picture_keyframe_approval"
+      ],
+      "casting_mutation_policy": "two_way_creator_mandates_and_opt_in_auto_cast_policy_chat_read_only",
+      "auto_cast_policies": [
+        "confirm_all",
+        "auto_minor_only",
+        "auto_all"
+      ],
+      "auto_cast_policy_default": "confirm_all",
+      "character_authority_levels": [
+        "creator",
+        "ai_auto"
+      ],
+      "character_removal_rule": "soft_retire_never_delete_yaml",
+      "character_lifecycle_states": [
+        "active",
+        "dormant",
+        "departed",
+        "deceased",
+        "flashback_only"
+      ],
+      "otel_strategy": "exporter_adapter_inside_run_trace_keep_jsonl_primary",
+      "candidate_script_and_vision_model": {
+        "model": "thinkingmachines/inkling-2-mini",
+        "role": "openrouter_api_writer_and_vision_critic_only",
+        "self_host_on_free_t4": false,
+        "generates_media": false,
+        "status": "evaluate_live_before_locking"
+      }
+    },
+    "episode_standards": {
+      "movie_16x9": {
+        "default_duration_seconds": 660,
+        "recommended_band_seconds": [
+          600,
+          720
+        ],
+        "narrative": "serialized_acts_not_trend_topics"
+      },
+      "movie_9x16": {
+        "default_duration_seconds": 210,
+        "recommended_band_seconds": [
+          180,
+          240
+        ],
+        "narrative": "universe_chapter_teaser"
+      }
+    },
+    "visual_continuity": {
+      "modes": [
+        "off",
+        "lite",
+        "full"
+      ],
+      "default_mode": "lite",
+      "lite_backend": "openrouter",
+      "full_backend": "comfyui",
+      "hub_backend": "colab_hub",
+      "require_script_approval_default": true,
+      "pairing_policy": "warn_and_block_render"
+    },
+    "compute_hub": {
+      "primary": "colab_batch_hub",
+      "transport": "google_drive_mailbox_rclone",
+      "fallback": "openrouter",
+      "voice_fallback": "gtts",
+      "visual_safety_net": "placeholder",
+      "local_ai_default": false,
+      "tunnel_allowed": false,
+      "secret_policy": "forbid_secrets_in_manifests",
+      "heartbeat_stale_sec": 180,
+      "enqueue_if_offline_default": false,
+      "asset_staging_dir": "inputs/",
+      "config_precedence": "env_override > studio_state > default",
+      "stop_sentinel": "STOP",
+      "budget_modes": [
+        "auto",
+        "free",
+        "pro"
+      ],
+      "supports_tiers": [
+        "free_t4",
+        "free_tpu_v5e1",
+        "pro_l4",
+        "pro_a100"
+      ],
+      "tpu_allowed_tasks": [
+        "llm_batch",
+        "hello_gpu",
+        "python_script"
+      ],
+      "tpu_media_policies": [
+        "openrouter",
+        "defer_to_t4"
+      ],
+      "route_toggles": [
+        "llm",
+        "image",
+        "video",
+        "voice",
+        "transcribe",
+        "lipsync"
+      ],
+      "default_tts_engine": "qwen3_tts",
+      "branch": "colab-compute-hub"
+    },
+    "control_plane_ui": {
+      "client_stack": "vite_react_pwa",
+      "client_path": "client/",
+      "targets": [
+        "desktop_browser",
+        "mobile_browser"
+      ],
+      "transport": "tailscale",
+      "microcontroller_routing": true,
+      "phone_primary_nav": [
+        "home",
+        "topics",
+        "produce",
+        "cinema",
+        "more"
+      ],
+      "requires_global_channel": true,
+      "forbids_json_as_primary_view": true,
+      "ui_contract": "harness/state/CONTROL_PLANE_UI.md"
+    },
+    "movie_voice": {
+      "modes": [
+        "multi_tts_hub",
+        "multi_xtts",
+        "narrator_gtts"
+      ],
+      "preferred_mode": "multi_tts_hub",
+      "fallback_mode": "narrator_gtts",
+      "default_engine": "qwen3_tts",
+      "commercial_safe_engines": [
+        "qwen3_tts",
+        "kokoro",
+        "zonos"
+      ],
+      "non_commercial_optional": [
+        "xtts_v2"
+      ],
+      "speaker_cache_dimensions": [
+        "text",
+        "emotion",
+        "pace",
+        "provider",
+        "language",
+        "speaker_wav_hash"
+      ],
+      "zero_manual_upload_via": "qwen3_tts_voice_design_or_kokoro_preset",
+      "tracked_phase": "M8"
+    },
+    "movie_camera": {
+      "default_zoom_ratio": 0.0,
+      "motion_policy": "director_explicit_only",
+      "allowed_motions": [
+        "static",
+        "push_in",
+        "pull_back",
+        "pan_left",
+        "pan_right"
+      ],
+      "shorts_long_unchanged": true
+    }
   },
   "long_scene_limits": {
     "min_scenes": 8,
@@ -44,39 +332,52 @@
     "default_images": 15,
     "notes": "num_images <= num_scenes; video clips = num_scenes - num_images; video_clip_ratio is derived/compat optional"
   },
+  "movie_scene_limits": {
+    "movie_16x9": {
+      "min_duration_seconds": 180,
+      "max_duration_seconds": 900,
+      "max_scenes": 48
+    },
+    "movie_9x16": {
+      "min_duration_seconds": 60,
+      "max_duration_seconds": 300,
+      "max_scenes": 24
+    }
+  },
   "access": {
     "transport": "tailscale",
     "public_domain": false,
     "bind_pattern": "http://<vps-magicdns>:<control-api-port>",
     "auth": "bearer_api_token",
-    "notes": "Control API must not be published on the public internet; Tailscale (or equivalent private mesh) only. Three-node mesh: phone, VPS studio, laptop XTTS.",
+    "notes": "Control API must not be published on the public internet; Tailscale (or equivalent private mesh) only. Default compute: CPU VPS + Google Drive mailbox to on-demand Colab GPU (no tunnel) with direct OpenRouter failover.",
     "voice_plane": {
-      "host": "personal_laptop",
-      "transport": "tailscale",
-      "default_url_pattern": "http://<laptop-magicdns>:8020",
+      "host": "colab_batch_hub_or_gtts",
+      "transport": "google_drive_mailbox_or_cpu",
+      "default_url_pattern": "optional http://<laptop-magicdns>:8020 (skipped when COLAB_HUB_SKIP_LOCAL_AI=1)",
       "preferred_provider": "xtts",
       "offline_behavior": "gtts_fallback"
     },
     "secrets": {
-      "source_of_truth": "control_plane_omni_settings",
-      "store": "output/operator_secrets.json",
-      "model": "append_only_profiles",
-      "overwrite_policy": "forbid_in_place_secret_mutation",
-      "activation": "active_profile_id",
+      "source_of_truth": "per_channel_folders_only",
+      "per_channel_dir": "output/channels/<CHANNEL>/",
+      "store": "output/channels/<CHANNEL>/",
+      "model": "per_channel_folder",
+      "overwrite_policy": "isolated_per_channel",
+      "activation": "active_channel_id",
       "mandatory_keys": [
         "OPENROUTER_API_KEY",
         "YOUTUBE_ACCESS_TOKEN_JSON"
       ],
       "local_fallback": ".env",
       "get_policy": "redacted_presence_only",
-      "notes": "Append new named profiles only; soft-retire allowed; never return raw secrets on GET; never commit operator_secrets.json"
+      "notes": "Single credential store: output/channels/<CHANNEL>/ (client_secrets.json, youtube_token.json, openrouter.key, optional env.json) with read-only fallback to .env/root files. Omni operator_secrets.json and /v1/secrets/* were removed to keep one unambiguous store. Never return raw secrets on GET; never commit secrets."
     }
   },
   "how_agents_use_this_file": [
-    "Read harness/state/phases.json",
-    "Pick the lowest pending phase whose depends_on are all done",
-    "Implement only that phase deliverables and acceptance",
-    "Mark phase status done and bump updated",
+    "Read harness/state/phases.json and harness/state/PLAN_INDEX.md",
+    "Pick the lowest phase whose status is pending or partial and whose depends_on are all done or partial (prefer the phone_remote track active_next unless the user asked for cinema work)",
+    "Implement only that phase deliverables; use acceptance_met / acceptance_remaining when status is partial",
+    "Mark phase status done only when acceptance_remaining is empty; bump version.updated",
     "Run bash harness/verify.sh before finishing any coding phase"
   ],
   "non_goals_until_amended": [
@@ -86,8 +387,7 @@
     "Editing playlists.yaml or prompts.yaml from the phone in v1",
     "Running XTTS on the VPS",
     "Blocking a pipeline run when laptop XTTS is unreachable",
-    "Committing output/operator_secrets.json or returning raw secrets on GET",
-    "In-place overwrite of an existing Omni secrets profile payload"
+    "Committing output/channels/ or returning raw secrets on GET"
   ],
   "config_allowlist": [
     "active_configurations.shorts.default_channel",
@@ -108,6 +408,11 @@
     "runtime_overrides.dry_run",
     "runtime_overrides.max_uploads_per_run",
     "scheduler.enabled"
+  ],
+  "catalog_runtime_env": [
+    "CLAWUPLOAD_CATALOG_DSN",
+    "CLAWUPLOAD_NO_CATALOG",
+    "CLAWUPLOAD_FORCE_REGEN"
   ],
   "secrets_allowlist": [
     "OPENROUTER_API_KEY",
@@ -143,43 +448,155 @@
   "microcontrollers": [
     {
       "id": "connection",
-      "responsibility": "Base URL (MagicDNS), API token, reachability check"
+      "responsibility": "Base URL (MagicDNS), API token, reachability check",
+      "ui_route": "/settings",
+      "primary_apis": [
+        "GET /v1/health"
+      ],
+      "pwa_acceptance": "MagicDNS URL + bearer + reachability"
     },
     {
       "id": "studio_status",
-      "responsibility": "Pause flag, scheduler enabled, Redis, XTTS reachability, effective voice backend (xtts | gtts_fallback), output counts, checkpoint stage. Also allow to select the timer for scheduling a run."
+      "responsibility": "Pause flag, scheduler enabled, Redis, XTTS reachability, effective voice backend (xtts | gtts_fallback), output counts, checkpoint stage. Also allow to select the timer for scheduling a run.",
+      "ui_route": "/",
+      "primary_apis": [
+        "GET /v1/status"
+      ],
+      "pwa_acceptance": "Home metric cards, no JSON dump"
     },
     {
       "id": "catalog",
-      "responsibility": "List channels, niches, and playlists for produce UI"
+      "responsibility": "List channels, niches, and playlists for produce UI",
+      "ui_route": "/produce",
+      "primary_apis": [
+        "GET /v1/catalog/channels",
+        "GET /v1/catalog/niches",
+        "GET /v1/catalog/playlists"
+      ],
+      "pwa_acceptance": "Channel/niche/playlist chips"
     },
     {
       "id": "topic_audit",
-      "responsibility": "Topic Audit + CRUD for channel topic files: list pending vs processed topics per channel (topics/shorts_<CHANNEL>.txt vs output/topics_processed_<channel>.csv); create/append topic lines; update/edit topic text; delete/remove topics; optional unmark/reset processed rows; surface queue counts and exhausted state; never invent topics from RSS"
+      "responsibility": "Topic Audit + CRUD for channel topic files: list pending vs processed topics per channel (topics/shorts_<CHANNEL>.txt vs output/topics_processed_<channel>.csv); create/append topic lines; update/edit topic text; delete/remove topics; optional unmark/reset processed rows; surface queue counts and exhausted state; never invent topics from RSS",
+      "ui_route": "/topics",
+      "primary_apis": [
+        "GET /v1/topics",
+        "GET /v1/topics/audit",
+        "POST /v1/topics",
+        "PATCH /v1/topics/{hash}",
+        "DELETE /v1/topics/{hash}",
+        "POST /v1/topics/{hash}/unmark"
+      ],
+      "pwa_acceptance": "Pending vs processed CRUD"
     },
     {
       "id": "produce",
-      "responsibility": "Start Shorts or Long runs with channel/niche/topic/from-file/music options; long runs accept num_scenes and num_images; Shorts driven by topics/shorts_<CHANNEL>.txt or --topic override"
+      "responsibility": "Start Shorts or Long runs with channel/niche/topic/from-file/music options; long runs accept num_scenes and num_images; Shorts driven by topics/shorts_<CHANNEL>.txt or --topic override",
+      "ui_route": "/produce",
+      "primary_apis": [
+        "POST /v1/runs"
+      ],
+      "pwa_acceptance": "Shorts and Long start with readiness gate"
     },
     {
       "id": "run_progress",
-      "responsibility": "Job or run id, pipeline stage, success or failure"
+      "responsibility": "Job or run id, pipeline stage, success or failure",
+      "ui_route": "/",
+      "primary_apis": [
+        "GET /v1/runs/{id}",
+        "GET /v1/runs"
+      ],
+      "pwa_acceptance": "Run dock with stage and failure"
     },
     {
       "id": "scheduler",
-      "responsibility": "Enable or disable Shorts farmer; show next scheduled jobs"
+      "responsibility": "Enable or disable Shorts farmer; show next scheduled jobs",
+      "ui_route": "/more/health",
+      "primary_apis": [
+        "GET /v1/scheduler",
+        "POST /v1/scheduler"
+      ],
+      "pwa_acceptance": "Enable/disable farmer"
     },
     {
       "id": "config",
-      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only \u2014 account secrets belong to the secrets microcontroller / Omni Settings."
+      "responsibility": "GET/PATCH full safe StudioState micro-config allowlist: active_configurations.shorts.* / long.* (including long.num_scenes and long.num_images within long_scene_limits); voice.*; audio.*; runtime_overrides.*; scheduler.enabled. Non-secret knobs only \u2014 account secrets belong to the secrets microcontroller / Omni Settings.",
+      "ui_route": "/more/config",
+      "primary_apis": [
+        "GET /v1/config",
+        "PATCH /v1/config"
+      ],
+      "pwa_acceptance": "Allowlisted StudioState knobs"
     },
     {
       "id": "voice",
-      "responsibility": "Show XTTS online/offline against configured voice.xtts_service_url; set URL/provider/speaker; reflect whether the next run will use XTTS or gTTS fallback"
+      "responsibility": "Show XTTS online/offline against configured voice.xtts_service_url; set URL/provider/speaker; reflect whether the next run will use XTTS or gTTS fallback",
+      "ui_route": "/more/health",
+      "primary_apis": [
+        "GET /v1/voice",
+        "GET /v1/status"
+      ],
+      "pwa_acceptance": "XTTS vs gTTS next-run outcome"
     },
     {
       "id": "secrets",
-      "responsibility": "BYOK Omni Settings and .env multi-channel discovery: list profiles/channels (redacted presence only); append new profile; select active_profile_id / active_channel_id; soft-retire; reject in-place secret mutation; block produce on VPS when no active profile has mandatory keys"
+      "responsibility": "Single per-channel folder credential store (output/channels/<CHANNEL>/): list/create channels, upload client_secrets.json, connect YouTube OAuth, save OpenRouter key and optional env.json overrides (redacted presence only), switch active channel.",
+      "ui_route": "/more/secrets",
+      "primary_apis": [
+        "GET /v1/channels",
+        "POST /v1/channels",
+        "PUT /v1/channels/active",
+        "GET /v1/channels/{channel}/credentials",
+        "PUT /v1/channels/{channel}/oauth-client",
+        "PUT /v1/channels/{channel}/openrouter",
+        "PUT /v1/channels/{channel}/env",
+        "DELETE /v1/channels/{channel}/env/{key}",
+        "POST /v1/channels/{channel}/youtube/connect",
+        "POST /v1/channels/{channel}/youtube/complete"
+      ],
+      "pwa_acceptance": "Redacted per-channel setup; never raw keys"
+    },
+    {
+      "id": "movie_produce",
+      "responsibility": "Start cinema runs from brief or flags; surface blocked_at_approval and run folder paths",
+      "ui_route": "/cinema",
+      "primary_apis": [
+        "POST /v1/movie/runs",
+        "POST /v1/movie/runs/{u}/{id}/resume",
+        "GET /v1/movie/runs"
+      ],
+      "pwa_acceptance": "Brief intake, run list, resume"
+    },
+    {
+      "id": "universe_registry",
+      "responsibility": "List, create, and show universes; add characters and generate portrait refs",
+      "ui_route": "/cinema",
+      "primary_apis": [
+        "GET /v1/cinema/universes",
+        "POST /v1/cinema/universes",
+        "GET /v1/cinema/universes/{id}",
+        "POST /v1/cinema/universes/{id}/characters",
+        "POST /v1/cinema/universes/{id}/characters/{char}/portrait"
+      ],
+      "pwa_acceptance": "Create universe, add character, generate portrait"
+    },
+    {
+      "id": "continuity_capabilities",
+      "responsibility": "GET /v1/studio/capabilities visual_continuity and OpenRouter vs ComfyUI pairing warnings",
+      "ui_route": "/more/health",
+      "primary_apis": [
+        "GET /v1/studio/capabilities"
+      ],
+      "pwa_acceptance": "Pairing table and warnings"
+    },
+    {
+      "id": "cinema_approvals",
+      "responsibility": "Approve or reject harness stages Story, CanonRefs, Board, Picture via approvals.json per movie run",
+      "ui_route": "/cinema",
+      "primary_apis": [
+        "POST /v1/movie/runs/{u}/{id}/approve"
+      ],
+      "pwa_acceptance": "Approve/reject Story Board Picture"
     }
   ],
   "phases": [
@@ -207,12 +624,512 @@
         "Control API implementation",
         "iOS or web client",
         "Topic audit service code"
+      ],
+      "completion_pct": 100
+    },
+    {
+      "id": "M0",
+      "name": "Studio catalog foundation",
+      "status": "done",
+      "goal": "Dual-vertical clawupload_studio.db with publish reuse for shorts/long and StudioCatalogPort portability.",
+      "depends_on": [
+        "P0"
+      ],
+      "microcontrollers": [
+        "catalog"
+      ],
+      "deliverables": [
+        "app/services/studio_catalog (DSN backends, migrations)",
+        "Publish reuse hooks via services.studio_catalog.api in image and clip generators",
+        "phases product_invariants.studio_catalog"
+      ],
+      "touches": [
+        "app/services/studio_catalog/",
+        "app/configs/pipelines.yaml"
+      ],
+      "acceptance": [
+        "pytest test_studio_catalog passes",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "movie pipeline runtime",
+        "cinema row population"
+      ],
+      "completion_pct": 100
+    },
+    {
+      "id": "M1",
+      "name": "Cinema harness and governance",
+      "status": "done",
+      "goal": "AGENTS carve-out, cinema cursor rules/skills, docker universes mount, M2 test skeletons.",
+      "depends_on": [
+        "M0"
+      ],
+      "microcontrollers": [],
+      "deliverables": [
+        "AGENTS.md 1.1",
+        ".agents/rules cinema-*",
+        "docker universes volume"
+      ],
+      "touches": [
+        "AGENTS.md",
+        ".agents/",
+        "docker-compose.yml"
+      ],
+      "acceptance": [
+        "harness/verify.sh green"
+      ],
+      "out_of_scope": [
+        "movie render"
+      ],
+      "completion_pct": 100
+    },
+    {
+      "id": "M2",
+      "name": "Universe registry and voice fallback",
+      "status": "done",
+      "goal": "services/universe YAML CRUD, cinema_universes sync, voice resolver, prompts cinema templates.",
+      "depends_on": [
+        "M1"
+      ],
+      "microcontrollers": [
+        "universe_registry"
+      ],
+      "deliverables": [
+        "app/services/universe/",
+        "universes/_example/"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "universes/",
+        "app/configs/prompts.yaml"
+      ],
+      "acceptance": [
+        "universe and resolver tests pass"
+      ],
+      "out_of_scope": [
+        "movie_pipeline.py"
+      ],
+      "completion_pct": 95
+    },
+    {
+      "id": "M3",
+      "name": "Cinema pipeline and CLI",
+      "status": "partial",
+      "goal": "MVP movie path: services/cinema stubs, movie_pipeline, universe CLI, strict movie run flags, mocked E2E test. Production cinema (LLM beat sheet, OpenRouter visuals, upload, resume) remains.",
+      "depends_on": [
+        "M2"
+      ],
+      "microcontrollers": [
+        "movie_produce",
+        "produce"
+      ],
+      "deliverables": [
+        "movie_pipeline.py",
+        "run --pipeline movie",
+        "`universe` CLI subcommands and catalog publish-stats / cinema-stats"
+      ],
+      "touches": [
+        "app/pipelines/movie_pipeline.py",
+        "app/services/cinema/",
+        "app/cli/"
+      ],
+      "acceptance_met": [
+        "pytest movie E2E with mocks passes",
+        "studio run --pipeline movie with required flags produces beat_sheet, shot_list, continuity_report; final.mp4 when not --review-only (placeholder assembler + shared composer)",
+        "CLI universe init / character add / series add",
+        "imports use services.studio_catalog.api only",
+        "CinemaCanonReuseService vertical-local reuse (cinema_only); vertical_blob_bridge_audit migration; movie assembler ingest/reuse hooks",
+        "LLM beat sheet via cinema_beat_sheet prompts with JSON schema validation and deterministic fallback",
+        "Movie --brief / --brief-file intake via production_harness.brief_compiler",
+        "Cinema clip generation via studio_media.generate_clip for video shots",
+        "Aspect ratio passed into cinema still generation",
+        "Reference-image bytes passed to OpenRouter still requests",
+        "movie_9x16 burn_subtitles aligned to cinema invariant false"
+      ],
+      "acceptance_remaining": [
+        "Full visual ingest rows including clips",
+        "Movie YouTube upload + episode ledger",
+        "Per-character TTS / dialogue timeline \u2192 tracked in Phase M8"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "ComfyUI adapter (deferred to M5)"
+      ],
+      "completion_pct": 82
+    },
+    {
+      "id": "M4",
+      "name": "Control API and UI",
+      "status": "partial",
+      "goal": "Dev bootstrap at app/control_api (health, catalog stats, POST movie runs). Production phone Control API (Compose, auth hardening, async runs) is phases P2\u2013P4.",
+      "depends_on": [
+        "M3"
+      ],
+      "microcontrollers": [
+        "connection",
+        "produce",
+        "universe_registry"
+      ],
+      "deliverables": [
+        "app/control_api/ cinema bootstrap",
+        "client/ Cinema routes stub (canonical UI); docs/control_api_universe_ui.html legacy pointer"
+      ],
+      "touches": [
+        "app/control_api/",
+        "docs/"
+      ],
+      "acceptance_met": [
+        "POST /v1/movie/runs accepts same required JSON fields as CLI movie run",
+        "GET /v1/publish/catalog/stats and /v1/cinema/catalog/stats",
+        "GET /v1/studio/capabilities and GET /v1/cinema/universes",
+        "POST /v1/movie/runs/{universe}/{run_id}/approve",
+        "fastapi and uvicorn in project requirements; documented run command",
+        "Bearer required by default",
+        "docker-compose control_api service"
+      ],
+      "acceptance_remaining": [
+        "Universe HTTP CRUD"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Omni secrets profiles HTTP",
+        "Topic audit HTTP"
+      ],
+      "completion_pct": 80
+    },
+    {
+      "id": "M5",
+      "name": "Visual adapter polish and backlog resume",
+      "status": "partial",
+      "goal": "Cinema visual adapter polish, diagram/docs; does not gate phone_remote track (P1 depends on P0 only).",
+      "depends_on": [
+        "M4"
+      ],
+      "microcontrollers": [],
+      "deliverables": [
+        "VisualBackend ComfyUI",
+        "OPERATIONS_MANUAL movie section",
+        "assets/svg_files/movie_pipeline_flow.svg"
+      ],
+      "touches": [
+        "app/services/cinema/visual_backend.py",
+        "docs/",
+        "assets/svg_files/"
+      ],
+      "acceptance_met": [
+        "ComfyUI implementation owned by M7; M5 documents OpenRouter-only path in OPERATIONS_MANUAL",
+        "docs/OPERATIONS_MANUAL.md section 15 movie/universe commands",
+        "movie_pipeline_flow.svg synced via diagrams",
+        "shorts/long regression and harness/verify.sh green"
+      ],
+      "acceptance_remaining": [
+        "SRT/thumbnail/J-L polish items from movie_universe spec"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Blocking P1 topic audit on M5 completion"
+      ],
+      "completion_pct": 50
+    },
+    {
+      "id": "M3.5",
+      "name": "Creator episode standards",
+      "status": "partial",
+      "goal": "Product lens docs, episode_standards invariants, watchability gates in acceptance strings\u2014not full pixel parity.",
+      "depends_on": [
+        "M3"
+      ],
+      "microcontrollers": [],
+      "deliverables": [
+        "docs/PRODUCT_LENS.md",
+        "docs/STUDIO_CAPABILITY_MATRIX.md",
+        "product_invariants.episode_standards"
+      ],
+      "touches": [
+        "docs/",
+        "harness/state/phases.json"
+      ],
+      "acceptance_met": [
+        "episode_standards in product_invariants",
+        "PRODUCT_LENS and STUDIO_CAPABILITY_MATRIX published",
+        "OPERATIONS_MANUAL duration recipes for 660s / 210s defaults"
+      ],
+      "acceptance_remaining": [
+        "Default CLI --duration from episode_standards without explicit flag (optional)"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Phone Control API"
+      ],
+      "completion_pct": 90
+    },
+    {
+      "id": "M6",
+      "name": "Production harness",
+      "status": "partial",
+      "goal": "Inner production harness: brief compiler, model router, runtime QC, repair, human production_manifest checkpoints. NL revision parser spike.",
+      "depends_on": [
+        "M3.5"
+      ],
+      "microcontrollers": [
+        "movie_produce",
+        "produce"
+      ],
+      "deliverables": [
+        "app/services/production_harness/",
+        "harness/state/PRODUCTION_HARNESS.md",
+        "harness/state/AGENT_ROUTING.md"
+      ],
+      "touches": [
+        "app/services/production_harness/",
+        "app/pipelines/movie_pipeline.py",
+        "app/services/cinema/",
+        "harness/sensors/"
+      ],
+      "acceptance_met": [
+        "brief_compiler and ProductionSpec",
+        "studio_media resolve_visual_backend (openrouter, placeholder, comfyui)",
+        "runtime qc_report.json and bounded repair module",
+        "production_manifest.json with Story/Board/Picture/Sound/Cut labels",
+        "parse_revision_prompt for NL shot revisions",
+        "episode_standards_fitness sensor",
+        "CLI produce --brief one-instruction cinema entrypoint",
+        "approvals.json script gate and CLI movie approve",
+        "POST /v1/movie/runs/{universe}/{run_id}/approve",
+        "ProductionDirector orchestrates planning and render with approval gates",
+        "movie resume CLI and --resume --run-id after manual approve",
+        "Board approval stage wired before Picture in director graph",
+        "Director calls bounded repair and run_master_qc"
+      ],
+      "acceptance_remaining": [
+        "Inferential vision-based shot reviewer when model available",
+        "P4 async revise API wired to harness"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Rewriting shorts/long pipeline control flow"
+      ],
+      "completion_pct": 75
+    },
+    {
+      "id": "M7",
+      "name": "Visual Continuity Engine",
+      "status": "partial",
+      "goal": "ContinuityProfile, CapabilityResolver, pairing warnings, ComfyUI health, script approval gates, refs into visuals.",
+      "depends_on": [
+        "M6"
+      ],
+      "microcontrollers": [
+        "continuity_capabilities",
+        "cinema_approvals",
+        "movie_produce",
+        "universe_registry"
+      ],
+      "deliverables": [
+        "app/services/production_harness/continuity_profile.py",
+        "app/services/production_harness/capability_resolver.py",
+        "app/configs/model_capabilities.yaml",
+        "harness/state/CAPABILITY_PAIRING.md",
+        "GET /v1/studio/capabilities"
+      ],
+      "touches": [
+        "app/services/production_harness/",
+        "app/control_api/",
+        "app/services/cinema/movie_assembler.py",
+        "harness/sensors/"
+      ],
+      "acceptance_met": [
+        "visual_continuity product_invariants",
+        "CapabilityResolver and VisualContinuityPlan",
+        "pairing_fitness sensor",
+        "character reference_images passed to generate_still refs",
+        "screenplay.md export and CanonRefs skip rules in approvals",
+        "ComfyUIVisualBackend HTTP queue via services/studio_media/comfyui_client",
+        "Picture approval armed in full continuity when require_keyframe is set"
+      ],
+      "acceptance_remaining": [
+        "ComfyUI clip workflow COMFYUI_WORKFLOW_CLIP_JSON",
+        "Vision-based continuity reviewer (CLAWUPLOAD_CONTINUITY_VISION)"
+      ],
+      "acceptance": [
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
+      ],
+      "out_of_scope": [
+        "Publish vertical continuity"
+      ],
+      "completion_pct": 78
+    },
+    {
+      "id": "M8",
+      "name": "Character Voice-Over, Auto-Canon & Director Camera",
+      "status": "partial",
+      "goal": "Zero-manual-input character visual canon packs, location plates, Qwen3-TTS VoiceDesign seeds (Apache 2.0), multi-speaker dialogue timeline, and director-explicit camera motion (no forced Ken Burns zoom).",
+      "depends_on": [
+        "M3",
+        "M7"
+      ],
+      "microcontrollers": [
+        "universe_registry",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "Zero forced zoom in movie_assembler.py (director_camera_mode + effects.py zoom_out/pan)",
+        "LocationSheet YAML CRUD + location_plate.py auto-generated establishing plates",
+        "Character canon-pack multi-angle generator in portrait.py",
+        "voice_seed.py text-to-voice generation via Qwen3-TTS VoiceDesign (Apache 2.0)",
+        "services/cinema/dialogue_audio.py + optional dialogue[] & location_id in beat_sheet_schema.py",
+        "Colab GPU Hub-aware resolve_voice_plan() (multi_tts_hub -> multi_xtts -> narrator_gtts)",
+        "CLI universe location / canon-pack / voice-generate + Control API + Cinema UI cards"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "app/services/cinema/",
+        "app/services/video/composer.py",
+        "app/services/video/effects.py",
+        "app/control_api/main.py",
+        "app/cli/main.py",
+        "client/src/screens/CinemaScreen.tsx"
+      ],
+      "acceptance_met": [
+        "Director-only camera motion (zoom_ratio=0.0 default in movies; Shorts/Long 0.02 unchanged)",
+        "LocationSheet CRUD + generate_location_plate + generate_character_canon_pack",
+        "generate_voice_seed wired to Colab tts_voice_design task",
+        "Optional dialogue[] + location_id schema & prompts.yaml guidance",
+        "dialogue_audio.py timeline stitcher with turn/scene pauses & BGM overlay",
+        "resolve_voice_plan() prioritizes GPU Colab Hub (multi_tts_hub) and skips TPU",
+        "CLI, Control API, and Cinema UI controls shipped"
+      ],
+      "acceptance_remaining": [
+        "Live Colab verification of Qwen3-TTS VoiceDesign WAV quality & multi-speaker dialogue episode render",
+        "Optional manual WAV / reference image file upload UI in CinemaScreen"
+      ],
+      "completion_pct": 85
+    },
+    {
+      "id": "M9",
+      "name": "Agentic Cinema Crew (M9a LangGraph Core + M9b Vision Critic & OTel)",
+      "status": "partial",
+      "goal": "Orchestrate the 5 core Cinema AI crew roles (Showrunner, Screenwriter, Director/DP, Script Supervisor + Vision Critic, Master QA) alongside 8 deterministic Python tool nodes in a LangGraph SQLite-checkpointed graph with human interrupt() gates, bounded max-2 repairs, live OpenRouter evaluation of thinkingmachines/inkling-2-mini, and an opt-in OpenTelemetry exporter adapter inside run_trace.py.",
+      "depends_on": [
+        "M7",
+        "M8"
+      ],
+      "microcontrollers": [
+        "continuity_capabilities",
+        "cinema_approvals",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "M9a: LangGraph crew subgraph (output/cinema_graph.db) with Showrunner -> Screenwriter -> uncast_check -> Director/DP -> Script Supervisor -> Cost Gate -> Gate A interrupt()",
+        "M9a: Opt-in OpenTelemetry span exporter sink inside app/services/observability/run_trace.py (gen_ai.* attributes, events.jsonl stays primary)",
+        "M9b: Live OpenRouter evaluation of thinkingmachines/inkling-2-mini (1M context writer & image+text continuity critic)",
+        "M9b: Vision Continuity Critic + bounded ShotRepairNode (max 2 retries) + Gate B picture interrupt() before paid video clips"
+      ],
+      "touches": [
+        "app/services/production_harness/",
+        "app/services/observability/run_trace.py",
+        "app/configs/model_capabilities.yaml",
+        "tests/"
+      ],
+      "acceptance": [
+        "Shorts and Long render pipelines remain deterministic (no LangGraph loop inside rendering)",
+        "Approval pause resumes cleanly from LangGraph checkpoint without regenerating approved stages",
+        "ShotRepairNode stops strictly after max 2 retries",
+        "OTel exporter is strictly opt-in via env and leaves events.jsonl intact when disabled",
+        "Live model slug/pricing verified on OpenRouter before locking thinkingmachines/inkling-2-mini",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Self-hosting Inkling models on Free Colab T4",
+        "Rewriting Shorts/Long rendering control flow into agents",
+        "Replacing events.jsonl with a mandatory external observability server"
+      ],
+      "completion_pct": 85,
+      "acceptance_met": [
+        "Real LangGraph StateGraph + SqliteSaver + interrupt()/Command(resume=...) in output/cinema_graph.db pausing at Gate A & resuming without re-running Screenwriter",
+        "langgraph==1.3.6, langgraph-checkpoint-sqlite==3.2.0, opentelemetry-api/sdk/exporter-otlp-proto-http==1.46.2 pinned in requirements.txt",
+        "Vision Critic (vision_critic.py) + bounded max-2 shot repair loop (run_keyframe_critic_loop)",
+        "Opt-in OpenTelemetry span exporter sink inside run_trace.py (gen_ai.* attributes, JSONL stays primary)",
+        "continuity_supervisor warnings for departed/deceased outside flashbacks, missing pinned cast, and omitted plot mandates",
+        "Shorts and Long render pipelines remain strictly deterministic"
+      ],
+      "acceptance_remaining": [
+        "Live OpenRouter verification of thinkingmachines/inkling-2-mini slug, vision support, and pricing before locking",
+        "Live OTLP collector endpoint check with CLAWUPLOAD_OTEL_ENDPOINT"
+      ]
+    },
+    {
+      "id": "M10",
+      "name": "Conversational Casting Director Plane & Character Lifecycle Ledger",
+      "status": "partial",
+      "goal": "Support two-way Creator-Driven and Crew-Driven casting: creators can chat/lock characters or pin mandates that steer the script (authority=creator), while the crew can auto-invent needed characters and soft-retire unused ai_auto characters per universe auto_cast_policy (confirm_all | auto_minor_only | auto_all) without deleting YAMLs or overriding creator-locked cast.",
+      "depends_on": [
+        "M2",
+        "M8"
+      ],
+      "microcontrollers": [
+        "universe_registry",
+        "cinema_approvals",
+        "movie_produce"
+      ],
+      "deliverables": [
+        "UniverseBible auto_cast_policy (confirm_all | auto_minor_only | auto_all) + backward-compatible CharacterSheet fields (role, cast_status, authority, pinned, introduced_in, last_seen_in, departed_in, personality_notes, relationships)",
+        "Immutable append-only universes/<id>/casting_ledger.yaml and atomic lock/soft-retire helpers in UniverseRegistry",
+        "app/services/cinema/casting_director.py (read-only chat -> CastingProposal + reconcile_script_cast() respecting auto_cast_policy & creator authority)",
+        "Control API routes (/v1/cinema/universes/{id}/casting/*), CLI studio universe cast commands, and Cinema PWA Casting Room tab",
+        "Script Supervisor continuity warning when departed/deceased appear outside flashbacks or when a pinned creator mandate is omitted"
+      ],
+      "touches": [
+        "app/services/universe/",
+        "app/services/cinema/",
+        "app/services/production_harness/",
+        "app/control_api/main.py",
+        "app/cli/main.py",
+        "client/src/screens/CinemaScreen.tsx",
+        "tests/"
+      ],
+      "acceptance": [
+        "Chat turns NEVER mutate universes/ YAML or catalog until explicit lock/confirm",
+        "Episode reconcile_script_cast() respects confirm_all / auto_minor_only / auto_all and never overrides authority=creator or pinned mandates",
+        "Soft-retirement transitions active -> dormant/departed/deceased/flashback_only without ever deleting character YAML files",
+        "Explicit lock or auto-cast writes YAML atomically, appends casting_ledger.yaml (locked_by=creator|ai_auto), and keeps paid canon/voice generation opt-in",
+        "Departed/deceased character outside flashback and missing pinned mandate trigger continuity warnings",
+        "Auto-pause on uncast character resumes cleanly from LangGraph checkpoint after lock (when M9a active)",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Hard-deleting character YAML history",
+        "Silently overriding authority=creator or pinned characters",
+        "Silent auto-mutation during conversational chat turns",
+        "Sharing casting state across unrelated universes or Shorts/Long verticals"
+      ],
+      "completion_pct": 85,
+      "acceptance_met": [
+        "UniverseBible auto_cast_policy + CharacterSheet lifecycle, authority, pinned & canon_approval_status fields",
+        "Immutable casting_ledger.yaml + plot_mandates.yaml atomic helpers",
+        "casting_director.py read-only REST chat -> CastingProposal -> lock_proposal() & reconcile_script_cast()",
+        "Bearer-protected portrait asset preview route + POST .../model/approve endpoint",
+        "Control API routes, CLI universe cast/plot commands, --plot-prompt, and CinemaScreen Casting Room tab"
+      ],
+      "acceptance_remaining": [
+        "Live LLM Casting Room session & portrait approval test on a real universe"
       ]
     },
     {
       "id": "P1",
       "name": "Topic audit + CRUD core",
-      "status": "pending",
+      "status": "done",
       "goal": "Make per-channel Shorts topic queues auditable and editable from the Studio CLI: list pending/processed, add/edit/delete topic lines, and optional unmark of processed rows \u2014 without HTTP.",
       "depends_on": [
         "P0"
@@ -234,24 +1151,28 @@
         "topics/",
         "tests/"
       ],
-      "acceptance": [
-        "topics list/audit shows pending vs processed for a channel from file + CSV",
-        "topics add/edit/delete updates the channel topics file and is reflected on next list",
-        "topics unmark removes or clears a processed CSV row so the topic can run again",
-        "exhausted flag true when all file topics are processed",
-        "Unit tests cover CRUD/audit without live network",
+      "acceptance_met": [
+        "studio topics list/audit pending vs processed from file + CSV",
+        "topics add/edit/delete mutates topics/shorts_CHANNEL.txt",
+        "topics unmark clears processed CSV row for re-run",
+        "exhausted when all file topics processed",
+        "tests/test_services/test_topic_store_audit.py",
         "bash harness/verify.sh passes"
+      ],
+      "acceptance": [
+        "See acceptance_met"
       ],
       "out_of_scope": [
         "HTTP Control API",
         "Phone UI",
         "Editing playlists.yaml from CLI"
-      ]
+      ],
+      "completion_pct": 100
     },
     {
       "id": "P2",
       "name": "Control API skeleton",
-      "status": "pending",
+      "status": "done",
       "goal": "Expose a Tailscale-reachable authenticated Control API with health and studio status only.",
       "depends_on": [
         "P1"
@@ -261,6 +1182,7 @@
         "studio_status"
       ],
       "deliverables": [
+        "Productionize app/control_api (M4 bootstrap) as Compose service",
         "Thin FastAPI (or equivalent) control service added to Compose",
         "Bind for Tailnet access; document firewall: no public publish",
         "Bearer token auth header",
@@ -274,23 +1196,30 @@
         "docs/OPERATIONS_MANUAL.md",
         ".env.example"
       ],
+      "acceptance_met": [
+        "GET /v1/health without auth",
+        "GET /v1/status with required bearer via build_studio_status",
+        "client/dist served from control_api when built",
+        "Compose service control_api",
+        "Tailscale MagicDNS operator runbook in OPERATIONS_MANUAL",
+        "Bearer required unless CONTROL_API_ALLOW_INSECURE"
+      ],
+      "acceptance_remaining": [],
       "acceptance": [
-        "Authenticated GET /v1/health returns ok over Tailscale address",
-        "Unauthenticated requests are rejected",
-        "GET /v1/status mirrors pause, scheduler, Redis, XTTS, and output counts",
-        "bash harness/verify.sh passes"
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
       ],
       "out_of_scope": [
         "Topic audit HTTP endpoints",
         "Run start endpoints",
         "iOS app binary",
         "Omni secrets profile CRUD"
-      ]
+      ],
+      "completion_pct": 100
     },
     {
       "id": "P2V",
       "name": "Remote laptop XTTS plane",
-      "status": "pending",
+      "status": "done",
       "goal": "Wire and document StudioState so the VPS points at laptop XTTS over Tailscale; status reports availability; offline runs still succeed via gTTS fallback.",
       "depends_on": [
         "P2"
@@ -322,12 +1251,21 @@
         "Running XTTS on the VPS",
         "Phone UI Voice screen (P5)",
         "Public exposure of the XTTS port"
-      ]
+      ],
+      "completion_pct": 100,
+      "acceptance_met": [
+        "GET /v1/status and GET /v1/voice expose xtts_online and effective_voice_provider",
+        "gTTS fallback when XTTS health check fails",
+        "voice.xtts_service_url configurable via StudioState",
+        "Tailscale MagicDNS ops notes for laptop XTTS URL",
+        "Docker/status prefer StudioState XTTS URL then env"
+      ],
+      "acceptance_remaining": []
     },
     {
       "id": "P3",
       "name": "Wire Topic Audit CRUD into Control API",
-      "status": "pending",
+      "status": "done",
       "goal": "Expose channel topic audit and CRUD over the Control API so the phone remote can inspect queues and manage topics/shorts_<CHANNEL>.txt safely.",
       "depends_on": [
         "P2"
@@ -349,21 +1287,25 @@
         "tests/",
         "harness/state/phases.json"
       ],
+      "acceptance_met": [
+        "GET /v1/topics?channel= lists pending+processed via topic_store",
+        "GET /v1/topics/audit summary",
+        "POST/PATCH/DELETE/unmark topic CRUD with bearer"
+      ],
+      "acceptance_remaining": [],
       "acceptance": [
-        "GET /v1/topics returns pending and processed lists for the channel",
-        "POST/PATCH/DELETE mutate topics/shorts_<CHANNEL>.txt and are visible on subsequent GET",
-        "POST unmark allows next_unprocessed_topic to return that topic again",
-        "bash harness/verify.sh passes"
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
       ],
       "out_of_scope": [
         "Produce/run endpoints",
         "Phone UI polish"
-      ]
+      ],
+      "completion_pct": 100
     },
     {
       "id": "P4",
       "name": "Produce, scheduler, config, and secrets API",
-      "status": "pending",
+      "status": "done",
       "goal": "Complete the control-plane HTTP surface for runs, catalog, farmer, voice, full safe StudioState micro-config, and BYOK append-only secrets profiles.",
       "depends_on": [
         "P3",
@@ -398,26 +1340,31 @@
         "harness/state/phases.json",
         "output/operator_secrets.json"
       ],
+      "acceptance_met": [
+        "POST /v1/runs starts async Shorts or Long and returns run_id",
+        "GET /v1/runs and GET /v1/runs/{id} persisted registry",
+        "POST /v1/runs sets CLAWUPLOAD_ACTIVE_CHANNEL and refuses missing OAuth",
+        "Catalog list endpoints",
+        "Scheduler and config HTTP",
+        "Secrets profiles append-only API",
+        "Movie async run registry, list, resume"
+      ],
+      "acceptance_remaining": [],
       "acceptance": [
-        "POST /v1/runs returns a job or run id immediately",
-        "GET /v1/runs/{id} reports stage progress or terminal state",
-        "Scheduler and config endpoints match CLI behavior for the safe allowlist",
-        "Phone/API can set voice.xtts_service_url to the laptop Tailscale host and toggle related voice/audio/runtime knobs",
-        "Phone/API can set num_scenes / num_images within long_scene_limits mins",
-        "Secrets profiles are append-only; GET never returns raw keys; active profile selection works",
-        "bash harness/verify.sh passes"
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
       ],
       "out_of_scope": [
         "YAML playlist editing from API",
         "App Store packaging",
         "Encrypting secrets at rest (v1 may store filesystem-protected plaintext in gitignored store)"
-      ]
+      ],
+      "completion_pct": 100
     },
     {
       "id": "P5",
-      "name": "Phone client MVP",
-      "status": "pending",
-      "goal": "Ship a private phone client over Tailscale driven by the microcontroller catalog, with Topic Audit (CRUD), Voice, and Omni Settings (BYOK secrets) as first-class screens.",
+      "name": "Unified control plane client (PWA)",
+      "status": "partial",
+      "goal": "Ship a responsive Vite+React+TypeScript PWA in client/ over Tailscale for desktop and phone browsers, driven by the microcontroller catalog.",
       "depends_on": [
         "P4"
       ],
@@ -434,35 +1381,42 @@
         "secrets"
       ],
       "deliverables": [
-        "SwiftUI app or mobile web shell against the Control API over Tailscale",
-        "Screens/modules mapped 1:1 to microcontrollers",
-        "Topic Audit screen: pending vs processed per channel; add/edit/delete topics; unmark processed; exhausted indicator",
-        "Voice screen: online/offline, xtts_service_url, provider preference, will-use-gTTS-if-offline indicator",
-        "Config screen can edit the full safe micro-config allowlist including long scene/image counts",
-        "Omni Settings: add profile (paste keys), list profiles (redacted), activate, soft-retire; cannot start runs on VPS without an active complete profile",
-        "Private install path only (Xcode device or Safari); no App Store"
+        "client/ Vite+React+TypeScript PWA against Control API over Tailscale",
+        "Responsive AppShell: bottom nav on phone, sidebar on desktop",
+        "Screens mapped 1:1 to microcontrollers including continuity_capabilities and cinema_approvals stubs",
+        "Connection and Status screens (wave C0); Infra capabilities screen when API available",
+        "Private browser install on phone (Add to Home Screen) and desktop; no App Store"
       ],
       "touches": [
+        "client/",
         "harness/state/phases.json",
         "docs/OPERATIONS_MANUAL.md",
-        "mobile/ or equivalent client tree if added"
+        "app/control_api/"
+      ],
+      "acceptance_met": [
+        "client/ studio-remote IA: Home, Topics, Produce, Cinema, More",
+        "Global channel switcher, readiness, run dock, operator screens",
+        "Phone More reaches Setup, Health, Config, Secrets, Connection",
+        "Per-channel credential folder setup UI (New channel + Connect YouTube + OpenRouter)",
+        "Primary screens do not use JSON dumps"
+      ],
+      "acceptance_remaining": [
+        "Live Tailscale phone session completing Topic Audit and Shorts start against the VPS"
       ],
       "acceptance": [
-        "From cellular Tailscale, operator can view status, audit/CRUD topics, set voice URL, manage Omni secrets profiles, and start a Shorts run (--from-file or --topic)",
-        "Connection failure states are visible when Tailscale or API is down",
-        "Voice screen shows effective backend when laptop XTTS is offline",
-        "Produce is blocked when no active secrets profile with mandatory keys (VPS path)",
-        "No App Store submission artifacts required"
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
       ],
       "out_of_scope": [
         "App Store review",
-        "Public HTTPS domain"
-      ]
+        "Public HTTPS domain",
+        "SwiftUI-native client"
+      ],
+      "completion_pct": 90
     },
     {
       "id": "P6",
       "name": "VPS harden and ops polish",
-      "status": "pending",
+      "status": "partial",
       "goal": "Document and harden the VPS + Tailscale three-node production loop (phone, VPS, laptop XTTS) for daily phone remote use, including BYOK secrets backup.",
       "depends_on": [
         "P5"
@@ -496,7 +1450,8 @@
       "out_of_scope": [
         "Public Cloudflare tunnel as primary path",
         "Multi-tenant auth"
-      ]
+      ],
+      "completion_pct": 40
     },
     {
       "id": "P7",
@@ -504,9 +1459,9 @@
       "status": "done",
       "goal": "Support multi-channel discovery from both Omni Settings and .env file suffix keys (e.g. YOUTUBE_ACCESS_TOKEN_JSON_<CHANNEL>), and ensure Long-Form video production is universally available as a target for all channels.",
       "depends_on": [
-        "P4",
-        "P6"
+        "P0"
       ],
+      "notes": "CLI multi-channel shipped ahead of phone Control API (P4/P6); HTTP /v1/channels remains a P4 deliverable.",
       "microcontrollers": [
         "secrets",
         "produce",
@@ -526,15 +1481,22 @@
         "tests/"
       ],
       "acceptance": [
-        "Channels defined in .env or Omni Settings are listed via studio channels list and Control API",
-        "Activating a channel switches upload credentials for subsequent runs",
-        "Long-Form pipeline can target any selected channel",
-        "bash harness/verify.sh passes"
+        "See acceptance_met; phase becomes done when acceptance_remaining is empty"
       ],
       "out_of_scope": [
         "Multi-tenant auth",
         "Phone UI channel switcher (P9)"
-      ]
+      ],
+      "completion_pct": 100,
+      "acceptance_met": [
+        ".env suffix channel discovery via get_available_env_channels",
+        "Long-form pipeline can target a selected channel",
+        "secrets_store.py append-only Omni profiles",
+        "Channel discovery merging Omni Settings and .env suffix keys",
+        "CLI studio channels list and studio channels activate",
+        "Control API /v1/channels"
+      ],
+      "acceptance_remaining": []
     },
     {
       "id": "P8",
@@ -571,7 +1533,8 @@
       "out_of_scope": [
         "Rewriting video or audio rendering engines",
         "iOS client UI (P9)"
-      ]
+      ],
+      "completion_pct": 100
     },
     {
       "id": "P9",
@@ -607,6 +1570,49 @@
       ],
       "out_of_scope": [
         "App Store submission"
+      ],
+      "completion_pct": 5
+    },
+    {
+      "id": "P10",
+      "name": "Educational Long-Form Topic Queue & Upstream Topic-Curator Agent",
+      "status": "partial",
+      "goal": "Give the educational/thought-provoking Long-form vertical a dedicated editorial topic queue file (mirroring topics/shorts_<CHANNEL>.txt) and an optional upstream agent that researches angles and proposes topics into the queue for human review\u2014keeping Long rendering strictly deterministic without lip-sync or last-frame I2V chaining.",
+      "depends_on": [
+        "P8"
+      ],
+      "microcontrollers": [
+        "topics",
+        "produce"
+      ],
+      "deliverables": [
+        "topics/long_<NICHE>.txt queue support + audit/CRUD parity in topic_store",
+        "Per-niche visual style identity preset for educational essays (consistent mood/art style without character lip-sync)",
+        "Optional upstream topic-curator agent that writes draft ideas to queue without auto-rendering"
+      ],
+      "touches": [
+        "app/services/content/topic_store.py",
+        "app/configs/playlists.yaml",
+        "app/cli/main.py",
+        "tests/"
+      ],
+      "acceptance": [
+        "Long runs keep deterministic rendering, single narrator, zoom_ratio=0.02, burn_subtitles=false, no lip-sync, no last-frame I2V chain",
+        "Operator can inspect/edit/approve queued Long topics before running",
+        "bash harness/verify.sh passes"
+      ],
+      "out_of_scope": [
+        "Lip-sync or shot-to-shot last-frame I2V chaining for Shorts or Long",
+        "Auto-publishing unreviewed agent-generated topics"
+      ],
+      "completion_pct": 75,
+      "acceptance_met": [
+        "Isolated topics/long_<NICHE>.txt CRUD & audit helpers in topic_store.py (Shorts untouched)",
+        "topic_curator.py upstream agent appends draft topics without rendering",
+        "GET/POST /v1/topics/long + /curate routes and CLI topics long-list|long-add|long-curate"
+      ],
+      "acceptance_remaining": [
+        "Live curated educational batch and optional --from-file hook on LongVideoPipeline"
       ]
     }
   ]

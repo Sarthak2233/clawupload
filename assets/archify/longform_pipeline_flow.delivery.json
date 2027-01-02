@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8b4b7fea-3024-4c02-8ab2-ceedc2412a0d",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/longform_pipeline_flow.workflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/longform_pipeline_flow.html",
+  "specification": {
+    "sha256": "5f9611bef14849082fbccf4600c445f947b10dcd459450ad901bf0db25bf3289",
+    "bytes": 6665
+  },
+  "artifact": {
+    "sha256": "39cd8ad0e81ab67f8367000b9fd792d149c244e21dfd1b6e7a2d46b169876405",
+    "bytes": 874911
+  }
+}

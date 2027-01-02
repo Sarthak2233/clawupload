@@ -1,0 +1,378 @@
+{
+  "title": "Unified Voice Engine, Routing Presets & Live Pricing Flow Diagram",
+  "viewBox": "0 0 1241 524",
+  "sequence": false,
+  "choreography": "stream",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "preset",
+      "label": "4 Routing Presets",
+      "kind": "frontend",
+      "sublabel": "RunPod/API/Colab",
+      "tag": "UI",
+      "context": "01 / Settings",
+      "details": [
+        "4 Routing Presets",
+        "RunPod/API/Colab",
+        "UI"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "f1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "endLine": 139,
+          "label": "Routing presets"
+        }
+      ]
+    },
+    {
+      "id": "voice_sel",
+      "label": "Voice Selector",
+      "kind": "frontend",
+      "sublabel": "one engine for all verticals",
+      "tag": "TTS",
+      "context": "01 / Settings",
+      "details": [
+        "Voice Selector",
+        "one engine for all verticals",
+        "TTS"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "f2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Voice engine flag"
+        }
+      ]
+    },
+    {
+      "id": "eff_cfg",
+      "label": "effective_config.py",
+      "kind": "backend",
+      "sublabel": "maps 8 tasks to flags",
+      "tag": "compile",
+      "context": "02 / Compiler",
+      "details": [
+        "effective_config.py",
+        "maps 8 tasks to flags",
+        "compile"
+      ],
+      "incoming": [
+        "f1",
+        "f2"
+      ],
+      "outgoing": [
+        "f4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "effective_config"
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "label": "OpenRouter Pricing",
+      "kind": "external",
+      "sublabel": "live catalog (30m cache)",
+      "tag": "USD",
+      "context": "02 / Compiler",
+      "details": [
+        "OpenRouter Pricing",
+        "live catalog (30m cache)",
+        "USD"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "f3"
+      ],
+      "sources": [
+        {
+          "path": "app/utils/openrouter_pricing.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "openrouter_pricing"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Provider Cost Gate",
+      "kind": "security",
+      "sublabel": "checks budget cap pre-run",
+      "tag": "guard",
+      "context": "03 / Cost Gate",
+      "details": [
+        "Provider Cost Gate",
+        "checks budget cap pre-run",
+        "guard"
+      ],
+      "incoming": [
+        "f3",
+        "f4"
+      ],
+      "outgoing": [
+        "f5",
+        "f6",
+        "f7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "runpod",
+      "label": "RunPod Spot GPU",
+      "kind": "cloud",
+      "sublabel": "ComfyUI, Qwen3-TTS, MuseTalk",
+      "tag": "batch",
+      "context": "04 / Execute",
+      "details": [
+        "RunPod Spot GPU",
+        "ComfyUI, Qwen3-TTS, MuseTalk",
+        "batch"
+      ],
+      "incoming": [
+        "f5"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 158,
+          "endLine": 176,
+          "label": "RunPod pod spec"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "label": "OpenRouter API",
+      "kind": "cloud",
+      "sublabel": "LLM, Seedance, TTS failover",
+      "tag": "API",
+      "context": "04 / Execute",
+      "details": [
+        "OpenRouter API",
+        "LLM, Seedance, TTS failover",
+        "API"
+      ],
+      "incoming": [
+        "f6"
+      ],
+      "outgoing": [
+        "f8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "OpenRouter media"
+        }
+      ]
+    },
+    {
+      "id": "colab",
+      "label": "Colab Drive Hub",
+      "kind": "cloud",
+      "sublabel": "free T4 / TPU mailbox",
+      "tag": "free",
+      "context": "04 / Execute",
+      "details": [
+        "Colab Drive Hub",
+        "free T4 / TPU mailbox",
+        "free"
+      ],
+      "incoming": [
+        "f7"
+      ],
+      "outgoing": [
+        "f9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Colab Drive hub"
+        }
+      ]
+    },
+    {
+      "id": "gtts",
+      "label": "gTTS Floor",
+      "kind": "backend",
+      "sublabel": "always-on free narration",
+      "tag": "safety",
+      "context": "05 / Fallback",
+      "details": [
+        "gTTS Floor",
+        "always-on free narration",
+        "safety"
+      ],
+      "incoming": [
+        "f8",
+        "f9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "gTTS fallback floor"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "f1",
+      "key": "0",
+      "from": "preset",
+      "to": "eff_cfg",
+      "label": "8 task routes",
+      "animated": true
+    },
+    {
+      "id": "f2",
+      "key": "1",
+      "from": "voice_sel",
+      "to": "eff_cfg",
+      "label": "engine:model",
+      "animated": true
+    },
+    {
+      "id": "f3",
+      "key": "2",
+      "from": "pricing",
+      "to": "gate",
+      "label": "unit prices",
+      "animated": true
+    },
+    {
+      "id": "f4",
+      "key": "3",
+      "from": "eff_cfg",
+      "to": "gate",
+      "label": "active backends",
+      "animated": true
+    },
+    {
+      "id": "f5",
+      "key": "4",
+      "from": "gate",
+      "to": "runpod",
+      "label": "media batch",
+      "animated": true
+    },
+    {
+      "id": "f6",
+      "key": "5",
+      "from": "gate",
+      "to": "openrouter",
+      "label": "LLM + critic",
+      "animated": true
+    },
+    {
+      "id": "f7",
+      "key": "6",
+      "from": "gate",
+      "to": "colab",
+      "label": "if hub online",
+      "animated": true
+    },
+    {
+      "id": "f8",
+      "key": "7",
+      "from": "openrouter",
+      "to": "gtts",
+      "label": "if TTS off",
+      "animated": true
+    },
+    {
+      "id": "f9",
+      "key": "8",
+      "from": "colab",
+      "to": "gtts",
+      "label": "if offline",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "stage",
+      "label": "Settings",
+      "x": 24,
+      "y": 46,
+      "width": 154,
+      "height": 404
+    },
+    {
+      "id": "1",
+      "kind": "stage",
+      "label": "Compiler",
+      "x": 306,
+      "y": 46,
+      "width": 140,
+      "height": 404
+    },
+    {
+      "id": "2",
+      "kind": "stage",
+      "label": "Cost Gate",
+      "x": 558,
+      "y": 46,
+      "width": 141,
+      "height": 404
+    },
+    {
+      "id": "3",
+      "kind": "stage",
+      "label": "Execute",
+      "x": 827,
+      "y": 46,
+      "width": 154,
+      "height": 404
+    },
+    {
+      "id": "4",
+      "kind": "stage",
+      "label": "Fallback",
+      "x": 1077,
+      "y": 46,
+      "width": 140,
+      "height": 404
+    }
+  ],
+  "phases": [],
+  "legend": [],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

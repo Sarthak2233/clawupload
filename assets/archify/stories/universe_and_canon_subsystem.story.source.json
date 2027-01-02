@@ -1,0 +1,490 @@
+{
+  "title": "Universe & Canon Subsystem (app/services/universe/) Diagram",
+  "viewBox": "0 0 1328 670",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "story_modes",
+      "label": "Story Mode & Cast Policy",
+      "kind": "security",
+      "sublabel": "standalone · limited_series · episodic",
+      "context": "Core Registry & Schema",
+      "details": [
+        "Story Mode & Cast Policy",
+        "standalone · limited_series · episodic"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "u1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 44,
+          "endLine": 62,
+          "label": "_normalize_story_config"
+        }
+      ]
+    },
+    {
+      "id": "schema",
+      "label": "Canon Schema",
+      "kind": "backend",
+      "sublabel": "schema.py (9 dataclasses)",
+      "context": "Core Registry & Schema",
+      "details": [
+        "Canon Schema",
+        "schema.py (9dataclasses)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "u2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 97,
+          "endLine": 115,
+          "label": "UniverseBible dataclass"
+        },
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 31,
+          "endLine": 49,
+          "label": "CharacterSheet"
+        },
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 72,
+          "endLine": 90,
+          "label": "PlotMandate & EpisodeLog"
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "label": "Universe Registry",
+      "kind": "backend",
+      "sublabel": "registry.py (atomic YAML)",
+      "context": "Core Registry & Schema",
+      "details": [
+        "Universe Registry",
+        "registry.py(atomic YAML)"
+      ],
+      "incoming": [
+        "u1",
+        "u2"
+      ],
+      "outgoing": [
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 84,
+          "endLine": 102,
+          "label": "UniverseRegistry"
+        }
+      ]
+    },
+    {
+      "id": "series",
+      "label": "Series Arc Resolver",
+      "kind": "backend",
+      "sublabel": "series.py (resolve_series)",
+      "context": "Core Registry & Schema",
+      "details": [
+        "Series Arc Resolver",
+        "series.py(resolve_series)"
+      ],
+      "incoming": [
+        "u3"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/universe/series.py",
+          "line": 1,
+          "endLine": 10,
+          "label": "resolve_series"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "label": "Universe Memory",
+      "kind": "backend",
+      "sublabel": "memory.py (memory.json)",
+      "context": "Canon Asset Generators & Memory",
+      "details": [
+        "Universe Memory",
+        "memory.py(memory.json)"
+      ],
+      "incoming": [
+        "u13"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/universe/memory.py",
+          "line": 1,
+          "endLine": 15,
+          "label": "read_memory"
+        }
+      ]
+    },
+    {
+      "id": "portrait",
+      "label": "Portrait Generator",
+      "kind": "cloud",
+      "sublabel": "portrait.py (3-view canon)",
+      "context": "Canon Asset Generators & Memory",
+      "details": [
+        "Portrait Generator",
+        "portrait.py(3-view canon)"
+      ],
+      "incoming": [
+        "u6"
+      ],
+      "outgoing": [
+        "u9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/portrait.py",
+          "line": 63,
+          "endLine": 81,
+          "label": "generate_character_canon_pack"
+        }
+      ]
+    },
+    {
+      "id": "location_plate",
+      "label": "Location Plates",
+      "kind": "cloud",
+      "sublabel": "location_plate.py",
+      "context": "Canon Asset Generators & Memory",
+      "details": [
+        "Location Plates",
+        "location_plate.py"
+      ],
+      "incoming": [
+        "u7"
+      ],
+      "outgoing": [
+        "u10"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/location_plate.py",
+          "line": 10,
+          "endLine": 28,
+          "label": "generate_location_plate"
+        }
+      ]
+    },
+    {
+      "id": "voice_seed",
+      "label": "Voice Seed Gen",
+      "kind": "cloud",
+      "sublabel": "voice_seed.py (Qwen3-TTS)",
+      "context": "Canon Asset Generators & Memory",
+      "details": [
+        "Voice Seed Gen",
+        "voice_seed.py(Qwen3-TTS)"
+      ],
+      "incoming": [
+        "u8"
+      ],
+      "outgoing": [
+        "u11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/voice_seed.py",
+          "line": 17,
+          "endLine": 35,
+          "label": "generate_voice_seed"
+        }
+      ]
+    },
+    {
+      "id": "voice_fallback",
+      "label": "Voice Fallback",
+      "kind": "backend",
+      "sublabel": "voice_fallback_resolver.py",
+      "context": "Architecture component",
+      "details": [
+        "Voice Fallback",
+        "voice_fallback_resolver.py"
+      ],
+      "incoming": [
+        "u12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/universe/voice_fallback_resolver.py",
+          "line": 22,
+          "endLine": 40,
+          "label": "resolve_voice_plan"
+        }
+      ]
+    },
+    {
+      "id": "universe_store",
+      "label": "Universe Root",
+      "kind": "database",
+      "sublabel": "universes/<U>/ · universe.yaml",
+      "context": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "details": [
+        "Universe Root",
+        "universes/<U>/ ·universe.yaml"
+      ],
+      "incoming": [
+        "u4"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 27,
+          "endLine": 41,
+          "label": "DEFAULT_ROOT & owner scope"
+        }
+      ]
+    },
+    {
+      "id": "canon_assets",
+      "label": "Canon Media Store",
+      "kind": "database",
+      "sublabel": "portraits · plates · voices WAV",
+      "context": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "details": [
+        "Canon Media Store",
+        "portraits ·plates · voices WAV"
+      ],
+      "incoming": [
+        "u9",
+        "u10",
+        "u11"
+      ],
+      "outgoing": [
+        "u12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/portrait.py",
+          "line": 63,
+          "endLine": 81,
+          "label": "characters/refs/"
+        },
+        {
+          "path": "app/services/universe/location_plate.py",
+          "line": 10,
+          "endLine": 28,
+          "label": "locations/refs/"
+        },
+        {
+          "path": "app/services/universe/voice_seed.py",
+          "line": 17,
+          "endLine": 35,
+          "label": "characters/voices/"
+        }
+      ]
+    },
+    {
+      "id": "episode_log",
+      "label": "Episode & Cast Ledger",
+      "kind": "database",
+      "sublabel": "episode_log.yaml · mandates",
+      "context": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "details": [
+        "Episode & Cast Ledger",
+        "episode_log.yaml ·mandates"
+      ],
+      "incoming": [
+        "u5"
+      ],
+      "outgoing": [
+        "u13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 49,
+          "endLine": 60,
+          "label": "episode_log writer"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "u1",
+      "key": "0",
+      "from": "story_modes",
+      "to": "registry",
+      "animated": true
+    },
+    {
+      "id": "u2",
+      "key": "1",
+      "from": "schema",
+      "to": "registry",
+      "label": "Dataclass types",
+      "animated": true
+    },
+    {
+      "id": "u3",
+      "key": "2",
+      "from": "registry",
+      "to": "series",
+      "label": "Load series arc",
+      "animated": true
+    },
+    {
+      "id": "u4",
+      "key": "3",
+      "from": "registry",
+      "to": "universe_store",
+      "label": "Atomic YAML I/O",
+      "animated": true
+    },
+    {
+      "id": "u5",
+      "key": "4",
+      "from": "registry",
+      "to": "episode_log",
+      "label": "Mandates & log",
+      "animated": true
+    },
+    {
+      "id": "u6",
+      "key": "5",
+      "from": "registry",
+      "to": "portrait",
+      "label": "Character traits",
+      "animated": true
+    },
+    {
+      "id": "u7",
+      "key": "6",
+      "from": "registry",
+      "to": "location_plate",
+      "label": "Location traits",
+      "animated": true
+    },
+    {
+      "id": "u8",
+      "key": "7",
+      "from": "registry",
+      "to": "voice_seed",
+      "label": "Voice profile",
+      "animated": true
+    },
+    {
+      "id": "u9",
+      "key": "8",
+      "from": "portrait",
+      "to": "canon_assets",
+      "label": "Save refs PNG",
+      "animated": true
+    },
+    {
+      "id": "u10",
+      "key": "9",
+      "from": "location_plate",
+      "to": "canon_assets",
+      "label": "Save plate PNG",
+      "animated": true
+    },
+    {
+      "id": "u11",
+      "key": "10",
+      "from": "voice_seed",
+      "to": "canon_assets",
+      "label": "Lock voice WAV",
+      "animated": true
+    },
+    {
+      "id": "u12",
+      "key": "11",
+      "from": "canon_assets",
+      "to": "voice_fallback",
+      "label": "WAV readiness",
+      "animated": true
+    },
+    {
+      "id": "u13",
+      "key": "12",
+      "from": "episode_log",
+      "to": "memory",
+      "label": "Prior events",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Core Registry & Schema",
+      "x": 22,
+      "y": 38,
+      "width": 1284,
+      "height": 122
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Canon Asset Generators & Memory",
+      "x": 22,
+      "y": 264,
+      "width": 1284,
+      "height": 122
+    },
+    {
+      "id": "2",
+      "kind": "security-group",
+      "label": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "x": 342,
+      "y": 490,
+      "width": 964,
+      "height": 122
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Registry & Resolvers"
+    },
+    {
+      "kind": "database",
+      "label": "On-Disk Canon"
+    },
+    {
+      "kind": "cloud",
+      "label": "Asset Generators"
+    },
+    {
+      "kind": "security",
+      "label": "Canon Governance"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

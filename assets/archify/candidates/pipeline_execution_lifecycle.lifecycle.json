@@ -1,0 +1,228 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Pipeline Execution, Tracing & Cleanup Lifecycle",
+    "output": "assets/archify/pipeline_execution_lifecycle.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "mainPath": [
+    "queued",
+    "started",
+    "running",
+    "completed",
+    "cleaned"
+  ],
+  "states": [
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "Queued",
+      "sublabel": "run_registry / CLI",
+      "tag": "pending",
+      "step": "01",
+      "explanation": "A run request enters via CLI, Control API, or Celery Shorts Farmer with a scoped channel and unique run_id.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/run_registry.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "RunRecord"
+        }
+      ]
+    },
+    {
+      "id": "started",
+      "type": "waiting",
+      "label": "bind_run_trace",
+      "sublabel": "run_start JSONL",
+      "tag": "trace",
+      "step": "02",
+      "explanation": "Binds secret-free run tracing (run_start) writing output/traces/<pipeline>/<run_id>/events.jsonl across all 3 verticals.",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "end_line": 218,
+          "label": "run_trace"
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "Executing",
+      "sublabel": "route \u00b7 model_io",
+      "tag": "active",
+      "step": "03",
+      "explanation": "Executes stages while emitting route_decision, model_io, frame_chain, lipsync, spend_gate, and graph_node events.",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 213,
+          "end_line": 231,
+          "label": "Trace events"
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "type": "success",
+      "label": "Uploaded / Done",
+      "sublabel": "run_end completed",
+      "tag": "done",
+      "step": "04",
+      "explanation": "Final video rendered, catalog recorded, and YouTube upload (if enabled) succeeded; emits run_end.",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 232,
+          "end_line": 249,
+          "label": "run_end"
+        }
+      ]
+    },
+    {
+      "id": "cleaned",
+      "type": "neutral",
+      "label": "Temps Cleared",
+      "sublabel": "voice_cache \u00b7 temp/",
+      "tag": "tidy",
+      "step": "05",
+      "explanation": "Removes scratch temp media after upload/completion while preserving run JSON artifacts, DB records, and JSONL traces.",
+      "sources": [
+        {
+          "path": "app/utils/run_cleanup.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "run_cleanup"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "type": "waiting",
+      "label": "Paused / Gate",
+      "sublabel": "cinema_graph.db",
+      "tag": "pause",
+      "explanation": "Run paused cleanly at a LangGraph interrupt(), Release Gate, or local PipelineCheckpoint (temp/channels/<CH>/run_state.json) for safe resume.",
+      "href": "storage_engines_and_persistence.html",
+      "sources": [
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "PipelineCheckpoint"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "type": "active",
+      "label": "Failover",
+      "sublabel": "Hub -> API -> gTTS",
+      "tag": "retry",
+      "explanation": "Retries transient API errors or fails over cleanly to the next configured backend (e.g., Colab offline -> OpenRouter -> gTTS floor).",
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Failover router"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "Aborted",
+      "sublabel": "I2V400 \u00b7 >180s \u00b7 cap",
+      "tag": "stop",
+      "explanation": "Aborts cleanly on hard errors (auth failure, unrecoverable API error, or budget block) and logs error details without leaking secrets.",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "end_line": 218,
+          "label": "Failure trace"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "p1",
+      "from": "queued",
+      "to": "started",
+      "label": "spawn worker"
+    },
+    {
+      "id": "p2",
+      "from": "started",
+      "to": "running",
+      "label": "scoped env"
+    },
+    {
+      "id": "p3",
+      "from": "running",
+      "to": "completed",
+      "label": "success"
+    },
+    {
+      "id": "p4",
+      "from": "completed",
+      "to": "cleaned",
+      "label": "finalize_successful_run"
+    },
+    {
+      "id": "p5",
+      "from": "running",
+      "to": "checkpoint",
+      "label": "Gate A / Repair",
+      "variant": "dashed"
+    },
+    {
+      "id": "p6",
+      "from": "checkpoint",
+      "to": "running",
+      "label": "resume",
+      "variant": "dashed"
+    },
+    {
+      "id": "p7",
+      "from": "running",
+      "to": "retry",
+      "label": "offline"
+    },
+    {
+      "id": "p8",
+      "from": "retry",
+      "to": "running",
+      "label": "fallback ok"
+    },
+    {
+      "id": "p9",
+      "from": "running",
+      "to": "failed",
+      "label": "hard guard",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Secret-Free JSONL Tracing",
+      "items": [
+        "7 event types flushed live to output/traces/<pipeline>/<run_id>/events.jsonl.",
+        "Redacts bearer tokens, sk-* keys, secrets, and data URLs; optional OTel mirror."
+      ]
+    }
+  ]
+}

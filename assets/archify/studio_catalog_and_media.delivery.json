@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6e310592-adb6-4e1e-9cd8-3e3ff15ea0f7",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.html",
+  "specification": {
+    "sha256": "3854bc04a43b77545fe61489b0ced9276e9ebe6d014edac6baaea9f0f47ebcf6",
+    "bytes": 10331
+  },
+  "artifact": {
+    "sha256": "091f2345065bf9fa1aede5eebd832d059b225055d9f43ba91641c00956eeb966",
+    "bytes": 896882
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "version": 2,
+  "title": "Cinema Look Bible, DoP & Model Routing Dataflow \u2014 Guided Walkthrough",
+  "intro": "Step through Cinema Look Bible, DoP & Model Routing Dataflow from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "canon",
+      "points": [
+        {
+          "anchor": "bible",
+          "title": "Universe YAML",
+          "text": "Every movie starts from your universe's permanent style guide so episodes feel like the same show. Technical source: universes/<U>/universe.yaml stores VisualLookBible, SoundBible, story_format, and tone constraints.",
+          "caption": "LookBible \u00b7 Sound",
+          "code": {
+            "node": "bible",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "refs",
+      "points": [
+        {
+          "anchor": "chars",
+          "title": "Chars & Locations",
+          "text": "Saved character portraits, outfits, voice seeds, and location plates keep faces and rooms consistent across shots. Technical modules: app/services/universe/registry.py manages authority='creator' and pinned canon assets.",
+          "caption": "traits \u00b7 props \u00b7 TOD",
+          "code": {
+            "node": "chars",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "story",
+      "points": [
+        {
+          "anchor": "writer",
+          "title": "Screenwriter LLM",
+          "text": "Writes the screenplay and scene beats while respecting your locked cast, plot mandates, and episode count. Technical module: app/services/cinema/shot_planner.py and app/services/production_harness/crew_graph.py run text LLMs while GPU is OFF.",
+          "caption": "gemini-3.1-flash-lite",
+          "via": "f1",
+          "code": {
+            "node": "writer",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "camera",
+      "points": [
+        {
+          "anchor": "dop",
+          "title": "DoP Coverage",
+          "text": "The Director of Photography turns beats into concrete camera framing, lens, lighting, and movement shots. Defaults keep zoom_ratio=0.0 (director_camera_mode=True) so no cheap Ken Burns zoom sneaks into Cinema.",
+          "caption": "WS \u00b7 MCU \u00b7 CU \u00b7 lens",
+          "via": "f4",
+          "code": {
+            "node": "dop",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    },
+    {
+      "title": "state",
+      "points": [
+        {
+          "anchor": "ledger",
+          "title": "SceneState Ledger",
+          "text": "Tracks props, injuries, weather, wardrobe, and who is in the room from scene to scene so nothing teleports or resets. Technical module: app/services/cinema/scene_state.py writes scene_state_ledger.json.",
+          "caption": "weather \u00b7 wardrobe \u00b7 180",
+          "via": "f2",
+          "code": {
+            "node": "ledger",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "locked",
+      "points": [
+        {
+          "anchor": "compiler",
+          "title": "Prompt Compiler",
+          "text": "Compiles the Look Bible, active character refs, location plate, camera angle, and scene ledger into deterministic generation prompts. Technical module: app/services/cinema/prompt_compiler.py.",
+          "caption": "$0 pos/neg + LUT",
+          "via": "f5",
+          "code": {
+            "node": "compiler",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "pixels",
+      "points": [
+        {
+          "anchor": "render",
+          "title": "ComfyUI / API",
+          "text": "Sends compiled shots to whichever backend your routing preset chose (RunPod ComfyUI Spot GPU, OpenRouter API failover, or optional Colab Hub). I2V HTTP 400 errors pause via I2VRejectedError with allow_t2v_fallback=False.",
+          "caption": "FLUX \u00b7 Wan 2.2 \u00b7 Seed",
+          "via": "f7",
+          "code": {
+            "node": "render",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "review",
+      "points": [
+        {
+          "anchor": "critic",
+          "title": "Director Critic",
+          "text": "Reviews sampled frames and timing against continuity and director intent, writing timestamped edit notes for $0 FFmpeg patches or dirty_shots GPU re-renders. Technical module: app/services/cinema/director_critic.py.",
+          "caption": "edit_notes vs DoP",
+          "via": "f8",
+          "code": {
+            "node": "critic",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

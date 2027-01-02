@@ -1,0 +1,724 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2027-01-02T04:42:07.519Z",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+    "sha256": "166e2783867b857aa628b467c93c3203908b1b6314a1f456104fdf7fd845a530",
+    "bytes": 12658
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+    "sha256": "1d704b1b487dce0810fc90c5a1609f172d83622089305e243976097287501af1",
+    "bytes": 933112
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+        "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "166e2783867b857aa628b467c93c3203908b1b6314a1f456104fdf7fd845a530",
+          "bytes": 12658
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 4,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "links",
+              "labelRelationship": {
+                "from": "publish_generations",
+                "to": "publish_generation_blobs",
+                "label": "links",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "from": "publish_generations",
+                "to": "publish_reuse_events",
+                "label": "logical ref",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 163.6,
+                "y": 766,
+                "width": 37.9,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                170.5,
+                756
+              ],
+              "to": [
+                170.5,
+                780
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_series",
+                "label": "has arcs",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                830,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_runs",
+                "label": "contains",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                962,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_runs",
+                "to": "cinema_generations",
+                "label": "records",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                991,
+                387
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 575,
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "erd",
+        "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+        "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "3399e5be-c6c2-4150-a6ba-9378988ab729",
+        "ok": true,
+        "command": "deliver",
+        "type": "erd",
+        "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+        "output": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "specification": {
+          "sha256": "166e2783867b857aa628b467c93c3203908b1b6314a1f456104fdf7fd845a530",
+          "bytes": 12658
+        },
+        "artifact": {
+          "sha256": "1d704b1b487dce0810fc90c5a1609f172d83622089305e243976097287501af1",
+          "bytes": 933112
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 4,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "links",
+              "labelRelationship": {
+                "from": "publish_generations",
+                "to": "publish_generation_blobs",
+                "label": "links",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "from": "publish_generations",
+                "to": "publish_reuse_events",
+                "label": "logical ref",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 163.6,
+                "y": 766,
+                "width": 37.9,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                170.5,
+                756
+              ],
+              "to": [
+                170.5,
+                780
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_series",
+                "label": "has arcs",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                830,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_runs",
+                "label": "contains",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                962,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_runs",
+                "to": "cinema_generations",
+                "label": "records",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                991,
+                387
+              ]
+            }
+          ]
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 322,
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "artifact": {
+          "sha256": "1d704b1b487dce0810fc90c5a1609f172d83622089305e243976097287501af1",
+          "bytes": 933112
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": [
+              "[composition/label-route-clearance] standard label \"links\" on relationship \"publish_generations\" -> \"publish_generation_blobs\" is 0px from relationship \"publish_generations\" -> \"publish_reuse_events\" segment 0 [170.5, 756] -> [170.5, 780] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+            ]
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship \"cinema_universes\" -> \"cinema_series\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [830, 387]",
+              "[composition/proper-crossing] standard relationship \"cinema_universes\" -> \"cinema_runs\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [962, 387]",
+              "[composition/proper-crossing] standard relationship \"cinema_runs\" -> \"cinema_generations\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [991, 387]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 4
+          },
+          "metrics": {
+            "properCrossings": 3,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 1,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 0,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.336109008327025,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 2,
+            "maxStretch": 1.707,
+            "routesOverSuggestedStretch": 1,
+            "minSegmentPx": 24,
+            "minInteriorSegmentPx": 61,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "from": "publish_generations",
+                  "to": "publish_reuse_events",
+                  "label": "logical ref",
+                  "collectionIndex": 3,
+                  "artifactIndex": 4
+                },
+                "bends": 4,
+                "stretch": 1.707,
+                "directCorridorBlockers": [
+                  {
+                    "id": "publish_generation_blobs",
+                    "label": "publish_generation_blobs",
+                    "box": [
+                      38.5,
+                      800,
+                      240,
+                      96
+                    ]
+                  }
+                ]
+              },
+              {
+                "relationship": {
+                  "from": "media_blobs",
+                  "to": "cinema_generation_blobs",
+                  "label": "stored as",
+                  "collectionIndex": 12,
+                  "artifactIndex": 13
+                },
+                "bends": 4,
+                "stretch": 1
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "publish_runs"
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 6.336109008327025,
+            "semanticTextCount": 282
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/label-route-clearance",
+              "label": "links",
+              "labelRelationship": {
+                "from": "publish_generations",
+                "to": "publish_generation_blobs",
+                "label": "links",
+                "collectionIndex": 1,
+                "artifactIndex": 2
+              },
+              "otherRelationship": {
+                "from": "publish_generations",
+                "to": "publish_reuse_events",
+                "label": "logical ref",
+                "collectionIndex": 3,
+                "artifactIndex": 4
+              },
+              "segmentIndex": 0,
+              "labelRect": {
+                "x": 163.6,
+                "y": 766,
+                "width": 37.9,
+                "height": 14
+              },
+              "clearance": 0,
+              "intersectionLength": 14,
+              "threshold": 2,
+              "from": [
+                170.5,
+                756
+              ],
+              "to": [
+                170.5,
+                780
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_series",
+                "label": "has arcs",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                830,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_universes",
+                "to": "cinema_runs",
+                "label": "contains",
+                "collectionIndex": 7,
+                "artifactIndex": 8
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                962,
+                387
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "from": "cinema_runs",
+                "to": "cinema_generations",
+                "label": "records",
+                "collectionIndex": 10,
+                "artifactIndex": 11
+              },
+              "otherRelationship": {
+                "from": "media_blobs",
+                "to": "cinema_generation_blobs",
+                "label": "stored as",
+                "collectionIndex": 12,
+                "artifactIndex": 13
+              },
+              "point": [
+                991,
+                387
+              ]
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "3399e5be-c6c2-4150-a6ba-9378988ab729"
+      }
+    },
+    "browser-check": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 32,
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "browser-check",
+        "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "fail",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "3399e5be-c6c2-4150-a6ba-9378988ab729",
+        "artifact": {
+          "path": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+          "sha256": "1d704b1b487dce0810fc90c5a1609f172d83622089305e243976097287501af1",
+          "bytes": 933112
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "not-checked",
+          "executable": null
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/evidence-path-conflict",
+            "severity": "error",
+            "message": "browser-check will not replace the existing unowned evidence path \"/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json\".",
+            "subject": {
+              "artifact": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+              "evidencePath": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json"
+            },
+            "evidence": {
+              "reason": {
+                "code": "ownership-artifact-mismatch"
+              }
+            },
+            "supportedFixes": [
+              "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "fail",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "fail",
+          "viewports": []
+        },
+        "readability": {
+          "status": "fail",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "fail",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "storage_and_database_schema.browser-check.json",
+          "files": []
+        },
+        "error": "browser-check will not replace the existing unowned evidence path \"/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json\"."
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json\".",
+      "subject": {
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.html",
+        "evidencePath": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/storage_and_database_schema.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2027-01-02T04:42:09.556Z",
+  "durationMs": 2036,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

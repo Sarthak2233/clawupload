@@ -1,0 +1,348 @@
+{
+  "title": "Cinema Story Format, Sequel Memory & Release Gate Diagram",
+  "viewBox": "0 0 1124 528",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "create_uni",
+      "label": "Create Universe",
+      "kind": "frontend",
+      "sublabel": "format & owner",
+      "context": "Creator UI",
+      "details": [
+        "Create Universe",
+        "format & owner"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "story_format"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "label": "Edit Draft",
+      "kind": "frontend",
+      "sublabel": "PUT /script",
+      "context": "Creator UI",
+      "details": [
+        "Edit Draft",
+        "PUT /script"
+      ],
+      "incoming": [
+        "edge:3"
+      ],
+      "outgoing": [
+        "edge:6"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 640,
+          "endLine": 657,
+          "label": "Script & release API"
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "label": "Release Gate",
+      "kind": "security",
+      "sublabel": "409 lock",
+      "context": "Creator UI",
+      "details": [
+        "Release Gate",
+        "409 lock"
+      ],
+      "incoming": [
+        "edge:6"
+      ],
+      "outgoing": [
+        "edge:4"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 636,
+          "endLine": 653,
+          "label": "Release gate"
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "label": "Extend +1",
+      "kind": "frontend",
+      "sublabel": "POST /extend",
+      "context": "Creator UI",
+      "details": [
+        "Extend +1",
+        "POST /extend"
+      ],
+      "incoming": [
+        "edge:0"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 636,
+          "endLine": 646,
+          "label": "POST /extend"
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare Draft",
+      "kind": "backend",
+      "sublabel": "last 3 recaps",
+      "context": "CPU Draft",
+      "details": [
+        "Prepare Draft",
+        "last 3 recaps"
+      ],
+      "incoming": [
+        "edge:1"
+      ],
+      "outgoing": [
+        "edge:3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "sequel_memory"
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "label": "Render Episode",
+      "kind": "cloud",
+      "sublabel": "edited disk files",
+      "context": "Production",
+      "details": [
+        "Render Episode",
+        "edited disk files"
+      ],
+      "incoming": [
+        "edge:4"
+      ],
+      "outgoing": [
+        "edge:5"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/movie_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "movie_pipeline"
+        }
+      ]
+    },
+    {
+      "id": "log_ep",
+      "label": "Episode Log",
+      "kind": "database",
+      "sublabel": "episode_log.yaml",
+      "context": "Production",
+      "details": [
+        "Episode Log",
+        "episode_log.yaml"
+      ],
+      "incoming": [
+        "edge:5"
+      ],
+      "outgoing": [
+        "edge:2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Episode log"
+        }
+      ]
+    },
+    {
+      "id": "complete",
+      "label": "Mark Completed",
+      "kind": "database",
+      "sublabel": "part N of N",
+      "context": "Production",
+      "details": [
+        "Mark Completed",
+        "part N of N"
+      ],
+      "incoming": [
+        "edge:2"
+      ],
+      "outgoing": [
+        "edge:0"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/series.py",
+          "line": 1,
+          "endLine": 10,
+          "label": "Series state"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:0",
+      "key": "0",
+      "from": "complete",
+      "to": "extend",
+      "label": "POST /extend",
+      "animated": true
+    },
+    {
+      "id": "edge:1",
+      "key": "1",
+      "from": "create_uni",
+      "to": "prepare",
+      "label": "story mode",
+      "animated": true
+    },
+    {
+      "id": "edge:2",
+      "key": "2",
+      "from": "log_ep",
+      "to": "complete",
+      "label": "final part",
+      "animated": true
+    },
+    {
+      "id": "edge:3",
+      "key": "3",
+      "from": "prepare",
+      "to": "review",
+      "label": "Gate A pause",
+      "animated": true
+    },
+    {
+      "id": "edge:4",
+      "key": "4",
+      "from": "release",
+      "to": "render",
+      "label": "approve Story",
+      "animated": true
+    },
+    {
+      "id": "edge:5",
+      "key": "5",
+      "from": "render",
+      "to": "log_ep",
+      "label": "real render ok",
+      "animated": true
+    },
+    {
+      "id": "edge:6",
+      "key": "6",
+      "from": "review",
+      "to": "release",
+      "label": "click Release",
+      "animated": true
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lane-0",
+      "label": "Creator UI",
+      "x": 40,
+      "y": 52,
+      "width": 1068,
+      "height": 104
+    },
+    {
+      "id": "lane-1",
+      "label": "CPU Draft",
+      "x": 40,
+      "y": 176,
+      "width": 1068,
+      "height": 104
+    },
+    {
+      "id": "lane-2",
+      "label": "Production",
+      "x": 40,
+      "y": 300,
+      "width": 1068,
+      "height": 104
+    }
+  ],
+  "frames": [
+    {
+      "id": "lane-0",
+      "kind": "lane",
+      "label": "Creator UI",
+      "x": 40,
+      "y": 52,
+      "width": 1068,
+      "height": 104
+    },
+    {
+      "id": "lane-1",
+      "kind": "lane",
+      "label": "CPU Draft",
+      "x": 40,
+      "y": 176,
+      "width": 1068,
+      "height": 104
+    },
+    {
+      "id": "lane-2",
+      "kind": "lane",
+      "label": "Production",
+      "x": 40,
+      "y": 300,
+      "width": 1068,
+      "height": 104
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "User UI"
+    },
+    {
+      "kind": "backend",
+      "label": "Logic"
+    },
+    {
+      "kind": "security",
+      "label": "Gate / error"
+    },
+    {
+      "kind": "database",
+      "label": "Data / state"
+    },
+    {
+      "kind": "cloud",
+      "label": "Cloud service"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

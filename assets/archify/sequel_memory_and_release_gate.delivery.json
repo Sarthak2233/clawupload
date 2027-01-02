@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "bfef92ea-ee4f-4958-9a36-4267d837aa28",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/sequel_memory_and_release_gate.workflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/sequel_memory_and_release_gate.html",
+  "specification": {
+    "sha256": "5b072527754a14504fff0214fe496425c8ab67af0a29249bead3de3a153d7d43",
+    "bytes": 6269
+  },
+  "artifact": {
+    "sha256": "94c11b6b03bffb30e7f58b193d11203119af0e6eb1ee708222a2a847fda54d68",
+    "bytes": 859785
+  }
+}

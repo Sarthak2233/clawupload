@@ -1,0 +1,313 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Movie Pipeline & Director Re-Edit Architecture (M3\u2013M10+)",
+    "locale": "en",
+    "output": "assets/archify/movie_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Creator Gates"
+        },
+        "backend": {
+          "label": "Deterministic Core"
+        },
+        "cloud": {
+          "label": "Agentic / GPU Stages"
+        },
+        "security": {
+          "label": "Block / Cap / Pause"
+        }
+      }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "lanes": [
+    {
+      "id": "pre",
+      "label": "Pre-Prod (GPU OFF)"
+    },
+    {
+      "id": "ren",
+      "label": "Render (Cache-Safe)"
+    },
+    {
+      "id": "rev",
+      "label": "Director Loop (GPU OFF)"
+    },
+    {
+      "id": "EX",
+      "label": "Blocks / Gates",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "brief",
+    "crew",
+    "ledger",
+    "gate_a",
+    "assemble",
+    "critic",
+    "patch"
+  ],
+  "nodes": [
+    {
+      "id": "brief",
+      "lane": "pre",
+      "col": 0,
+      "type": "frontend",
+      "icon": "edit",
+      "label": "Brief & Cast",
+      "sublabel": "LookBible \u00b7 Mandates",
+      "explanation": "Compiles the episode brief, universe Look/Sound Bible, story_format, and locked cast before spinning up any LLM crew or GPU.",
+      "href": "universe_and_canon_subsystem.html",
+      "sources": [
+        {
+          "path": "app/pipelines/movie_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "movie_pipeline"
+        }
+      ]
+    },
+    {
+      "id": "crew",
+      "lane": "pre",
+      "col": 1,
+      "type": "cloud",
+      "icon": "bot",
+      "label": "Crew Graph",
+      "sublabel": "LangGraph \u00b7 6 nodes",
+      "explanation": "Runs the 6-node checkpointed CinemaCrewGraph (thread_id=run_id) to write, cast-reconcile, shoot, continuity-check, and cost-estimate the episode.",
+      "href": "langgraph_workflow_tracker.html",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "CinemaCrewGraph"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "lane": "pre",
+      "col": 2,
+      "type": "backend",
+      "icon": "doc",
+      "label": "State & Prompts",
+      "sublabel": "Ledger \u00b7 PromptCompiler",
+      "explanation": "Maintains scene_state_ledger.json and compiles continuous reference-locked prompts so characters and environments never drift.",
+      "href": "cinema_services_internals.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "SceneStateLedger"
+        }
+      ]
+    },
+    {
+      "id": "gate_a",
+      "lane": "pre",
+      "col": 3,
+      "type": "frontend",
+      "icon": "eye",
+      "label": "Gate A Approval",
+      "sublabel": "Story \u00b7 Cost Gate",
+      "explanation": "Explicit human approval pause (Gate A) before any image, video, lip-sync, or GPU render spend begins.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Gate A"
+        }
+      ]
+    },
+    {
+      "id": "assemble",
+      "lane": "ren",
+      "col": 3,
+      "type": "cloud",
+      "icon": "server",
+      "label": "Compose Movie",
+      "sublabel": "I2V chain \u00b7 MuseTalk",
+      "explanation": "Renders and caches both scene_XXX.png and scene_XXX.mp4 inside movie_assembler.py, defaulting to director_camera_mode=True (zoom_ratio=0.0) and burn_subtitles=False.",
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "movie_assembler"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "lane": "rev",
+      "col": 4,
+      "type": "cloud",
+      "icon": "search",
+      "label": "Director Critic",
+      "sublabel": "Frames -> edit_notes",
+      "explanation": "Launches the 7-node CinemaReviewLoop to critique timing, realism, and continuity across the assembled cut.",
+      "href": "director_critic_and_reedit_loop.html",
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "director_critic"
+        }
+      ]
+    },
+    {
+      "id": "patch",
+      "lane": "rev",
+      "col": 5,
+      "type": "backend",
+      "icon": "tool",
+      "label": "CPU FFmpeg Fix",
+      "sublabel": "trim \u00b7 slip \u00b7 grade ($0)",
+      "explanation": "Applies $0 local FFmpeg edits to scene_XXX_patched.mp4, preserving every original rendered shot untouched.",
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ffmpeg_patcher"
+        }
+      ]
+    },
+    {
+      "id": "blocked",
+      "lane": "EX",
+      "col": 3,
+      "type": "security",
+      "icon": "lock",
+      "label": "Cap / I2V Pause",
+      "sublabel": "blocked_budget_cap",
+      "explanation": "Safety pause on budget cap breach or I2VRejectedError (HTTP 400 with allow_t2v_fallback=False) so you never pay for broken T2V fallbacks.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Safety halt"
+        }
+      ]
+    },
+    {
+      "id": "rep_gate",
+      "lane": "EX",
+      "col": 5,
+      "type": "security",
+      "icon": "waiting",
+      "label": "Repair Gate",
+      "sublabel": "Approve dirty_shots",
+      "explanation": "Human Repair Gate (auto_reedit_gpu=False default) before spending GPU budget regenerating dirty_shots.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Repair gate"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "from": "brief",
+      "to": "crew",
+      "label": "Premise",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m2",
+      "from": "crew",
+      "to": "ledger",
+      "label": "beat_sheet",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m3",
+      "from": "ledger",
+      "to": "gate_a",
+      "label": "QC + Cost",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m4",
+      "from": "gate_a",
+      "to": "assemble",
+      "label": "Approved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m5",
+      "from": "gate_a",
+      "to": "blocked",
+      "label": "Over cap",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "m6",
+      "from": "assemble",
+      "to": "critic",
+      "label": "final.mp4",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m7",
+      "from": "critic",
+      "to": "patch",
+      "label": "edit_notes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m8",
+      "from": "patch",
+      "to": "rep_gate",
+      "label": "GPU repairs",
+      "role": "branch",
+      "variant": "security"
+    },
+    {
+      "id": "m9",
+      "from": "rep_gate",
+      "to": "assemble",
+      "label": "dirty_shots",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Cinema Realism Invariants",
+      "items": [
+        "zoom_ratio=0.0 (director_camera_mode=True); burn_subtitles=false; cinema_only catalog reuse.",
+        "Caches both scene_XXX.png and scene_XXX.mp4 \u2014 repair runs regenerate dirty_shots only."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Known Opt-In / Pending Hooks",
+      "items": [
+        "expand_shots_with_dop() and audit_continuity(state_ledger=...) are ready in services/cinema/ for wiring into director.py.",
+        "Movie YouTube upload + episode ledger remains pending in Phase M3."
+      ]
+    }
+  ]
+}

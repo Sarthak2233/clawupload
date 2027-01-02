@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d3ecfc47-e4f9-4120-9075-73b6b1d7e094",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_files_and_frontend.html",
+  "specification": {
+    "sha256": "c5fe98246f2d3f195adcb3368d96336bb96b8aa386542a318a574483b2be9996",
+    "bytes": 2959
+  },
+  "artifact": {
+    "sha256": "c29ae5c43a586e9de5fac7d4b3a17c5141e4086e0fc65c6184525ac46dc72461",
+    "bytes": 2047800
+  },
+  "explainer": {
+    "preparedSha256": "c2bac2411662e7f20c225f0788215c0a7078eb9d2994d4a5724068b168c827d0",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "app_src",
+        "path": "client/src/App.tsx",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "ac12572578c147840ff8d37de76b38f133096e98dcd8c043b7cd664fc83b4561",
+        "bytes": 1016
+      },
+      {
+        "kind": "repository",
+        "id": "tok_src",
+        "path": "client/src/styles/tokens.css",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "ebf8e104666de273f20978197146d7ea18b78d78ca5d0b340e19574611d0e197",
+        "bytes": 368
+      },
+      {
+        "kind": "repository",
+        "id": "chctx_src",
+        "path": "client/src/state/channel.tsx",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "a7a4b0b8ee6459a27d68c1c41516998934308f1aea7124b6ebb63cbce9e398a7",
+        "bytes": 639
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "asset-tree",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/assets_and_media_routing.tree.json",
+        "relativePath": "candidates/assets_and_media_routing.tree.json",
+        "sha256": "4fffb000dbffb1cfb021427fa322ec7f36238446be2fb8e17324af19bd2ceee0",
+        "bytes": 5794
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "repo-tree",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/codebase_module_dependency_tree.tree.json",
+        "relativePath": "candidates/codebase_module_dependency_tree.tree.json",
+        "sha256": "0d783f02cd2a68ff2f34b467fd7f32f6904ef719f4ed2fb34f2ddb891522f3ca",
+        "bytes": 10174
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "pwa-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/frontend_pwa_and_landing_architecture.architecture.json",
+        "relativePath": "candidates/frontend_pwa_and_landing_architecture.architecture.json",
+        "sha256": "23a5b7610942da1fbb29a056409da4b4b4964fb3a9c473c20a10084bbca16052",
+        "bytes": 7806
+      }
+    ]
+  }
+}

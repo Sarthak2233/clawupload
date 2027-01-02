@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "export-svg",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/langgraph_workflow_tracker.workflow.json",
+  "theme": "dark",
+  "preset": "classic",
+  "animateFlow": false,
+  "outputs": [
+    {
+      "theme": "dark",
+      "path": "/home/sarakb/projects/clawupload/assets/svg_files/langgraph_workflow_tracker.svg",
+      "bytes": 218666,
+      "sha256": "c57645a8f195f197704760a3745b405ed0ec6ebde883528bcf981b7aeaf02033",
+      "animated": false,
+      "camo": {
+        "ok": true,
+        "bytes": 218666,
+        "maxBytes": 5242880,
+        "problems": []
+      }
+    }
+  ]
+}

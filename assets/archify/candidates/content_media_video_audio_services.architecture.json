@@ -1,0 +1,613 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Content, Media, Audio & Video Service Modules",
+    "locale": "en",
+    "output": "assets/archify/content_media_video_audio_services.html",
+    "parentHref": "shorts_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Deterministic Service"
+        },
+        "database": {
+          "label": "Store & Cache"
+        },
+        "cloud": {
+          "label": "OpenRouter / AI API"
+        },
+        "security": {
+          "label": "Guard & Validation"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 84
+  },
+  "boundaries": [
+    {
+      "id": "b_content",
+      "kind": "region",
+      "label": "Content Services (app/services/content/)",
+      "wraps": [
+        "topic_store",
+        "topic_curator",
+        "script_writer",
+        "scene_and_title"
+      ]
+    },
+    {
+      "id": "b_media",
+      "kind": "region",
+      "label": "Media Services (app/services/media/)",
+      "wraps": [
+        "image_prompts",
+        "image_generator",
+        "audio_generator",
+        "music_selector"
+      ]
+    },
+    {
+      "id": "b_audio",
+      "kind": "region",
+      "label": "Audio Services (app/services/audio/)",
+      "wraps": [
+        "voice_generator",
+        "openrouter_tts",
+        "voice_cache",
+        "audio_shaper"
+      ]
+    },
+    {
+      "id": "b_video",
+      "kind": "region",
+      "label": "Video Services (app/services/video/)",
+      "wraps": [
+        "video_models_probe",
+        "openrouter_video",
+        "frame_fx_subs",
+        "composer"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "topic_store",
+      "row": 0,
+      "col": 0,
+      "type": "database",
+      "icon": "database",
+      "label": "Topic Store",
+      "sublabel": "topic_store.py",
+      "explanation": "Tracks queued and already-used video ideas per YouTube channel so the same topic is never produced twice. Technical module: app/services/content/topic_store.py provides canonicalize_channel(), topic_hash(), parse_topics_file(), load_topics(), next_unprocessed_topic(), and mark_topic_processed(). Invariant: preserves deterministic processed-hash semantics across Shorts and Long queues.",
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 109,
+          "end_line": 124,
+          "label": "next_unprocessed_topic"
+        },
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 127,
+          "end_line": 144,
+          "label": "mark_topic_processed"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
+    },
+    {
+      "id": "topic_curator",
+      "row": 1,
+      "col": 0,
+      "type": "backend",
+      "icon": "edit",
+      "label": "Topic Curator",
+      "sublabel": "topic_curator.py",
+      "explanation": "Optional helper that brainstorms fresh Long-form video ideas and drops them into the draft queue for human review without auto-rendering. Technical module: app/services/content/topic_curator.py defines curate_long_topics(), deduplicating via topic_hash() and writing to topics/long_<NICHE>.txt only. Invariant: never triggers video rendering or publishing automatically.",
+      "sources": [
+        {
+          "path": "app/services/content/topic_curator.py",
+          "line": 18,
+          "end_line": 36,
+          "label": "curate_long_topics"
+        }
+      ],
+      "href": "longform_pipeline_flow.html"
+    },
+    {
+      "id": "script_writer",
+      "row": 2,
+      "col": 0,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "Script Writer & Store",
+      "sublabel": "script_writer \u00b7 script_store",
+      "explanation": "Writes spoken narration scripts for Shorts and Long videos and saves a readable copy on disk for debugging and resume checks. Technical modules: app/services/content/script_writer.py (write_short_script, write_long_script, generate_topics, select_topic) and app/services/content/script_store.py (save_script_to_temp writes temp/scripts/{pipeline}_script.txt).",
+      "sources": [
+        {
+          "path": "app/services/content/script_writer.py",
+          "line": 59,
+          "end_line": 76,
+          "label": "write_short_script"
+        },
+        {
+          "path": "app/services/content/script_store.py",
+          "line": 13,
+          "end_line": 21,
+          "label": "save_script_to_temp"
+        }
+      ]
+    },
+    {
+      "id": "scene_and_title",
+      "row": 3,
+      "col": 0,
+      "type": "backend",
+      "icon": "doc",
+      "label": "Scene Builder & Title",
+      "sublabel": "scene_builder \u00b7 youtube_title",
+      "explanation": "Breaks a finished Long script into timed visual scenes and generates a clean, upload-ready YouTube title. Technical modules: app/services/content/scene_builder.py (Scene dataclass, build_scenes) plans hybrid image/video beats; app/services/content/youtube_title.py (clean_youtube_title, finalize_long_title, generate_long_youtube_title) enforces title formatting.",
+      "sources": [
+        {
+          "path": "app/services/content/scene_builder.py",
+          "line": 20,
+          "end_line": 30,
+          "label": "Scene dataclass"
+        },
+        {
+          "path": "app/services/content/youtube_title.py",
+          "line": 28,
+          "end_line": 38,
+          "label": "clean_youtube_title"
+        }
+      ],
+      "href": "longform_pipeline_flow.html"
+    },
+    {
+      "id": "image_prompts",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Image Prompts",
+      "sublabel": "image_prompts.py",
+      "explanation": "Splits spoken narration into sentence-aligned chunks so each still image matches what the narrator is actually saying. Technical module: app/services/media/image_prompts.py exposes chunk_script_for_images() and build_scene_image_prompt(). Keeps prompt generation pure and deterministic before calling any model API.",
+      "sources": [
+        {
+          "path": "app/services/media/image_prompts.py",
+          "line": 8,
+          "end_line": 26,
+          "label": "chunk_script_for_images"
+        }
+      ]
+    },
+    {
+      "id": "image_generator",
+      "row": 1,
+      "col": 1,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "Image Generator",
+      "sublabel": "image_generator.py",
+      "explanation": "Produces still frames for Shorts, Long scenes, and fallback images when an image model is unavailable or offline. Technical module: app/services/media/image_generator.py provides resolve_image_model(), images_ready(), save_base64_image(), create_fallback_images(), generate_single_image(), generate_images(), and generate_scene_images().",
+      "sources": [
+        {
+          "path": "app/services/media/image_generator.py",
+          "line": 21,
+          "end_line": 30,
+          "label": "resolve_image_model"
+        },
+        {
+          "path": "app/services/media/image_generator.py",
+          "line": 60,
+          "end_line": 78,
+          "label": "create_fallback_images"
+        }
+      ]
+    },
+    {
+      "id": "audio_generator",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "sync",
+      "label": "Audio Generator",
+      "sublabel": "audio_generator.py",
+      "explanation": "Coordinates narration voice generation and mood-matched background music for deterministic Shorts and Long runs. Technical module: app/services/media/audio_generator.py calls services.audio.voice_generator.generate_scene_voice() via utils.parallel.run_parallel() and mixes tracks using music_selector.classify_script_mood() and pydub.AudioSegment.",
+      "sources": [
+        {
+          "path": "app/services/media/audio_generator.py",
+          "line": 7,
+          "end_line": 14,
+          "label": "Voice & music imports"
+        },
+        {
+          "path": "app/services/media/audio_generator.py",
+          "line": 63,
+          "end_line": 80,
+          "label": "generate_audio"
+        }
+      ]
+    },
+    {
+      "id": "music_selector",
+      "row": 3,
+      "col": 1,
+      "type": "backend",
+      "icon": "search",
+      "label": "Music Selector",
+      "sublabel": "music_selector.py",
+      "explanation": "Reads the mood of the script and picks a fitting local background music track from the repo music library. Technical module: app/services/media/music_selector.py defines classify_script_mood() and get_music_path() reading MUSIC_BASE_DIR with utils.retry.retry() guarding optional OpenRouter mood classification.",
+      "sources": [
+        {
+          "path": "app/services/media/music_selector.py",
+          "line": 124,
+          "end_line": 142,
+          "label": "classify_script_mood"
+        },
+        {
+          "path": "app/services/media/music_selector.py",
+          "line": 171,
+          "end_line": 189,
+          "label": "get_music_path"
+        }
+      ]
+    },
+    {
+      "id": "voice_generator",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "server",
+      "label": "Voice Generator",
+      "sublabel": "voice_generator.py",
+      "explanation": "Single unified voice router for Shorts, Long, and Cinema dialogue so every pipeline honors one voice configuration. Technical module: app/services/audio/voice_generator.py defines VoiceConfig, normalize_voice_engine(), parse_voice_engine(), generate_scene_voice(), and generate_all_scene_voices(). Normalizes legacy tags to colab_hub:*, openrouter:*, or gtts (default commercial-safe qwen3_tts).",
+      "sources": [
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 53,
+          "end_line": 71,
+          "label": "normalize_voice_engine"
+        },
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 94,
+          "end_line": 112,
+          "label": "VoiceConfig"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "openrouter_tts",
+      "row": 1,
+      "col": 2,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "OpenRouter TTS",
+      "sublabel": "openrouter_tts.py",
+      "explanation": "Cloud text-to-speech client used when voice routing selects an OpenRouter model or when Colab Hub is offline. Technical module: app/services/audio/openrouter_tts.py calls POST /api/v1/audio/speech via normalize_openrouter_slug(), list_openrouter_tts_models(), and synthesize_openrouter_tts(), converting streams to canonical WAV for cache and composer consistency.",
+      "sources": [
+        {
+          "path": "app/services/audio/openrouter_tts.py",
+          "line": 1,
+          "end_line": 8,
+          "label": "TTS module contract"
+        },
+        {
+          "path": "app/services/audio/openrouter_tts.py",
+          "line": 121,
+          "end_line": 139,
+          "label": "synthesize_openrouter_tts"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "voice_cache",
+      "row": 2,
+      "col": 2,
+      "type": "database",
+      "icon": "cache",
+      "label": "Voice Cache",
+      "sublabel": "voice_cache.py",
+      "explanation": "Saves generated voice clips by content hash inside a channel-scoped cache folder so unchanged narration lines cost $0 on re-runs. Technical module: app/services/audio/voice_cache.py exposes ensure_cache_dir() and clear_voice_cache(), partitioning output/voice_cache by CLAWUPLOAD_CHANNEL_SCOPE.",
+      "sources": [
+        {
+          "path": "app/services/audio/voice_cache.py",
+          "line": 11,
+          "end_line": 23,
+          "label": "Channel-scoped cache"
+        },
+        {
+          "path": "app/services/audio/voice_cache.py",
+          "line": 26,
+          "end_line": 39,
+          "label": "clear_voice_cache"
+        }
+      ]
+    },
+    {
+      "id": "audio_shaper",
+      "row": 3,
+      "col": 2,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Audio Shaper",
+      "sublabel": "audio_shaper.py",
+      "explanation": "Polishes stitched voiceover with natural pauses, subtle emotion-based pacing, loudness leveling, and ducked background music. Technical module: app/services/audio/audio_shaper.py defines AudioShapingConfig, shape_scene_audio(), stitch_scene_audios(), mix_with_background_music(), create_final_audio(), and get_shaping_config_from_pipeline().",
+      "sources": [
+        {
+          "path": "app/services/audio/audio_shaper.py",
+          "line": 1,
+          "end_line": 10,
+          "label": "Audio shaping scope"
+        },
+        {
+          "path": "app/services/audio/audio_shaper.py",
+          "line": 277,
+          "end_line": 295,
+          "label": "create_final_audio"
+        }
+      ]
+    },
+    {
+      "id": "video_models_probe",
+      "row": 0,
+      "col": 3,
+      "type": "security",
+      "icon": "eye",
+      "label": "Video Models Probe",
+      "sublabel": "video_models_probe.py",
+      "explanation": "Checks which OpenRouter video models actually support first-frame image input, reference stills, or native audio before submitting a paid job. Technical module: app/services/video/video_models_probe.py caches /api/v1/videos/models for 15 minutes and exposes get_model_capabilities(), supports_first_frame(), supports_input_references(), supports_audio_ref(), and supports_generate_audio().",
+      "sources": [
+        {
+          "path": "app/services/video/video_models_probe.py",
+          "line": 1,
+          "end_line": 14,
+          "label": "15-min capability cache"
+        },
+        {
+          "path": "app/services/video/video_models_probe.py",
+          "line": 102,
+          "end_line": 119,
+          "label": "Capability predicates"
+        }
+      ]
+    },
+    {
+      "id": "openrouter_video",
+      "row": 1,
+      "col": 3,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "OpenRouter Video Gen",
+      "sublabel": "openrouter_video_generator.py",
+      "explanation": "Submits, polls, and downloads silent AI video clips with image-to-video frame chaining, pausing immediately if a model rejects the reference frame. Technical module: app/services/video/openrouter_video_generator.py defines I2VRejectedError (HTTP 400 when require_i2v is active, allow_t2v_fallback=False), resolve_video_model() (default bytedance/seedance-2.5-flash), submit_video_job(), poll_video_job(), download_video_content(), and generate_clips_for_scenes().",
+      "sources": [
+        {
+          "path": "app/services/video/openrouter_video_generator.py",
+          "line": 27,
+          "end_line": 45,
+          "label": "I2VRejectedError & default"
+        }
+      ]
+    },
+    {
+      "id": "frame_fx_subs",
+      "row": 2,
+      "col": 3,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Geometry, FX & Subs",
+      "sublabel": "frame_geometry \u00b7 effects \u00b7 subtitles",
+      "explanation": "Pure frame math, optional Ken Burns camera motion, and bottom-safe burned-in caption layout helpers. Technical modules: app/services/video/frame_geometry.py (resolve_frame_size, should_burn_subtitles default False, cover_scale), app/services/video/effects.py (zoom_in_effect, zoom_out_effect, pan_effect), and app/services/video/subtitles.py (split_caption_sentences, build_timed_captions, compute_bottom_caption_y, create_positioned_textclip).",
+      "sources": [
+        {
+          "path": "app/services/video/frame_geometry.py",
+          "line": 8,
+          "end_line": 25,
+          "label": "Frame size & burn default"
+        },
+        {
+          "path": "app/services/video/effects.py",
+          "line": 5,
+          "end_line": 22,
+          "label": "zoom_in_effect"
+        },
+        {
+          "path": "app/services/video/subtitles.py",
+          "line": 11,
+          "end_line": 20,
+          "label": "Caption height & split"
+        }
+      ]
+    },
+    {
+      "id": "composer",
+      "row": 3,
+      "col": 3,
+      "type": "backend",
+      "icon": "server",
+      "label": "Hybrid Composer",
+      "sublabel": "composer.py",
+      "explanation": "Assembles the final MP4 locally on CPU with FFmpeg/MoviePy by combining silent video clips, Ken Burns stills, shaped narration, and optional music. Technical module: app/services/video/composer.py defines fit_clip_to_frame() and create_video(), keeping audio generate_audio=false at video source so app-stitched voiceover stays authoritative. Invariant: zero-touch core flow with opt-in Cinema hooks.",
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "end_line": 140,
+          "label": "create_video signature"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "shorts_pipeline_flow.html",
+          "label": "Shorts Pipeline Flow",
+          "diagram_type": "workflow"
+        },
+        {
+          "href": "longform_pipeline_flow.html",
+          "label": "Long-Form Pipeline Flow",
+          "diagram_type": "workflow"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "topic_curator",
+      "to": "topic_store",
+      "label": "Draft ideas only",
+      "variant": "dashed"
+    },
+    {
+      "id": "c2",
+      "from": "topic_store",
+      "to": "script_writer",
+      "label": "Topic",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "script_writer",
+      "to": "scene_and_title",
+      "label": "Timed script",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c4",
+      "from": "scene_and_title",
+      "to": "image_prompts",
+      "label": "Scenes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c5",
+      "from": "image_prompts",
+      "to": "image_generator",
+      "label": "Grounded prompts",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c6",
+      "from": "scene_and_title",
+      "to": "audio_generator",
+      "label": "Narration scenes"
+    },
+    {
+      "id": "c7",
+      "from": "audio_generator",
+      "to": "music_selector",
+      "label": "Mood track"
+    },
+    {
+      "id": "c8",
+      "from": "audio_generator",
+      "to": "voice_generator",
+      "label": "Voice",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c9",
+      "from": "voice_generator",
+      "to": "voice_cache",
+      "label": "Cache",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c10",
+      "from": "voice_generator",
+      "to": "openrouter_tts",
+      "label": "API TTS miss"
+    },
+    {
+      "id": "c11",
+      "from": "voice_generator",
+      "to": "audio_shaper",
+      "label": "WAV",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c12",
+      "from": "music_selector",
+      "to": "audio_shaper",
+      "label": "BGM path",
+      "variant": "dashed"
+    },
+    {
+      "id": "c13",
+      "from": "video_models_probe",
+      "to": "openrouter_video",
+      "variant": "security"
+    },
+    {
+      "id": "c14",
+      "from": "image_generator",
+      "to": "openrouter_video",
+      "label": "Frame 1"
+    },
+    {
+      "id": "c15",
+      "from": "openrouter_video",
+      "to": "composer",
+      "label": "Silent MP4 clips",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c16",
+      "from": "image_generator",
+      "to": "frame_fx_subs",
+      "label": "Still PNGs"
+    },
+    {
+      "id": "c17",
+      "from": "frame_fx_subs",
+      "to": "composer"
+    },
+    {
+      "id": "c18",
+      "from": "audio_shaper",
+      "to": "composer",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Deterministic Boundary",
+      "items": [
+        "All 20 modules across content, media, audio, and video run without LangGraph inside render.",
+        "topic_curator.py writes Long queue drafts only and never triggers rendering or upload."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Zero-Cost Reuse & Defaults",
+      "items": [
+        "voice_cache.py partitions hashes by CLAWUPLOAD_CHANNEL_SCOPE so unchanged lines cost $0.",
+        "frame_geometry.py defaults burn_subtitles=False; video clips are generated silent (generate_audio=false)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "I2V Guard",
+      "items": [
+        "video_models_probe.py caches /api/v1/videos/models for 15 min before paid video jobs.",
+        "openrouter_video_generator.py raises I2VRejectedError on HTTP 400 when require_i2v is enabled."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3dfc5a53-c44e-4539-aaf6-cfcf563ba03e",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/unified_voice_and_pricing_routing.dataflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/unified_voice_and_pricing_routing.html",
+  "specification": {
+    "sha256": "849ddff246fdbb308486569ced5ece97ae7079a7d1522da4cbe61a1a837175f9",
+    "bytes": 7855
+  },
+  "artifact": {
+    "sha256": "ce746db6d42d798f8702ac445a27408cafc497c654e27330819c348ee36b2733",
+    "bytes": 864839
+  }
+}

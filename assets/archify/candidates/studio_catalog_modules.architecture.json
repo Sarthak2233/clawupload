@@ -1,0 +1,786 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Studio Catalog Module Architecture",
+    "subtitle": "Complete internal module map of app/services/studio_catalog/ across Public Facade, Domain & Application, and Backends & 9 SQLite Repos.",
+    "locale": "en",
+    "output": "assets/archify/studio_catalog_modules.html",
+    "parentHref": "studio_catalog_and_media.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "security": {
+          "label": "Single Import Gate"
+        },
+        "backend": {
+          "label": "Ports & Application"
+        },
+        "database": {
+          "label": "Backends & SQLite Repos"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 72
+  },
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Public Facade (Only Allowed External Import)",
+      "wraps": [
+        "api_py",
+        "catalog_py",
+        "ports_py"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Domain & Application (Zero SQL Imports)",
+      "wraps": [
+        "cin_session",
+        "cin_canon_reuse",
+        "cin_shot_hash",
+        "cin_reuse_match",
+        "cin_flashback",
+        "pub_session",
+        "pub_context",
+        "pub_reuse",
+        "pub_canonical",
+        "pub_similarity",
+        "domain_models",
+        "app_blobs"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Backends & SQLite Repositories (9 Repos)",
+      "wraps": [
+        "from_dsn",
+        "fake_catalog",
+        "sqlite_catalog",
+        "sqlite_conn",
+        "sqlite_migrate",
+        "repo_blobs",
+        "repo_pub_runs",
+        "repo_pub_gens",
+        "repo_pub_events",
+        "repo_bridge",
+        "repo_cin_uni",
+        "repo_cin_series",
+        "repo_cin_runs",
+        "repo_cin_gens"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "api_py",
+      "row": 0,
+      "col": 1,
+      "type": "security",
+      "icon": "security",
+      "label": "api.py",
+      "sublabel": "Public facade (__all__)",
+      "explanation": "The sole import entry point permitted for pipelines, generators, CLI, API routes, and tests\u2014enforced by catalog_fitness.py. Technical contract: re-exports services, sessions, blob helpers, FakeStudioCatalog, SqliteStudioCatalog, and get_studio_catalog().",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 37,
+          "end_line": 55,
+          "label": "Public __all__"
+        }
+      ],
+      "href": "studio_catalog_and_media.html"
+    },
+    {
+      "id": "catalog_py",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "catalog.py",
+      "sublabel": "get_studio_catalog()",
+      "explanation": "Caches the active StudioCatalogPort instance resolved from CLAWUPLOAD_CATALOG_DSN so callers share one connection without global SQL leakage. Technical helper: reset_studio_catalog_cache() clears the singleton between isolated tests.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/catalog.py",
+          "line": 1,
+          "end_line": 15,
+          "label": "Catalog singleton"
+        }
+      ]
+    },
+    {
+      "id": "ports_py",
+      "row": 0,
+      "col": 3,
+      "type": "backend",
+      "icon": "filter",
+      "label": "ports.py",
+      "sublabel": "StudioCatalogPort + 9",
+      "explanation": "Defines structural Protocol interfaces decoupling application logic from SQLite or in-memory storage. Technical contract: StudioCatalogPort aggregates 9 typed repository Protocols across blobs, publish, cinema, and vertical_blob_bridge.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/ports.py",
+          "line": 104,
+          "end_line": 122,
+          "label": "StudioCatalogPort"
+        }
+      ]
+    },
+    {
+      "id": "cin_session",
+      "row": 1,
+      "col": 0,
+      "type": "backend",
+      "icon": "clock",
+      "label": "cinema/session.py",
+      "sublabel": "cinema_catalog_session",
+      "explanation": "Context manager that opens and closes a cinema catalog run cleanly when cinema cataloging is enabled. Technical invariant: tracks run status transitions inside the cinema vertical only.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/session.py",
+          "line": 20,
+          "end_line": 38,
+          "label": "cinema_catalog_session"
+        }
+      ]
+    },
+    {
+      "id": "cin_canon_reuse",
+      "row": 1,
+      "col": 1,
+      "type": "backend",
+      "icon": "lock",
+      "label": "cinema/canon_reuse.py",
+      "sublabel": "CinemaCanonReuseService",
+      "explanation": "Decides when a movie shot can safely reuse an approved canon asset from the same universe instead of paying to regenerate it. Technical invariant: enforces cinema_only scope by universe_id and never queries publish tables.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/canon_reuse.py",
+          "line": 38,
+          "end_line": 56,
+          "label": "CinemaCanonReuseService"
+        }
+      ]
+    },
+    {
+      "id": "cin_shot_hash",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "key",
+      "label": "cinema/cinema_shot_hash.py",
+      "sublabel": "Canonical shot key",
+      "explanation": "Computes a deterministic hash over a shot's universe, visual prompt, style, and framing inputs so identical canon shots match reliably across reruns.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/cinema_shot_hash.py",
+          "line": 6,
+          "end_line": 24,
+          "label": "cinema_shot_canonical_hash"
+        }
+      ]
+    },
+    {
+      "id": "cin_reuse_match",
+      "row": 1,
+      "col": 3,
+      "type": "backend",
+      "icon": "eye",
+      "label": "cinema/reuse_match.py",
+      "sublabel": "Eligibility predicate",
+      "explanation": "Pure rule check that filters candidate cinema generations by status, canon approval, media type, and universe boundary before allowing reuse.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/reuse_match.py",
+          "line": 6,
+          "end_line": 24,
+          "label": "generation_eligible"
+        }
+      ]
+    },
+    {
+      "id": "cin_flashback",
+      "row": 1,
+      "col": 4,
+      "type": "backend",
+      "icon": "star",
+      "label": "cinema/flashback.py",
+      "sublabel": "CinemaReuseService",
+      "explanation": "Supports deliberate sequel flashbacks by resolving previously rendered shots inside the same universe for reuse with full lineage attribution.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/flashback.py",
+          "line": 20,
+          "end_line": 38,
+          "label": "CinemaReuseService"
+        }
+      ]
+    },
+    {
+      "id": "pub_session",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "clock",
+      "label": "publish/session.py",
+      "sublabel": "publish_catalog_session",
+      "explanation": "Context manager wrapping Shorts and Long publish runs so generated assets and reuse events are logged atomically within the publish vertical.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/session.py",
+          "line": 26,
+          "end_line": 44,
+          "label": "publish_catalog_session"
+        }
+      ]
+    },
+    {
+      "id": "pub_context",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "flag",
+      "label": "publish/context.py",
+      "sublabel": "ContextVar scope",
+      "explanation": "Stores the active PublishCatalogContext in a Python ContextVar so nested image and audio generators record lineage without changing every function signature.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/context.py",
+          "line": 8,
+          "end_line": 26,
+          "label": "PublishCatalogContext"
+        }
+      ]
+    },
+    {
+      "id": "pub_reuse",
+      "row": 2,
+      "col": 2,
+      "type": "backend",
+      "icon": "search",
+      "label": "publish/reuse.py",
+      "sublabel": "PublishReuseService",
+      "explanation": "Checks whether a Shorts or Long scene can reuse an existing publish-vertical asset via exact canonical hash first and prompt similarity second, recording reuse events for savings telemetry.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/reuse.py",
+          "line": 52,
+          "end_line": 70,
+          "label": "PublishReuseService"
+        }
+      ]
+    },
+    {
+      "id": "pub_canonical",
+      "row": 2,
+      "col": 3,
+      "type": "backend",
+      "icon": "key",
+      "label": "publish/canonical.py",
+      "sublabel": "scene_visual_hash()",
+      "explanation": "Normalizes prompt text and visual parameters into a stable canonical hash for exact publish-vertical asset lookup.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/canonical.py",
+          "line": 8,
+          "end_line": 26,
+          "label": "scene_visual_hash"
+        }
+      ]
+    },
+    {
+      "id": "pub_similarity",
+      "row": 2,
+      "col": 4,
+      "type": "backend",
+      "icon": "chart",
+      "label": "publish/similarity.py",
+      "sublabel": "Token & tag scoring",
+      "explanation": "Scores near-duplicate publish prompts using normalized stems and extracted visual tags so slightly rephrased scenes can reuse stock-like renders cheaply.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/similarity.py",
+          "line": 43,
+          "end_line": 58,
+          "label": "prompt_similarity"
+        }
+      ]
+    },
+    {
+      "id": "domain_models",
+      "row": 3,
+      "col": 1,
+      "type": "backend",
+      "icon": "doc",
+      "label": "domain/models.py",
+      "sublabel": "3 Enums \u00b7 13 dataclasses",
+      "explanation": "Pure domain entities shared by both application services and backends: RunStatus, GenerationKind, MediaType, PublishRun, MediaBlob, CinemaUniverse, CinemaSeries, CinemaRun, CinemaGeneration, VerticalBlobBridgeAudit, and config/query objects.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/domain/models.py",
+          "line": 31,
+          "end_line": 49,
+          "label": "Domain dataclasses"
+        }
+      ]
+    },
+    {
+      "id": "app_blobs",
+      "row": 3,
+      "col": 3,
+      "type": "backend",
+      "icon": "bucket",
+      "label": "application/blobs.py",
+      "sublabel": "SHA-256 content store",
+      "explanation": "Deduplicates raw media bytes on disk under output/archive/blobs/ keyed by SHA-256 hash so identical images/clips are stored once while publish and cinema metadata remain strictly isolated.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/blobs.py",
+          "line": 13,
+          "end_line": 31,
+          "label": "persist_to_archive"
+        }
+      ]
+    },
+    {
+      "id": "from_dsn",
+      "row": 4,
+      "col": 0,
+      "type": "database",
+      "icon": "sync",
+      "label": "backends/from_dsn.py",
+      "sublabel": "DSN factory (+ base.py)",
+      "explanation": "Selects the concrete CatalogBackend (SqliteStudioCatalog vs FakeStudioCatalog) from CLAWUPLOAD_CATALOG_DSN, defaulting to the local SQLite database. Pairs with backends/base.py CatalogBackend Protocol.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/from_dsn.py",
+          "line": 12,
+          "end_line": 26,
+          "label": "catalog_from_dsn"
+        }
+      ]
+    },
+    {
+      "id": "fake_catalog",
+      "row": 4,
+      "col": 1,
+      "type": "database",
+      "icon": "cache",
+      "label": "memory/fake_catalog.py",
+      "sublabel": "FakeStudioCatalog",
+      "explanation": "Full in-memory implementation of StudioCatalogPort used by pytest suites so unit and integration tests never mutate output/clawupload_studio.db.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/memory/fake_catalog.py",
+          "line": 141,
+          "end_line": 159,
+          "label": "FakeStudioCatalog"
+        }
+      ]
+    },
+    {
+      "id": "sqlite_catalog",
+      "row": 4,
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "sqlite/catalog.py",
+      "sublabel": "SqliteStudioCatalog",
+      "explanation": "Wires a migrated SQLite connection into all 9 concrete repository classes and satisfies StudioCatalogPort for production CLI and API workloads.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/catalog.py",
+          "line": 17,
+          "end_line": 35,
+          "label": "SqliteStudioCatalog"
+        }
+      ],
+      "href": "storage_and_database_schema.html"
+    },
+    {
+      "id": "sqlite_conn",
+      "row": 4,
+      "col": 3,
+      "type": "database",
+      "icon": "tool",
+      "label": "sqlite/connection.py",
+      "sublabel": "DSN path & pragma",
+      "explanation": "Resolves file DSNs (defaulting to output/clawupload_studio.db) and opens SQLite connections with foreign keys and safe row factories.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 14,
+          "end_line": 32,
+          "label": "SQLite connect"
+        }
+      ]
+    },
+    {
+      "id": "sqlite_migrate",
+      "row": 4,
+      "col": 4,
+      "type": "database",
+      "icon": "upload",
+      "label": "sqlite/migrate.py",
+      "sublabel": "001..003 SQL runner",
+      "explanation": "Applies idempotent SQL migrations (001_initial, 002_vertical_blob_bridge_audit, 003_publish_reuse_global) and recomputes publish canonical hashes when upgraded.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/migrate.py",
+          "line": 28,
+          "end_line": 45,
+          "label": "SQLite migrate"
+        }
+      ]
+    },
+    {
+      "id": "repo_blobs",
+      "row": 5,
+      "col": 0,
+      "type": "database",
+      "icon": "bucket",
+      "label": "repos/blobs.py",
+      "sublabel": "SqliteBlobs",
+      "explanation": "CRUD repository over media_blobs and blob_origin tables tracking content-addressed SHA-256 bytes shared physically across verticals without leaking prompts.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/blobs.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqliteBlobs"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_runs",
+      "row": 5,
+      "col": 1,
+      "type": "database",
+      "icon": "database",
+      "label": "repos/publish_runs.py",
+      "sublabel": "SqlitePublishRuns",
+      "explanation": "Persists Shorts and Long publish_runs lifecycle records separately from Cinema episodes.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_runs.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqlitePublishRuns"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_gens",
+      "row": 5,
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "repos/publish_generations.py",
+      "sublabel": "SqlitePublishGenerations",
+      "explanation": "Stores and queries Shorts/Long generations by canonical hash or similarity candidates strictly inside the publish vertical.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_generations.py",
+          "line": 13,
+          "end_line": 31,
+          "label": "SqlitePublishGenerations"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_events",
+      "row": 5,
+      "col": 3,
+      "type": "database",
+      "icon": "chart",
+      "label": "repos/publish_reuse_events.py",
+      "sublabel": "SqlitePublishReuseEvents",
+      "explanation": "Appends publish_reuse_events rows capturing every asset hit and saved cost for /v1/publish/catalog/stats.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_reuse_events.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqlitePublishReuseEvents"
+        }
+      ]
+    },
+    {
+      "id": "repo_bridge",
+      "row": 5,
+      "col": 4,
+      "type": "database",
+      "icon": "eye",
+      "label": "repos/vertical_blob_bridge.py",
+      "sublabel": "Cross-vertical audit",
+      "explanation": "Logs explicit audited records in cross_vertical_blob_use whenever a blob byte object is intentionally referenced across vertical boundaries.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/vertical_blob_bridge.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "VerticalBlobBridge"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_uni",
+      "row": 6,
+      "col": 0,
+      "type": "database",
+      "icon": "star",
+      "label": "repos/cinema_universes.py",
+      "sublabel": "SqliteCinemaUniverses",
+      "explanation": "Registers Cinema universe roots in cinema_universes to scope all series, runs, and reuse checks strictly by universe_id.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_universes.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqliteCinemaUniverses"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_series",
+      "row": 6,
+      "col": 1,
+      "type": "database",
+      "icon": "database",
+      "label": "repos/cinema_series.py",
+      "sublabel": "SqliteCinemaSeries",
+      "explanation": "Stores series metadata linked to cinema_universes so episodic arcs inherit universe canon.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_series.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqliteCinemaSeries"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_runs",
+      "row": 6,
+      "col": 2,
+      "type": "database",
+      "icon": "database",
+      "label": "repos/cinema_runs.py",
+      "sublabel": "SqliteCinemaRuns",
+      "explanation": "Tracks Movie/Cinema execution rows in cinema_runs alongside episode linkage.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_runs.py",
+          "line": 9,
+          "end_line": 27,
+          "label": "SqliteCinemaRuns"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_gens",
+      "row": 6,
+      "col": 3,
+      "type": "database",
+      "icon": "lock",
+      "label": "repos/cinema_generations.py",
+      "sublabel": "SqliteCinemaGenerations",
+      "explanation": "Indexes cinema_generations and cinema_generation_blobs with universe_id filters to enforce cinema_only reuse.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_generations.py",
+          "line": 12,
+          "end_line": 30,
+          "label": "SqliteCinemaGenerations"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sc1",
+      "from": "api_py",
+      "to": "catalog_py",
+      "label": "re-exports",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc2",
+      "from": "catalog_py",
+      "to": "ports_py",
+      "label": "returns",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc3",
+      "from": "api_py",
+      "to": "cin_canon_reuse",
+      "variant": "default"
+    },
+    {
+      "id": "sc4",
+      "from": "api_py",
+      "to": "pub_reuse",
+      "variant": "default"
+    },
+    {
+      "id": "sc5",
+      "from": "cin_session",
+      "to": "cin_canon_reuse",
+      "label": "opens",
+      "variant": "default"
+    },
+    {
+      "id": "sc6",
+      "from": "cin_canon_reuse",
+      "to": "cin_shot_hash",
+      "variant": "default"
+    },
+    {
+      "id": "sc7",
+      "from": "cin_canon_reuse",
+      "to": "cin_reuse_match",
+      "variant": "default"
+    },
+    {
+      "id": "sc8",
+      "from": "cin_flashback",
+      "to": "cin_reuse_match",
+      "label": "check",
+      "variant": "dashed"
+    },
+    {
+      "id": "sc9",
+      "from": "pub_session",
+      "to": "pub_context",
+      "label": "binds",
+      "variant": "default"
+    },
+    {
+      "id": "sc10",
+      "from": "pub_session",
+      "to": "pub_reuse",
+      "label": "opens",
+      "variant": "default"
+    },
+    {
+      "id": "sc11",
+      "from": "pub_reuse",
+      "to": "pub_canonical",
+      "label": "exact",
+      "variant": "default"
+    },
+    {
+      "id": "sc12",
+      "from": "pub_reuse",
+      "to": "pub_similarity",
+      "label": "fuzzy",
+      "variant": "default"
+    },
+    {
+      "id": "sc13",
+      "from": "cin_canon_reuse",
+      "to": "domain_models",
+      "label": "uses",
+      "variant": "default"
+    },
+    {
+      "id": "sc14",
+      "from": "pub_reuse",
+      "to": "app_blobs",
+      "label": "SHA-256",
+      "variant": "default"
+    },
+    {
+      "id": "sc15",
+      "from": "catalog_py",
+      "to": "from_dsn",
+      "label": "resolve",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc16",
+      "from": "from_dsn",
+      "to": "fake_catalog",
+      "label": "memory://",
+      "variant": "dashed"
+    },
+    {
+      "id": "sc17",
+      "from": "from_dsn",
+      "to": "sqlite_catalog",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sc18",
+      "from": "sqlite_catalog",
+      "to": "sqlite_conn",
+      "label": "connect",
+      "variant": "default"
+    },
+    {
+      "id": "sc19",
+      "from": "sqlite_catalog",
+      "to": "sqlite_migrate",
+      "label": "001..003",
+      "variant": "default"
+    },
+    {
+      "id": "sc20",
+      "from": "sqlite_catalog",
+      "to": "repo_blobs",
+      "label": "wires",
+      "variant": "default"
+    },
+    {
+      "id": "sc21",
+      "from": "sqlite_catalog",
+      "to": "repo_pub_gens",
+      "label": "publish repos",
+      "variant": "default"
+    },
+    {
+      "id": "sc22",
+      "from": "sqlite_catalog",
+      "to": "repo_cin_gens",
+      "label": "cinema repos",
+      "variant": "default"
+    },
+    {
+      "id": "sc23",
+      "from": "repo_pub_events",
+      "to": "repo_bridge",
+      "label": "audit",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Single-Gate Architectural Contract",
+      "items": [
+        "External callers import services.studio_catalog.api ONLY (enforced by catalog_fitness.py).",
+        "Application and domain modules never import sqlite3 directly; everything flows through ports.py."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Vertical Isolation & Test Speed",
+      "items": [
+        "publish_* and cinema_* repos stay completely disjoint; media_blobs deduplicates bytes only.",
+        "FakeStudioCatalog implements StudioCatalogPort in RAM so pytest never touches output/clawupload_studio.db."
+      ]
+    }
+  ]
+}

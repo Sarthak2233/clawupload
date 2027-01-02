@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+    "sha256": "82095ae460b876565093130ec499b20a8a786456ffc64ae15534b31fe58d86ed",
+    "bytes": 4419
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+    "sha256": "0b1eab094ae4d4990937ea1d046200e13c475e903508b841d12a0080fab69781",
+    "bytes": 2438394
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 639,
+        "component": "shorts-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"01 / Trigger\" is 8.86px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 639,
+        "component": "shorts-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"01 / Trigger\" is 8.86px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 639,
+        "component": "shorts-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "shorts-wf",
+          "minimum": 8.475719657676349,
+          "body": 14.5,
+          "ratio": 0.5845323901845758,
+          "smallest": {
+            "text": "shorts_<CH>.txt",
+            "size": 8.475719657676349
+          },
+          "rect": {
+            "width": 1182,
+            "height": 371.390625
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "371.391px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1395,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "14 10 1534 482",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": -12.34375,
+            "bottom": 359.046875,
+            "width": 1182,
+            "height": 371.390625
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "topic",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 22.329647064208984,
+              "bottom": 77.80708312988281,
+              "width": 135.61151123046875,
+              "height": 55.47743606567383
+            },
+            {
+              "id": "cleanup",
+              "left": 1078.4259033203125,
+              "right": 1214.037353515625,
+              "top": 22.329647064208984,
+              "bottom": 77.80708312988281,
+              "width": 135.6114501953125,
+              "height": 55.47743606567383
+            },
+            {
+              "id": "script",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "scenes",
+              "left": 275.5440673828125,
+              "right": 411.15557861328125,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "compose",
+              "left": 505.9295349121094,
+              "right": 641.541015625,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61148071289062,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "cap",
+              "left": 719.3635864257812,
+              "right": 854.97509765625,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "upload",
+              "left": 924.3218383789062,
+              "right": 1059.933349609375,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "empty",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 262.73187255859375,
+              "bottom": 318.2093200683594,
+              "width": 135.61151123046875,
+              "height": 55.477447509765625
+            },
+            {
+              "id": "overcap",
+              "left": 719.3635864257812,
+              "right": 854.97509765625,
+              "top": 262.73187255859375,
+              "bottom": 318.2093200683594,
+              "width": 135.61151123046875,
+              "height": 55.477447509765625
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 639,
+        "component": "shorts-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "shorts-wf",
+          "minimum": 8.475719657676349,
+          "body": 14.5,
+          "ratio": 0.5845323901845758,
+          "smallest": {
+            "text": "shorts_<CH>.txt",
+            "size": 8.475719657676349
+          },
+          "rect": {
+            "width": 1182,
+            "height": 371.390625
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "371.391px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1395,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "14 10 1534 482",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": -12.34375,
+            "bottom": 359.046875,
+            "width": 1182,
+            "height": 371.390625
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "topic",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 22.329647064208984,
+              "bottom": 77.80708312988281,
+              "width": 135.61151123046875,
+              "height": 55.47743606567383
+            },
+            {
+              "id": "cleanup",
+              "left": 1078.4259033203125,
+              "right": 1214.037353515625,
+              "top": 22.329647064208984,
+              "bottom": 77.80708312988281,
+              "width": 135.6114501953125,
+              "height": 55.47743606567383
+            },
+            {
+              "id": "script",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "scenes",
+              "left": 275.5440673828125,
+              "right": 411.15557861328125,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "compose",
+              "left": 505.9295349121094,
+              "right": 641.541015625,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61148071289062,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "cap",
+              "left": 719.3635864257812,
+              "right": 854.97509765625,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "upload",
+              "left": 924.3218383789062,
+              "right": 1059.933349609375,
+              "top": 142.53076171875,
+              "bottom": 198.00819396972656,
+              "width": 135.61151123046875,
+              "height": 55.47743225097656
+            },
+            {
+              "id": "empty",
+              "left": 79.83198547363281,
+              "right": 215.44349670410156,
+              "top": 262.73187255859375,
+              "bottom": 318.2093200683594,
+              "width": 135.61151123046875,
+              "height": 55.477447509765625
+            },
+            {
+              "id": "overcap",
+              "left": 719.3635864257812,
+              "right": 854.97509765625,
+              "top": 262.73187255859375,
+              "bottom": 318.2093200683594,
+              "width": 135.61151123046875,
+              "height": 55.477447509765625
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 959,
+        "component": "long-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 1261,
+        "component": "movie-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 1603,
+        "component": "life-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"02 / ShortsPipeline\" is 8.86px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+        "line": 639,
+        "component": "shorts-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"02 / ShortsPipeline\" is 8.86px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 492,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 12,
+      "explainer/browser-readability": 442,
+      "explainer/browser-diagram-fit": 15,
+      "explainer/browser-diagram-text": 15
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 21799,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

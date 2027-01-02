@@ -1,0 +1,450 @@
+{
+  "title": "Unified Control Plane, Routing & Secret Precedence Diagram",
+  "viewBox": "0 0 1330 618",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "pwa_cfg",
+      "label": "Settings (4 Tabs)",
+      "kind": "frontend",
+      "sublabel": "Compute · Voice · Content · Safety",
+      "context": "Architecture component",
+      "details": [
+        "Settings (4 Tabs)",
+        "Compute · Voice ·Content · Safety"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c1"
+      ],
+      "sources": [
+        {
+          "path": "client/src/screens/SettingsScreen.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "SettingsScreen"
+        }
+      ]
+    },
+    {
+      "id": "routing_ui",
+      "label": "ComputeRoutingPanel",
+      "kind": "frontend",
+      "sublabel": "4 presets · 8 tasks",
+      "context": "Architecture component",
+      "details": [
+        "ComputeRoutingPanel",
+        "4 presets · 8 tasks"
+      ],
+      "incoming": [
+        "c1"
+      ],
+      "outgoing": [
+        "c2"
+      ],
+      "sources": [
+        {
+          "path": "client/src/components/ComputeRoutingPanel.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "ComputeRoutingPanel"
+        }
+      ]
+    },
+    {
+      "id": "secrets_ui",
+      "label": "Secrets Screen",
+      "kind": "frontend",
+      "sublabel": "YT · OR · RunPod · R2",
+      "context": "Architecture component",
+      "details": [
+        "Secrets Screen",
+        "YT · OR · RunPod · R2"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c3"
+      ],
+      "sources": [
+        {
+          "path": "client/src/screens/SecretsScreen.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "SecretsScreen"
+        }
+      ]
+    },
+    {
+      "id": "api_cfg",
+      "label": "Control API /v1",
+      "kind": "backend",
+      "sublabel": "config · channels · scheduler",
+      "context": "Architecture component",
+      "details": [
+        "Control API /v1",
+        "config · channels ·scheduler"
+      ],
+      "incoming": [
+        "c2"
+      ],
+      "outgoing": [
+        "c4",
+        "c8"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "endLine": 42,
+          "label": "Control API"
+        }
+      ]
+    },
+    {
+      "id": "env",
+      "label": ".env Fallback",
+      "kind": "database",
+      "sublabel": "Read-only host overrides",
+      "context": "Single Precedence: .env > Channel > Global > Default",
+      "details": [
+        ".env Fallback",
+        "Read-onlyhost overrides"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c7",
+        "c12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Precedence rules"
+        }
+      ]
+    },
+    {
+      "id": "presets",
+      "label": "routing_presets.py",
+      "kind": "backend",
+      "sublabel": "Maps to legacy flags",
+      "context": "Single Precedence: .env > Channel > Global > Default",
+      "details": [
+        "routing_presets.py",
+        "Maps to legacy flags"
+      ],
+      "incoming": [
+        "c5"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "endLine": 139,
+          "label": "preset_routes"
+        }
+      ]
+    },
+    {
+      "id": "eff",
+      "label": "effective_config.py",
+      "kind": "backend",
+      "sublabel": "Allowlist + provenance",
+      "context": "Single Precedence: .env > Channel > Global > Default",
+      "details": [
+        "effective_config.py",
+        "Allowlist + provenance"
+      ],
+      "incoming": [
+        "c4",
+        "c7"
+      ],
+      "outgoing": [
+        "c5",
+        "c6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "effective_config"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "label": "studio_state.json",
+      "kind": "database",
+      "sublabel": "Global + channel_profiles",
+      "context": "Single Precedence: .env > Channel > Global > Default",
+      "details": [
+        "studio_state.json",
+        "Global +channel_profiles"
+      ],
+      "incoming": [
+        "c6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/core/state.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "studio_state.json"
+        }
+      ]
+    },
+    {
+      "id": "sched",
+      "label": "Shorts Farmer",
+      "kind": "messagebus",
+      "sublabel": "15s poll · manual default",
+      "context": "Isolated Per-Channel Execution",
+      "details": [
+        "Shorts Farmer",
+        "15s poll ·manual default"
+      ],
+      "incoming": [
+        "c8"
+      ],
+      "outgoing": [
+        "c9"
+      ],
+      "sources": [
+        {
+          "path": "app/scheduler/scheduler.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "StudioScheduler"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "label": "run_worker.py",
+      "kind": "messagebus",
+      "sublabel": "Scoped subprocess",
+      "context": "Isolated Per-Channel Execution",
+      "details": [
+        "run_worker.py",
+        "Scoped subprocess"
+      ],
+      "incoming": [
+        "c9"
+      ],
+      "outgoing": [
+        "c10"
+      ],
+      "sources": [
+        {
+          "path": "app/control_api/run_worker.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "run_worker"
+        }
+      ]
+    },
+    {
+      "id": "proc_env",
+      "label": "build_channel_env",
+      "kind": "security",
+      "sublabel": "Strips foreign tokens",
+      "context": "Isolated Per-Channel Execution",
+      "details": [
+        "build_channel_env",
+        "Strips foreign tokens"
+      ],
+      "incoming": [
+        "c10",
+        "c11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 426,
+          "endLine": 444,
+          "label": "build_channel_process_env"
+        }
+      ]
+    },
+    {
+      "id": "ch_creds",
+      "label": "output/channels/<CH>/",
+      "kind": "security",
+      "sublabel": "runpod_r2.json (0600)",
+      "context": "Isolated Per-Channel Execution",
+      "details": [
+        "output/channels/<CH>/",
+        "runpod_r2.json (0600)"
+      ],
+      "incoming": [
+        "c3",
+        "c12"
+      ],
+      "outgoing": [
+        "c11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 231,
+          "endLine": 248,
+          "label": "0600 secrets"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "c1",
+      "key": "0",
+      "from": "pwa_cfg",
+      "to": "routing_ui",
+      "label": "Mounts",
+      "animated": true
+    },
+    {
+      "id": "c2",
+      "key": "1",
+      "from": "routing_ui",
+      "to": "api_cfg",
+      "animated": true
+    },
+    {
+      "id": "c3",
+      "key": "2",
+      "from": "secrets_ui",
+      "to": "ch_creds",
+      "label": "PUT redacted",
+      "animated": true
+    },
+    {
+      "id": "c4",
+      "key": "3",
+      "from": "api_cfg",
+      "to": "eff",
+      "label": "GET /effective",
+      "animated": true
+    },
+    {
+      "id": "c5",
+      "key": "4",
+      "from": "eff",
+      "to": "presets",
+      "label": "Compile routes",
+      "animated": true
+    },
+    {
+      "id": "c6",
+      "key": "5",
+      "from": "eff",
+      "to": "state",
+      "label": "Read / atomic write",
+      "animated": true
+    },
+    {
+      "id": "c7",
+      "key": "6",
+      "from": "env",
+      "to": "eff",
+      "label": "Top override",
+      "animated": true
+    },
+    {
+      "id": "c8",
+      "key": "7",
+      "from": "api_cfg",
+      "to": "sched",
+      "animated": true
+    },
+    {
+      "id": "c9",
+      "key": "8",
+      "from": "sched",
+      "to": "worker",
+      "label": "Enqueue job",
+      "animated": true
+    },
+    {
+      "id": "c10",
+      "key": "9",
+      "from": "worker",
+      "to": "proc_env",
+      "label": "Isolate",
+      "animated": true
+    },
+    {
+      "id": "c11",
+      "key": "10",
+      "from": "ch_creds",
+      "to": "proc_env",
+      "label": "Load active CH",
+      "animated": true
+    },
+    {
+      "id": "c12",
+      "key": "11",
+      "from": "env",
+      "to": "ch_creds",
+      "label": "Fallback",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Single Precedence: .env > Channel > Global > Default",
+      "x": 22,
+      "y": 212,
+      "width": 1286,
+      "height": 122
+    },
+    {
+      "id": "1",
+      "kind": "security-group",
+      "label": "Isolated Per-Channel Execution",
+      "x": 22,
+      "y": 438,
+      "width": 1286,
+      "height": 122
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "Settings & UI"
+    },
+    {
+      "kind": "backend",
+      "label": "Resolvers & Compilers"
+    },
+    {
+      "kind": "database",
+      "label": "State & Files"
+    },
+    {
+      "kind": "security",
+      "label": "Auth & Credentials"
+    },
+    {
+      "kind": "messagebus",
+      "label": "Scheduler & Workers"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

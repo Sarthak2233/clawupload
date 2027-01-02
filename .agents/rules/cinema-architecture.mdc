@@ -1,0 +1,14 @@
+---
+description: Movie pipeline isolation and layering for cinema vertical
+globs:
+  - app/pipelines/movie_pipeline.py
+  - app/services/cinema/**
+  - app/services/universe/**
+alwaysApply: false
+---
+
+# Cinema architecture
+
+- `movie_pipeline` orchestrates; `services/cinema` and `services/universe` hold logic.
+- `universe` must not import `cinema`. `cinema` may import `universe`.
+- No SQL in pipelines; use `StudioCatalogPort` for cinema catalog rows.

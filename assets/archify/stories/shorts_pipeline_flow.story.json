@@ -1,0 +1,139 @@
+{
+  "version": 2,
+  "title": "Shorts Pipeline Flow (9:16 Deterministic) \u2014 Guided Walkthrough",
+  "intro": "Step through Shorts Pipeline Flow (9:16 Deterministic) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Trigger",
+      "points": [
+        {
+          "anchor": "topic",
+          "title": "Select Topic",
+          "text": "Reads the next unprocessed topic from the active channel's Shorts queue (output/channels/<CH>/ or topics/shorts_<CH>.txt).",
+          "caption": "shorts_<CH>.txt",
+          "code": {
+            "node": "topic",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "cleanup",
+          "title": "Mark & Clean",
+          "text": "Marks the topic processed in output/topics_processed_<channel>.csv and clears scratch files.",
+          "caption": "CSV \u00b7 clear temps",
+          "via": "s6",
+          "code": {
+            "node": "cleanup",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    },
+    {
+      "title": "ShortsPipeline",
+      "points": [
+        {
+          "anchor": "script",
+          "title": "Write Script",
+          "text": "Generates a punchy vertical script using the configured OpenRouter LLM\u2014deterministic flow with zero LangGraph overhead.",
+          "caption": "OpenRouter / Hub",
+          "via": "s1",
+          "code": {
+            "node": "script",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "scenes",
+          "title": "Build Scenes",
+          "text": "Splits the Short into fast visual scenes with prompts and timing\u2014no lip-sync or last-frame chaining.",
+          "caption": "6 scenes \u00b7 4 stills",
+          "via": "s2",
+          "code": {
+            "node": "scenes",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "compose",
+          "title": "Compose 9:16",
+          "text": "Stitches images/clips, voiceover, music, and captions into a 9:16 vertical MP4 via local CPU FFmpeg.",
+          "caption": "9:16 \u00b7 voice \u00b7 subs",
+          "via": "s3",
+          "code": {
+            "node": "compose",
+            "source": 0,
+            "fromLine": 122,
+            "toLine": 138
+          }
+        },
+        {
+          "anchor": "cap",
+          "title": "ffprobe Check",
+          "text": "Runs ffprobe to verify total duration stays under YouTube Shorts' 180-second hard ceiling before uploading.",
+          "caption": "duration <= 180s",
+          "via": "s4",
+          "code": {
+            "node": "cap",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "upload",
+          "title": "YouTube Upload",
+          "text": "Uploads the 9:16 MP4 directly to the active channel's YouTube account using its isolated OAuth token.",
+          "caption": "Playlist by channel",
+          "via": "s5",
+          "code": {
+            "node": "upload",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Guards / Exits",
+      "points": [
+        {
+          "anchor": "empty",
+          "title": "No Topic",
+          "text": "Clean no-op exit when the channel's Shorts queue has zero unprocessed topics\u2014never fails loudly or charges APIs.",
+          "caption": "Exit cleanly",
+          "via": "s7",
+          "code": {
+            "node": "empty",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "overcap",
+          "title": "Over 180s",
+          "text": "Stops upload cleanly if ffprobe measures duration > 180s so the video isn't rejected or misclassified by YouTube.",
+          "caption": "Abort upload",
+          "via": "s8",
+          "code": {
+            "node": "overcap",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "638b1460-d089-4fa8-9b87-f38dc158933f",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/codebase_module_dependency_tree.tree.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/codebase_module_dependency_tree.html",
+  "specification": {
+    "sha256": "0d783f02cd2a68ff2f34b467fd7f32f6904ef719f4ed2fb34f2ddb891522f3ca",
+    "bytes": 10174
+  },
+  "artifact": {
+    "sha256": "35a762be3d196995245bc07efb4d22b3f9512fabf87dc4fb2e4fb194fcd38482",
+    "bytes": 926895
+  }
+}

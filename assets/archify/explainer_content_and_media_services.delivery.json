@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9821c179-6dca-44a1-b3fa-864bbddde84e",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_content_and_media_services.html",
+  "specification": {
+    "sha256": "436f0e6718f6f53aadcf2d78e76ad430ad3cde058e48c69dfdbf1d42c328c116",
+    "bytes": 2462
+  },
+  "artifact": {
+    "sha256": "059274f060ca95ffbabc646b62f6b09618932eac2b5753022cb3c7b7df177b41",
+    "bytes": 2298107
+  },
+  "explainer": {
+    "preparedSha256": "95e17d7ca4000d4cbae8d3bd4ae2de8a81a104234fa3b65e3a7cdaae1fbd0bec",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "comp_src",
+        "path": "app/services/video/composer.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "e0f5c25af12d2b1b83150860132179531d6794cc98258c305ff2d281b50dc469",
+        "bytes": 573
+      },
+      {
+        "kind": "repository",
+        "id": "yt_src",
+        "path": "app/services/youtube/uploader.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "e5698c8cd0b3c1e334fbeaa6daee7989da97c41a1459cc15441fce2d080e4bc8",
+        "bytes": 429
+      },
+      {
+        "kind": "repository",
+        "id": "rp_src",
+        "path": "app/services/runpod/api_client.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "5923a6bf94e2b1465418ad84a31e6642c3962b636b304d1f26bdc4ef98f32728",
+        "bytes": 849
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "cmva-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/content_media_video_audio_services.architecture.json",
+        "relativePath": "candidates/content_media_video_audio_services.architecture.json",
+        "sha256": "ef3efa0f2bf5d9bf6f1039194db192fbb5e5218c7cd524ec041dda2958e9f634",
+        "bytes": 20651
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "ytcp-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/youtube_and_control_plane_services.architecture.json",
+        "relativePath": "candidates/youtube_and_control_plane_services.architecture.json",
+        "sha256": "a5286814f72d9b87b1163e23e4005cdc99665826b0e26be3ccdfb4d9bf5615d1",
+        "bytes": 20994
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "rphub-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_and_compute_hub_modules.architecture.json",
+        "relativePath": "candidates/runpod_and_compute_hub_modules.architecture.json",
+        "sha256": "a0c628cb527e71f2a7d2cd08918c428ff3f7f74029235490446bb6f0ca6270a6",
+        "bytes": 16064
+      }
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "version": 2,
+  "title": "End-to-End Backend Request & Isolated Worker Lifecycle \u2014 Guided Walkthrough",
+  "intro": "Step through End-to-End Backend Request & Isolated Worker Lifecycle from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Sequence participant",
+      "points": [
+        {
+          "anchor": "ui",
+          "title": "Studio PWA",
+          "text": "The React PWA sends REST and WebSocket requests carrying a Bearer token and the currently selected channel scope. Technical entry: client/src/api/client.ts.",
+          "caption": "browser / phone",
+          "via": "accepted",
+          "code": {
+            "node": "ui",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "api",
+          "title": "Control API",
+          "text": "FastAPI validates payloads, handles HTTP errors cleanly, and coordinates background workers without blocking HTTP threads. Technical entry: app/control_api/main.py.",
+          "caption": "FastAPI /v1/*",
+          "via": "post_run",
+          "code": {
+            "node": "api",
+            "source": 0,
+            "fromLine": 25,
+            "toLine": 41
+          }
+        },
+        {
+          "anchor": "guard",
+          "title": "Auth & Owner",
+          "text": "Protects every /v1/* endpoint with Bearer authentication (401) and verifies channel ownership (403) before touching universes, queues, or secrets. Technical guard: require_bearer() in app/control_api/main.py.",
+          "caption": "Bearer + 403 check",
+          "via": "check_auth",
+          "code": {
+            "node": "guard",
+            "source": 0,
+            "fromLine": 40,
+            "toLine": 56
+          }
+        },
+        {
+          "anchor": "cfg",
+          "title": "Config & Creds",
+          "text": "Resolves effective routing presets and loads only the active channel's mode-0600 credentials into subprocess environments. Technical modules: effective_config.py and channel_credentials.py.",
+          "caption": "effective_config.py",
+          "via": "load_cfg",
+          "code": {
+            "node": "cfg",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "worker",
+          "title": "Pipeline Worker",
+          "text": "Executes the pipeline in an isolated subprocess built via build_channel_process_env() so one channel's OAuth or API key never leaks into another. Technical entry: app/control_api/run_worker.py.",
+          "caption": "isolated subprocess",
+          "via": "spawn",
+          "code": {
+            "node": "worker",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "store",
+          "title": "Trace & DB",
+          "text": "Records every run's events in secret-free JSONL traces (output/traces/) and updates SQLite metadata in output/clawupload_studio.db. Technical modules: run_trace.py and studio_catalog.api.",
+          "caption": "events.jsonl + SQLite",
+          "via": "emit_trace",
+          "code": {
+            "node": "store",
+            "source": 0,
+            "fromLine": 201,
+            "toLine": 217
+          }
+        }
+      ]
+    }
+  ]
+}

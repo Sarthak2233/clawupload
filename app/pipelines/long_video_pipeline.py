@@ -23,6 +23,7 @@ from services.content.youtube_title import (
     finalize_long_title,
     generate_long_youtube_title,
 )
+from services.studio_catalog.api import publish_catalog_session
 from utils.checkpoint import (
     PipelineCheckpoint,
     load_checkpoint,
@@ -56,6 +57,7 @@ class LongVideoPipeline(BasePipeline):
         self.output_dir = output_dir
         self.target_niche = target_niche or os.getenv("CLAWUPLOAD_NICHE")
         self.prompt_override = prompt_override
+        self._topic_from_queue = False
 
     def _resolve_playlist_profile(self, niche: str) -> dict:
         """Resolve playlist profile for the target niche."""
@@ -83,8 +85,26 @@ class LongVideoPipeline(BasePipeline):
         explicit_topic = os.getenv("CLAWUPLOAD_TOPIC")
         if explicit_topic:
             logger.info("Using explicit topic from CLAWUPLOAD_TOPIC: %s", explicit_topic)
+            self._topic_from_queue = False
             return explicit_topic
-        
+
+        niche_name = str(playlist_profile.get("niche") or self.target_niche or "philosophy").strip()
+        try:
+            from services.content.topic_store import next_unprocessed_long_topic
+
+            queued = next_unprocessed_long_topic(
+                niche_name,
+                self.output_dir,
+                channel=os.getenv("CLAWUPLOAD_CHANNEL_SCOPE") or None,
+            )
+            if queued:
+                logger.info("Using queued long-form topic for niche=%s: %s", niche_name, queued)
+                self._topic_from_queue = True
+                return queued
+        except Exception as exc:
+            logger.warning("Could not read long-form topic queue for '%s': %s", niche_name, exc)
+
+        self._topic_from_queue = False
         topic_domains = playlist_profile.get("topic_domains", [])
         if topic_domains:
             domain_str = ", ".join(topic_domains)
@@ -138,6 +158,7 @@ class LongVideoPipeline(BasePipeline):
             playlist_profile.get("category_id", "27"),
         )
 
+        topic: str | None = None
         if cp.has_stage("topic_selected") and cp.topic:
             logger.info("RESUMING: Using checkpointed topic '%s'", cp.topic)
             topic = cp.topic
@@ -149,7 +170,35 @@ class LongVideoPipeline(BasePipeline):
             cp.topic = topic
             cp.mark_stage("topic_selected")
             save_checkpoint(cp)
-        
+
+        from services.observability.run_trace import bind_run_trace
+
+        with (
+            bind_run_trace(pipeline="long", channel=niche),
+            publish_catalog_session(
+                pipeline="long",
+                profile="long_idea",
+                topic=topic,
+                aspect_ratio="16:9",
+                niche=niche,
+            ),
+        ):
+            self._run_after_topic(
+                cp,
+                topic,
+                niche,
+                playlist_profile,
+                style_name,
+            )
+
+    def _run_after_topic(
+        self,
+        cp: PipelineCheckpoint,
+        topic: str,
+        niche: str,
+        playlist_profile: dict,
+        style_name: str,
+    ) -> None:
         num_scenes = self.config.get("num_scenes", 22)
         video_clip_ratio = float(self.config.get("video_clip_ratio", 0.3))
         num_images = self.config.get("num_images")
@@ -161,6 +210,7 @@ class LongVideoPipeline(BasePipeline):
             num_images if num_images is not None else "ratio-based",
         )
         
+        script: str | None = None
         if cp.has_stage("script_generated") and cp.script:
             logger.info("RESUMING: Using checkpointed script …")
             script = cp.script
@@ -268,6 +318,19 @@ class LongVideoPipeline(BasePipeline):
                 else:
                     logger.warning("Failed to add video to playlist: %s", target_playlist)
             
+            if self._topic_from_queue:
+                try:
+                    from services.content.topic_store import mark_long_topic_processed
+
+                    mark_long_topic_processed(
+                        niche,
+                        topic,
+                        video_id=video_id,
+                        output_dir=self.output_dir,
+                        channel=os.getenv("CLAWUPLOAD_CHANNEL_SCOPE") or None,
+                    )
+                except Exception as exc:
+                    logger.warning("Could not mark long-form topic processed: %s", exc)
             self.finalize_successful_run()
         else:
             logger.warning("Upload failed — video saved locally at %s", video_path)

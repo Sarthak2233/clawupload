@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/director_critic_and_reedit_loop.workflow.json",
+    "sha256": "d63461cb1d6ef530330654431412dd3e9f27af531147df2e894cee7c63f1b4b8",
+    "bytes": 2211
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/director_critic_and_reedit_loop.html",
+    "sha256": "87a251d7093094366cd331a0de3e9cbd454fce39edff2b244c250b18a2a25180",
+    "bytes": 851113
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/director_critic_and_reedit_loop.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/director_critic_and_reedit_loop.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/director_critic_and_reedit_loop.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2833,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

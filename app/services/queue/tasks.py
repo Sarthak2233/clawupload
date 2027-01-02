@@ -1,4 +1,8 @@
+import json
 import os
+import subprocess
+import sys
+
 from celery import Celery
 from core.logger import get_logger
 
@@ -9,7 +13,7 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 celery_app = Celery(
     "clawupload",
     broker=REDIS_URL,
-    backend=REDIS_URL
+    backend=REDIS_URL,
 )
 
 celery_app.conf.update(
@@ -19,44 +23,49 @@ celery_app.conf.update(
     task_acks_late=True,
 )
 
+
 @celery_app.task(bind=True, max_retries=3)
 def run_shorts_pipeline_task(self, channel=None):
-    """Celery task to run the Shorts idea pipeline for a specific channel."""
-    from pipelines.shorts_pipeline import ShortsPipeline
-    from core.config import get_shorts_idea_pipeline_config
+    """Celery task to run the Shorts idea pipeline in an isolated per-channel subprocess."""
     from core.state import state
+    from services.storage.channel_credentials import build_channel_process_env
     from utils.audio_options import MusicPathError, resolve_include_music, resolve_music_path
 
-    logger.info("Executing Celery Task: Shorts Pipeline (channel=%s)", channel or "Any")
+    ch = str(channel or "").strip().upper() or None
+    logger.info("Executing Celery Task: Shorts Pipeline (channel=%s)", ch or "Any")
 
     try:
-        config = get_shorts_idea_pipeline_config()
-        config["include_music"] = resolve_include_music(
+        include_music = resolve_include_music(
             cli_music=None,
             env_value=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC"),
-            state_value=state.get("audio.include_music"),
+            state_value=state.get_channel_setting(ch, "audio.include_music", True),
         )
-        try:
-            music_path = resolve_music_path(
-                cli_path=None,
-                env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
-                state_path=state.get("audio.music_path"),
-            )
-        except MusicPathError as exc:
-            logger.error("Invalid music path for Celery task: %s", exc)
-            raise
-        if music_path:
-            config["music_path"] = music_path
-        if channel:
-            os.environ["CLAWUPLOAD_ACTIVE_CHANNEL"] = str(channel).strip().upper()
-        pipeline = ShortsPipeline(
-            config=config,
-            target_channel=channel,
-            from_file=True,
+        music_path = resolve_music_path(
+            cli_path=None,
+            env_path=os.getenv("CLAWUPLOAD_INCLUDE_MUSIC_PATH"),
+            state_path=state.get_channel_setting(ch, "audio.music_path"),
         )
-        pipeline.run()
-        return f"Successfully ran shorts pipeline for {channel or 'Any'}"
-    except MusicPathError:
+        payload = {
+            "pipeline": "shorts",
+            "channel": ch or "",
+            "from_file": True,
+            "include_music": include_music,
+            "music_path": music_path,
+        }
+        env = build_channel_process_env(ch) if ch else dict(os.environ)
+        env["PYTHONPATH"] = os.path.join(os.path.dirname(__file__), "..", "..")
+        res = subprocess.run(
+            [sys.executable, "-m", "control_api.run_worker", "--payload", json.dumps(payload)],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"Channel worker failed ({res.returncode}): {res.stderr[-500:]}")
+        return f"Successfully ran shorts pipeline for {ch or 'Any'}"
+    except MusicPathError as exc:
+        logger.error("Invalid music path for Celery task: %s", exc)
         raise
     except Exception as exc:
         logger.error("Shorts pipeline task failed: %s", exc)

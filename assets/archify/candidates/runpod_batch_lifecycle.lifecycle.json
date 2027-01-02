@@ -1,0 +1,276 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "RunPod Ephemeral Batch Pod Lifecycle (REST v2)",
+    "output": "assets/archify/runpod_batch_lifecycle.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "distributed_gpu_topology.html"
+  },
+  "mainPath": [
+    "idle",
+    "queued",
+    "planned",
+    "booting",
+    "running",
+    "synced"
+  ],
+  "states": [
+    {
+      "id": "idle",
+      "type": "neutral",
+      "label": "GPU Off",
+      "sublabel": "$0/hr",
+      "tag": "idle",
+      "step": "01",
+      "explanation": "Default wallet-safe state: auto_launch_pod=False, no GPU rented ($0/hr). All scripting, casting, and critique run while idle.",
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 122,
+          "end_line": 140,
+          "label": "RunPodApiClient"
+        }
+      ]
+    },
+    {
+      "id": "queued",
+      "type": "start",
+      "label": "R2 Queue",
+      "sublabel": "pending/*.json",
+      "tag": "queued",
+      "step": "02",
+      "explanation": "Secret-free batch jobs upload to Cloudflare R2 transit bucket. SecretInMailboxError rejects any OpenRouter/YouTube/OAuth keys.",
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "end_line": 46,
+          "label": "SecretInMailboxError"
+        }
+      ]
+    },
+    {
+      "id": "planned",
+      "type": "decision",
+      "label": "Cost Gate",
+      "sublabel": "cap check",
+      "tag": "gate",
+      "step": "03",
+      "explanation": "Batch planner estimates runtime and Spot spend against max_session_usd ($5.00 default) before launching a pod.",
+      "sources": [
+        {
+          "path": "app/services/runpod/batch_planner.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "batch_planner"
+        }
+      ]
+    },
+    {
+      "id": "booting",
+      "type": "waiting",
+      "label": "Booting",
+      "sublabel": "vol=0GB",
+      "tag": "boot",
+      "step": "04",
+      "explanation": "POST /v2/pods creates an ephemeral pod with volumeInGb=0. bootstrap.sh arms trap EXIT DELETE immediately on startup.",
+      "sources": [
+        {
+          "path": "docker/runpod_worker/bootstrap.sh",
+          "line": 1,
+          "end_line": 18,
+          "label": "bootstrap trap"
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "11 Stages",
+      "sublabel": "per-clip R2",
+      "tag": "active",
+      "step": "05",
+      "explanation": "runpod_worker.py drains up to 11 GPU stages (FLUX, Qwen3-TTS, Wan 2.2, MuseTalk, ESRGAN, RIFE, Whisper) while writing skip_if_done markers.",
+      "href": "runpod_and_compute_hub_modules.html",
+      "sources": [
+        {
+          "path": "docker/runpod_worker/runpod_worker.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "11 GPU stages"
+        }
+      ]
+    },
+    {
+      "id": "synced",
+      "type": "success",
+      "label": "Synced",
+      "sublabel": "R2 clean",
+      "tag": "done",
+      "step": "06",
+      "explanation": "Host pulls completed outputs from R2 and deletes remote objects (cleanup_remote=True) to stay inside the 10 GB free tier.",
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 43,
+          "end_line": 60,
+          "label": "R2 cleanup"
+        }
+      ]
+    },
+    {
+      "id": "terminated",
+      "type": "failure",
+      "label": "Deleted",
+      "sublabel": "DELETE pod",
+      "tag": "kill",
+      "explanation": "Calls DELETE /v2/pods/{id} to destroy pod billing immediately. stop_pod() intentionally raises ValueError for ephemeral pods.",
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 186,
+          "end_line": 204,
+          "label": "DELETE pod only"
+        }
+      ]
+    },
+    {
+      "id": "preempted",
+      "type": "waiting",
+      "label": "Preempted",
+      "sublabel": "resume ready",
+      "tag": "retry",
+      "explanation": "Spot instance reclaimed mid-batch; completed job markers (skip_if_done=True) let the next pod resume without paying twice.",
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 43,
+          "end_line": 60,
+          "label": "skip_if_done"
+        }
+      ]
+    },
+    {
+      "id": "blocked",
+      "type": "failure",
+      "label": "Blocked",
+      "sublabel": "over cap",
+      "tag": "guard",
+      "explanation": "Watchdog or cost gate halts launch when budget cap is hit or required secrets are missing.",
+      "sources": [
+        {
+          "path": "app/services/runpod/watchdog.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "should_terminate"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "e1",
+      "from": "idle",
+      "to": "queued",
+      "label": "enqueue"
+    },
+    {
+      "id": "e2",
+      "from": "queued",
+      "to": "planned",
+      "label": "plan"
+    },
+    {
+      "id": "e3",
+      "from": "planned",
+      "to": "blocked",
+      "label": "over",
+      "variant": "security"
+    },
+    {
+      "id": "e4",
+      "from": "blocked",
+      "to": "idle",
+      "label": "halt",
+      "variant": "dashed"
+    },
+    {
+      "id": "e5",
+      "from": "planned",
+      "to": "booting",
+      "label": "launch"
+    },
+    {
+      "id": "e6",
+      "from": "booting",
+      "to": "running",
+      "label": "ready"
+    },
+    {
+      "id": "e7",
+      "from": "running",
+      "to": "preempted",
+      "label": "spot",
+      "variant": "dashed"
+    },
+    {
+      "id": "e8",
+      "from": "preempted",
+      "to": "planned",
+      "label": "retry",
+      "variant": "dashed"
+    },
+    {
+      "id": "e9",
+      "from": "running",
+      "to": "terminated",
+      "label": "kill",
+      "variant": "security"
+    },
+    {
+      "id": "e10",
+      "from": "running",
+      "to": "synced",
+      "label": "sync"
+    },
+    {
+      "id": "e11",
+      "from": "terminated",
+      "to": "synced",
+      "label": "pull",
+      "variant": "dashed"
+    },
+    {
+      "id": "e12",
+      "from": "synced",
+      "to": "idle",
+      "label": "$0",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Never stop_pod()",
+      "items": [
+        "RunPod doubles stopped Volume Disk fees ($0.20/GB/mo).",
+        "api_client.py raises ValueError in ephemeral mode \u2014 always DELETE."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Triple Auto-Kill Safety",
+      "items": [
+        "should_terminate(): idle 120s, max 90m, max $5.",
+        "bootstrap.sh trap EXIT + RunPodWatchdog + topbar STOP NOW."
+      ]
+    }
+  ]
+}

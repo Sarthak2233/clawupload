@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+from typing import Any
 
 from googleapiclient.discovery import build
 
@@ -25,22 +25,45 @@ PLAYLIST_CACHE_FILE = os.path.join(
 )
 
 
-def _load_playlist_cache() -> dict[str, str]:
-    """Load cached playlist title -> ID mappings."""
+def _active_cache_channel(channel: str | None = None) -> str:
+    ch = (channel or os.getenv("CLAWUPLOAD_ACTIVE_CHANNEL") or "DEFAULT").strip().upper()
+    return ch or "DEFAULT"
+
+
+def _load_full_playlist_cache() -> dict[str, Any]:
     if os.path.exists(PLAYLIST_CACHE_FILE):
         try:
-            with open(PLAYLIST_CACHE_FILE, "r") as f:
-                return json.load(f)
+            with open(PLAYLIST_CACHE_FILE, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            return raw if isinstance(raw, dict) else {}
         except Exception:
             pass
     return {}
 
 
-def _save_playlist_cache(cache: dict[str, str]):
-    """Save playlist cache to disk."""
+def _load_playlist_cache(channel: str | None = None) -> dict[str, str]:
+    """Load cached playlist title -> ID mappings scoped to one YouTube channel."""
+    raw = _load_full_playlist_cache()
+    ch = _active_cache_channel(channel)
+    bucket = raw.get(ch)
+    if isinstance(bucket, dict):
+        return {str(k): str(v) for k, v in bucket.items()}
+    # Backward compat: ignore flat string entries from another unknown channel,
+    # only migrating them when explicitly reading DEFAULT or matching single-channel legacy cache.
+    if ch == "DEFAULT":
+        return {str(k): str(v) for k, v in raw.items() if isinstance(v, str)}
+    return {}
+
+
+def _save_playlist_cache(cache: dict[str, str], channel: str | None = None) -> None:
+    """Save playlist cache for one channel without overwriting other channels."""
     os.makedirs(os.path.dirname(PLAYLIST_CACHE_FILE), exist_ok=True)
-    with open(PLAYLIST_CACHE_FILE, "w") as f:
-        json.dump(cache, f, indent=2)
+    raw = _load_full_playlist_cache()
+    # Clean legacy flat string entries on write so structure converges cleanly
+    nested: dict[str, Any] = {k: v for k, v in raw.items() if isinstance(v, dict)}
+    nested[_active_cache_channel(channel)] = dict(cache)
+    with open(PLAYLIST_CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(nested, f, indent=2)
 
 
 def _get_youtube_service():
@@ -169,7 +192,7 @@ def add_video_to_playlist(
     try:
         youtube = _get_youtube_service()
         
-        body = {
+        body: dict[str, Any] = {
             "snippet": {
                 "playlistId": playlist_id,
                 "resourceId": {
@@ -241,8 +264,16 @@ def organize_video(
     return add_video_to_playlist(video_id, playlist_id)
 
 
-def clear_playlist_cache():
-    """Clear the playlist ID cache."""
-    if os.path.exists(PLAYLIST_CACHE_FILE):
-        os.remove(PLAYLIST_CACHE_FILE)
-        logger.info("Playlist cache cleared")
+def clear_playlist_cache(channel: str | None = None):
+    """Clear playlist ID cache (one channel if provided, else entire file)."""
+    if not os.path.exists(PLAYLIST_CACHE_FILE):
+        return
+    if channel:
+        raw = _load_full_playlist_cache()
+        raw.pop(_active_cache_channel(channel), None)
+        with open(PLAYLIST_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(raw, f, indent=2)
+        logger.info("Playlist cache cleared for channel %s", _active_cache_channel(channel))
+        return
+    os.remove(PLAYLIST_CACHE_FILE)
+    logger.info("Playlist cache cleared")

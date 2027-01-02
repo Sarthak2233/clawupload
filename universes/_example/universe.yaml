@@ -1,0 +1,5 @@
+display_name: Example Universe
+schema_version: "1"
+default_aspect_ratio: "16:9"
+style_prefix: "cinematic neo-noir, teal and orange grade"
+narrator_speaker_wav: voices/narrator.wav

@@ -1,0 +1,119 @@
+{
+  "version": 2,
+  "title": "How ClawUpload Turns an Idea into a Published Video",
+  "intro": "Follow one request from your phone or terminal through the Control API, unified router, isolated credentials, local FFmpeg, and optional Spot GPU — keeping cloud GPU cost at $0/hr whenever you are only planning, scripting, or reviewing.",
+  "outro": "Every run ends with a local MP4, a secret-free trace in output/traces/, a cleaned R2 transit bucket, and a terminated ephemeral pod.",
+  "scenes": [
+    {
+      "title": "1. Private Entry & Auth Gate",
+      "points": [
+        {
+          "anchor": "pwa",
+          "via": "r1",
+          "title": "You open the Studio PWA over Tailscale",
+          "text": "The React PWA serves a landing page at / and the 12-screen Control Plane at /app/. No public port exposure is needed when running privately over Tailscale.",
+          "caption": "Creator connects to the React PWA over private Tailscale."
+        },
+        {
+          "anchor": "auth",
+          "via": "r2",
+          "title": "Bearer token blocks unauthenticated calls",
+          "text": "Every /v1/* route calls require_bearer(request) before reading channel state, launching jobs, or exposing secret presence flags. Missing tokens return HTTP 401.",
+          "caption": "require_bearer() enforces HTTP 401 on every /v1/* call.",
+          "code": { "node": "auth", "source": 0, "fromLine": 40, "toLine": 52 }
+        },
+        {
+          "anchor": "api",
+          "via": "r3",
+          "title": "Control API coordinates every vertical",
+          "text": "FastAPI on port 8080 dispatches Shorts, Long, and Cinema runs, exposes read-only LangGraph checkpoints, serves Casting Room WebSockets, and manages per-channel settings.",
+          "caption": "FastAPI Control API accepts the authenticated request."
+        }
+      ]
+    },
+    {
+      "title": "2. Unified Routing & Zero-Idle LLMs",
+      "points": [
+        {
+          "anchor": "routing",
+          "via": "r5",
+          "title": "One router resolves all 8 task types",
+          "text": "compile_effective_routing() reads precedence env override > channel profile > active preset > YAML default. Default preset budget_batch_runpod routes llm/critic to OpenRouter and heavy media to RunPod.",
+          "caption": "Routing presets resolve every task from one source of truth.",
+          "code": { "node": "routing", "source": 0, "fromLine": 142, "toLine": 158 }
+        },
+        {
+          "anchor": "openrouter",
+          "via": "r9",
+          "title": "Cheap text LLMs run while GPU is OFF",
+          "text": "Scripts, casting proposals, continuity audits, and Director Critique run via OpenRouter at $0/hr GPU cost. OpenRouter keys never enter RunPod or R2 job manifests.",
+          "caption": "OpenRouter handles text, casting, and critique with the GPU off."
+        }
+      ]
+    },
+    {
+      "title": "3. Pipelines, State & Scoped Secrets",
+      "points": [
+        {
+          "anchor": "pipelines",
+          "via": ["r4", "r6", "r8"],
+          "action": "parallel",
+          "title": "3 pipelines share infra, not agentic risk",
+          "text": "CLI, Control API, and Celery workers all invoke the same pipelines. Shorts (9:16) and Long (16:9) stay deterministic; Cinema runs two checkpointed LangGraph graphs in output/cinema_graph.db.",
+          "caption": "CLI, API, and Shorts Farmer dispatch into 3 isolated pipelines."
+        },
+        {
+          "anchor": "db",
+          "via": "r10",
+          "title": "Local SQLite catalog & JSONL run traces",
+          "text": "Metadata persists in output/clawupload_studio.db (14 tables) while every run writes secret-free JSONL events to output/traces/<pipeline>/<run_id>/events.jsonl.",
+          "caption": "Every run updates the 14-table SQLite catalog and JSONL trace.",
+          "code": { "node": "db", "source": 0, "fromLine": 10, "toLine": 28 }
+        },
+        {
+          "anchor": "creds",
+          "via": "r11",
+          "title": "Per-channel credentials stay mode 0600",
+          "text": "Each YouTube channel owns output/channels/<CH>/ for OAuth tokens, OpenRouter keys, RunPod/R2 keys, playlists, and env.json. build_channel_process_env() isolates every subprocess.",
+          "caption": "Subprocesses receive isolated credentials for one channel only.",
+          "code": { "node": "creds", "source": 0, "fromLine": 231, "toLine": 248 }
+        }
+      ]
+    },
+    {
+      "title": "4. Ephemeral Compute, Stitch & Upload",
+      "points": [
+        {
+          "anchor": "r2",
+          "via": "r12",
+          "title": "R2 acts as a temporary transit mailbox",
+          "text": "Jobs upload to Cloudflare R2 (10 GB free tier, $0 egress) with skip_if_done=True for Spot resume and cleanup_remote=True post-sync. SecretInMailboxError blocks API keys.",
+          "caption": "Safe, secret-free job manifests enter the R2 transit bucket.",
+          "code": { "node": "r2", "source": 0, "fromLine": 28, "toLine": 46 }
+        },
+        {
+          "anchor": "runpod",
+          "via": "r13",
+          "title": "Ephemeral Spot GPU deletes itself on drain",
+          "text": "RunPod REST API v2 forces volumeInGb=0 and terminates via DELETE /v2/pods/{id} (stop_pod raises ValueError for ephemeral). Dead-Man Switch and EXIT trap protect your wallet.",
+          "caption": "Spot GPU processes the batch, uploads outputs, and self-deletes.",
+          "code": { "node": "runpod", "source": 0, "fromLine": 158, "toLine": 176 }
+        },
+        {
+          "anchor": "ffmpeg",
+          "via": "r15",
+          "title": "Local CPU FFmpeg stitches & patches for $0",
+          "text": "FFmpeg composes the final MP4 locally and applies $0 surgical Cinema patches to scene_XXX_patched.mp4 without overwriting original rendered shots.",
+          "caption": "FFmpeg assembles the final video on local CPU."
+        },
+        {
+          "anchor": "youtube",
+          "via": "r16",
+          "title": "Upload to the scoped YouTube channel",
+          "text": "The finished MP4 uploads using that channel's own isolated OAuth token and playlist overrides.",
+          "caption": "Finished video uploads straight to the target YouTube channel."
+        }
+      ]
+    }
+  ]
+}

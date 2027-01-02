@@ -81,6 +81,32 @@ def get_playlists_by_type(playlist_type: str) -> list[dict]:
     return []
 
 
+def _scoped_playlists_override(kind: str, key: str) -> dict | None:
+    """Apply output/channels/<CH>/playlists.yaml override when CLAWUPLOAD_CHANNEL_SCOPE is set."""
+    scoped = os.getenv("CLAWUPLOAD_CHANNEL_SCOPE", "").strip().upper()
+    if not scoped:
+        return None
+    override_path = os.path.join(
+        os.getenv("CLAWUPLOAD_CHANNELS_DIR", "").strip() or os.path.join("output", "channels"),
+        scoped,
+        "playlists.yaml",
+    )
+    if not os.path.isfile(override_path):
+        return None
+    try:
+        with open(override_path, "r", encoding="utf-8") as f:
+            raw = yaml.safe_load(f) or {}
+        bucket = raw.get(kind) if isinstance(raw, dict) else None
+        if isinstance(bucket, dict):
+            norm = key.strip().upper() if kind == "shorts" else key.strip().lower()
+            hit = bucket.get(norm)
+            if isinstance(hit, dict):
+                return hit
+    except Exception:
+        return None
+    return None
+
+
 def get_playlist_for_channel(channel: str) -> dict | None:
     """
     Find a shorts playlist profile matching the given channel.
@@ -90,10 +116,17 @@ def get_playlist_for_channel(channel: str) -> dict | None:
     if not channel:
         return None
     cleaned = channel.strip().upper()
+    base: dict | None = None
     for playlist in get_shorts_playlists():
         if str(playlist.get("channel", "")).strip().upper() == cleaned:
-            return playlist
-    return register_new_channel(cleaned)
+            base = dict(playlist)
+            break
+    if base is None:
+        base = dict(register_new_channel(cleaned))
+    ov = _scoped_playlists_override("shorts", cleaned)
+    if ov:
+        base.update(ov)
+    return base
 
 
 def get_playlist_for_domain(domain: str) -> dict | None:
@@ -221,10 +254,17 @@ def get_playlist_for_niche(niche: str) -> dict | None:
     if not niche:
         return None
     cleaned_niche = niche.strip().lower()
+    base: dict | None = None
     for playlist in get_long_playlists():
         if playlist.get("niche") == cleaned_niche:
-            return playlist
-    return register_new_niche(cleaned_niche)
+            base = dict(playlist)
+            break
+    if base is None:
+        base = dict(register_new_niche(cleaned_niche))
+    ov = _scoped_playlists_override("long", cleaned_niche)
+    if ov:
+        base.update(ov)
+    return base
 
 
 def get_default_shorts_profile() -> dict:
@@ -273,7 +313,7 @@ def get_all_shorts_domains() -> list[str]:
 
 def get_all_long_niches() -> list[str]:
     """Return all configured long-form niches."""
-    return [p.get("niche") for p in get_long_playlists() if p.get("niche")]
+    return [str(p.get("niche")) for p in get_long_playlists() if p.get("niche")]
 
 
 def resolve_playlist_profile(
@@ -322,6 +362,138 @@ def merge_playlist_with_pipeline_config(
     
     merged["playlist_profile"] = playlist_profile
     return merged
+
+
+def get_movie_pipeline_config(profile: str) -> dict:
+    cfg = get_pipelines_config()
+    key = profile if profile in cfg else "movie_16x9"
+    return cfg.get(key, {})
+
+
+def get_movie_playlists() -> list[dict]:
+    return get_playlists_config().get("movie_playlists", [])
+
+
+def get_playlist_for_universe(universe_id: str) -> dict | None:
+    for p in get_movie_playlists():
+        if p.get("universe") == universe_id:
+            return p
+    return None
+
+
+def resolve_model_setting(
+    env_key: str,
+    state_key: str,
+    yaml_key: str,
+    fallback: str,
+    *,
+    prefer_budget: bool = False,
+) -> str:
+    """Resolve an OpenRouter model ID dynamically: env > StudioState > YAML > fallback."""
+    env_val = os.getenv(env_key, "").strip()
+    if env_val:
+        return env_val
+    try:
+        from core.state import state
+
+        st_val = str(state.get(state_key) or "").strip()
+        if st_val:
+            return st_val
+    except Exception:
+        pass
+    try:
+        caps = load_config("model_capabilities") or {}
+        if prefer_budget:
+            budget_val = str((caps.get("budget_defaults") or {}).get(yaml_key) or "").strip()
+            if budget_val:
+                return budget_val
+        default_val = str((caps.get("defaults") or {}).get(yaml_key) or "").strip()
+        if default_val:
+            return default_val
+    except Exception:
+        pass
+    return fallback
+
+
+_ALLOWED_PLAYLIST_FIELDS = {
+    "name",
+    "youtube_playlist",
+    "category_id",
+    "tags",
+    "music_mood",
+    "hashtags",
+    "style",
+    "topics_file",
+    "title_template",
+    "description_template",
+    "topic_selection_strategy",
+    "default_topic_count",
+    "default_duration_minutes",
+}
+
+
+def update_playlist_profile(playlist_type: str, key: str, updates: dict[str, Any]) -> dict:
+    """Safely update a shorts (by channel) or long (by niche) entry in playlists.yaml."""
+    import tempfile
+
+    kind = (playlist_type or "").strip().lower()
+    if kind not in ("shorts", "long"):
+        raise ValueError("playlist_type must be 'shorts' or 'long'")
+    list_key = "shorts_playlists" if kind == "shorts" else "long_playlists"
+    match_field = "channel" if kind == "shorts" else "niche"
+    target = key.strip().upper() if kind == "shorts" else key.strip().lower()
+    if not target:
+        raise ValueError(f"{match_field} key required")
+
+    filtered: dict[str, Any] = {}
+    for k, v in (updates or {}).items():
+        if k not in _ALLOWED_PLAYLIST_FIELDS:
+            raise ValueError(f"field {k!r} cannot be edited on playlist profile")
+        filtered[k] = v
+
+    path = os.path.join(_configs_dir(), "playlists.yaml")
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+    else:
+        cfg = {}
+    entries = cfg.setdefault(list_key, [])
+    found: dict | None = None
+    for entry in entries:
+        val = str(entry.get(match_field, "")).strip()
+        if (val.upper() if kind == "shorts" else val.lower()) == target:
+            found = entry
+            break
+    if found is None:
+        found = register_new_channel(target) if kind == "shorts" else register_new_niche(target)
+        # Re-load after registration so atomic update writes into latest file
+        with open(path, "r", encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        entries = cfg.setdefault(list_key, [])
+        for entry in entries:
+            val = str(entry.get(match_field, "")).strip()
+            if (val.upper() if kind == "shorts" else val.lower()) == target:
+                found = entry
+                break
+
+    assert found is not None
+    found.update(filtered)
+    fd, tmp_name = tempfile.mkstemp(prefix=".playlists_", suffix=".tmp", dir=_configs_dir())
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("# Auto-generated and updated playlist routing profiles\n")
+            yaml.safe_dump(cfg, f, sort_keys=False, default_flow_style=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    _cached_config.cache_clear()
+    return dict(found)
 
 
 def validate_env(*, require_youtube: bool = True) -> None:

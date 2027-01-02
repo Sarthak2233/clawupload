@@ -11,7 +11,9 @@ import re
 
 logger = get_logger(__name__)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+def _get_openrouter_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
+
 
 MOOD_KEYWORDS = {
     "upbeat": [
@@ -90,7 +92,7 @@ def _classify_with_ai(script: str) -> str | None:
     response = requests.post(
         url=API_URL,
         headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+            "Authorization": f"Bearer {_get_openrouter_api_key()}",
             "Content-Type": "application/json",
             "HTTP-Referer": "https://clawupload.local",
             "X-Title": "ClawUpload Mood Classifier",
@@ -126,7 +128,7 @@ def classify_script_mood(script: str) -> str:
     """
 
     script_lower = script.lower()
-    scores = defaultdict(float)
+    scores: dict[str, float] = defaultdict(float)
 
     # Normalize text
     words = re.findall(r"\b\w+\b", script_lower)
@@ -163,7 +165,7 @@ def classify_script_mood(script: str) -> str:
 
         return "general"
 
-    return max(scores, key=scores.get)
+    return max(scores, key=lambda k: scores[k])
 
 
 def get_music_path(mood: str) -> str | None:

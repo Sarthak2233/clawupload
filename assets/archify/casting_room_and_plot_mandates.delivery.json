@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "07b80d8a-bd0e-4f68-8638-6d6cc6434c67",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/casting_room_and_plot_mandates.workflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/casting_room_and_plot_mandates.html",
+  "specification": {
+    "sha256": "12078dc9e366c5a3a791b48281b16c024140013eb758313a9d8ebf456bafa14f",
+    "bytes": 5985
+  },
+  "artifact": {
+    "sha256": "7196c7e2a284fe2695c8b92feea27bb9bf7ec311ad273a20473310f8c5552a3f",
+    "bytes": 857732
+  }
+}

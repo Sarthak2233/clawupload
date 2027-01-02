@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/backend_request_sequence.sequence.json",
+    "sha256": "fea8b28865afc2cbc5cdd195d5a42365aed9d83a14aa59ebec80e75244212a02",
+    "bytes": 3298
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/backend_request_sequence.html",
+    "sha256": "ac2e17f08f98c0007b49d394a2e575b0405a86a111bc2e709f6494261e01d61d",
+    "bytes": 853939
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/backend_request_sequence.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/backend_request_sequence.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/backend_request_sequence.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4960,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

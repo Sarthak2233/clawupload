@@ -1,0 +1,645 @@
+{
+  "title": "Cinema Services Internals (app/services/cinema/) Diagram",
+  "viewBox": "0 0 1214 632",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "llm_orch",
+      "label": "Beat Sheet Orchestrator",
+      "kind": "backend",
+      "sublabel": "llm_orchestrator · beat_sheet_schema",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Beat Sheet Orchestrator",
+        "llm_orchestrator ·beat_sheet_schema"
+      ],
+      "incoming": [
+        "c1",
+        "c18"
+      ],
+      "outgoing": [
+        "c2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/llm_orchestrator.py",
+          "line": 277,
+          "endLine": 295,
+          "label": "build_beat_sheet"
+        },
+        {
+          "path": "app/services/cinema/beat_sheet_schema.py",
+          "line": 1,
+          "endLine": 19,
+          "label": "Beat sheet schema"
+        }
+      ]
+    },
+    {
+      "id": "shot_plan",
+      "label": "Shot & Duration Planner",
+      "kind": "backend",
+      "sublabel": "shot_planner · duration_budgeter",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Shot & Duration Planner",
+        "shot_planner ·duration_budgeter"
+      ],
+      "incoming": [
+        "c2"
+      ],
+      "outgoing": [
+        "c3",
+        "c4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 18,
+          "endLine": 36,
+          "label": "build_shot_list"
+        },
+        {
+          "path": "app/services/cinema/duration_budgeter.py",
+          "line": 1,
+          "endLine": 19,
+          "label": "DurationBudget"
+        }
+      ]
+    },
+    {
+      "id": "prompt_comp",
+      "label": "Prompt Compiler",
+      "kind": "backend",
+      "sublabel": "prompt_compiler.py ($0 Python)",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Prompt Compiler",
+        "prompt_compiler.py($0 Python)"
+      ],
+      "incoming": [
+        "c3"
+      ],
+      "outgoing": [
+        "c7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/prompt_compiler.py",
+          "line": 14,
+          "endLine": 32,
+          "label": "compile_shot_prompt"
+        }
+      ]
+    },
+    {
+      "id": "casting",
+      "label": "Casting Director",
+      "kind": "backend",
+      "sublabel": "casting_director.py (M10)",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Casting Director",
+        "casting_director.py(M10)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 207,
+          "endLine": 225,
+          "label": "send_casting_message"
+        },
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 263,
+          "endLine": 281,
+          "label": "lock_proposal"
+        }
+      ]
+    },
+    {
+      "id": "scene_state",
+      "label": "Scene State Ledger",
+      "kind": "database",
+      "sublabel": "scene_state.py (180°/props)",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Scene State Ledger",
+        "scene_state.py (180°/props)"
+      ],
+      "incoming": [
+        "c4"
+      ],
+      "outgoing": [
+        "c5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 10,
+          "endLine": 28,
+          "label": "SceneState ledger"
+        }
+      ]
+    },
+    {
+      "id": "continuity",
+      "label": "Continuity Supervisor",
+      "kind": "security",
+      "sublabel": "continuity_supervisor.py",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Continuity Supervisor",
+        "continuity_supervisor.py"
+      ],
+      "incoming": [
+        "c5"
+      ],
+      "outgoing": [
+        "c6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/continuity_supervisor.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "audit_continuity"
+        }
+      ]
+    },
+    {
+      "id": "frame_chain",
+      "label": "Frame Chaining",
+      "kind": "backend",
+      "sublabel": "frame_chaining.py (FFmpeg)",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Frame Chaining",
+        "frame_chaining.py(FFmpeg)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/frame_chaining.py",
+          "line": 13,
+          "endLine": 31,
+          "label": "extract_last_frame"
+        }
+      ]
+    },
+    {
+      "id": "sequel",
+      "label": "Sequel Memory",
+      "kind": "database",
+      "sublabel": "sequel_memory.py (episode_log)",
+      "context": "Story, Planning & Continuity (10 modules)",
+      "details": [
+        "Sequel Memory",
+        "sequel_memory.py(episode_log)"
+      ],
+      "incoming": [
+        "c17"
+      ],
+      "outgoing": [
+        "c18"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 49,
+          "endLine": 60,
+          "label": "record_completed_episode"
+        }
+      ]
+    },
+    {
+      "id": "dialogue",
+      "label": "Dialogue Audio",
+      "kind": "backend",
+      "sublabel": "dialogue_audio.py (M8)",
+      "context": "Audio, Visual & Assembly (6 modules)",
+      "details": [
+        "Dialogue Audio",
+        "dialogue_audio.py (M8)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/dialogue_audio.py",
+          "line": 25,
+          "endLine": 43,
+          "label": "synthesize_dialogue_timeline"
+        }
+      ]
+    },
+    {
+      "id": "lipsync",
+      "label": "Lip-Sync Router",
+      "kind": "cloud",
+      "sublabel": "lipsync_router.py (MuseTalk)",
+      "context": "Audio, Visual & Assembly (6 modules)",
+      "details": [
+        "Lip-Sync Router",
+        "lipsync_router.py(MuseTalk)"
+      ],
+      "incoming": [
+        "c9",
+        "c15"
+      ],
+      "outgoing": [
+        "c10"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/lipsync_router.py",
+          "line": 59,
+          "endLine": 77,
+          "label": "apply_lipsync_for_shot"
+        }
+      ]
+    },
+    {
+      "id": "visual_shims",
+      "label": "Visual Backend Shims",
+      "kind": "cloud",
+      "sublabel": "visual_backend · openrouter_visual_backend",
+      "context": "Audio, Visual & Assembly (6 modules)",
+      "details": [
+        "Visual Backend Shims",
+        "visual_backend · openrouter_visual_backend"
+      ],
+      "incoming": [
+        "c7"
+      ],
+      "outgoing": [
+        "c11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/visual_backend.py",
+          "line": 1,
+          "endLine": 9,
+          "label": "visual_backend shim"
+        },
+        {
+          "path": "app/services/cinema/openrouter_visual_backend.py",
+          "line": 1,
+          "endLine": 7,
+          "label": "openrouter shim"
+        }
+      ]
+    },
+    {
+      "id": "assembler",
+      "label": "Movie Assembler",
+      "kind": "backend",
+      "sublabel": "movie_assembler · assembly_mode",
+      "context": "Audio, Visual & Assembly (6 modules)",
+      "details": [
+        "Movie Assembler",
+        "movie_assembler ·assembly_mode"
+      ],
+      "incoming": [
+        "c8",
+        "c10",
+        "c11",
+        "c14"
+      ],
+      "outgoing": [
+        "c12",
+        "c16",
+        "c17"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 69,
+          "endLine": 87,
+          "label": "compose_movie_mp4"
+        },
+        {
+          "path": "app/services/cinema/assembly_mode.py",
+          "line": 1,
+          "endLine": 9,
+          "label": "assembly_mode"
+        }
+      ]
+    },
+    {
+      "id": "cost_gate",
+      "label": "Cost Estimator & Gate",
+      "kind": "security",
+      "sublabel": "cost_estimator · provider_cost_gate",
+      "context": "Budget Gate, Critic & Export (6 modules)",
+      "details": [
+        "Cost Estimator & Gate",
+        "cost_estimator ·provider_cost_gate"
+      ],
+      "incoming": [
+        "c6"
+      ],
+      "outgoing": [
+        "c15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/cost_estimator.py",
+          "line": 150,
+          "endLine": 168,
+          "label": "estimate_movie_cost"
+        },
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 92,
+          "endLine": 110,
+          "label": "evaluate_movie_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "Director Critic",
+      "kind": "backend",
+      "sublabel": "director_critic.py (GPU OFF)",
+      "context": "Budget Gate, Critic & Export (6 modules)",
+      "details": [
+        "Director Critic",
+        "director_critic.py(GPU OFF)"
+      ],
+      "incoming": [
+        "c12"
+      ],
+      "outgoing": [
+        "c13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 176,
+          "endLine": 194,
+          "label": "critique_movie_render"
+        }
+      ]
+    },
+    {
+      "id": "edit_patch",
+      "label": "Edit Notes & CPU Patch",
+      "kind": "backend",
+      "sublabel": "edit_notes · ffmpeg_patcher",
+      "context": "Budget Gate, Critic & Export (6 modules)",
+      "details": [
+        "Edit Notes & CPU Patch",
+        "edit_notes ·ffmpeg_patcher"
+      ],
+      "incoming": [
+        "c13"
+      ],
+      "outgoing": [
+        "c14"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/edit_notes.py",
+          "line": 48,
+          "endLine": 66,
+          "label": "EditNote schema"
+        },
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 22,
+          "endLine": 40,
+          "label": "apply_cpu_edit_notes"
+        }
+      ]
+    },
+    {
+      "id": "yt_meta",
+      "label": "YouTube Metadata",
+      "kind": "external",
+      "sublabel": "youtube_metadata.py",
+      "context": "Budget Gate, Critic & Export (6 modules)",
+      "details": [
+        "YouTube Metadata",
+        "youtube_metadata.py"
+      ],
+      "incoming": [
+        "c16"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/youtube_metadata.py",
+          "line": 1,
+          "endLine": 8,
+          "label": "episodic_title"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "c1",
+      "key": "0",
+      "from": "casting",
+      "to": "llm_orch",
+      "animated": true
+    },
+    {
+      "id": "c2",
+      "key": "1",
+      "from": "llm_orch",
+      "to": "shot_plan",
+      "label": "Beat sheet",
+      "animated": true
+    },
+    {
+      "id": "c3",
+      "key": "2",
+      "from": "shot_plan",
+      "to": "prompt_comp",
+      "animated": true
+    },
+    {
+      "id": "c4",
+      "key": "3",
+      "from": "shot_plan",
+      "to": "scene_state",
+      "animated": true
+    },
+    {
+      "id": "c5",
+      "key": "4",
+      "from": "scene_state",
+      "to": "continuity",
+      "animated": true
+    },
+    {
+      "id": "c6",
+      "key": "5",
+      "from": "continuity",
+      "to": "cost_gate",
+      "animated": true
+    },
+    {
+      "id": "c7",
+      "key": "6",
+      "from": "prompt_comp",
+      "to": "visual_shims",
+      "label": "Shot prompts",
+      "animated": true
+    },
+    {
+      "id": "c8",
+      "key": "7",
+      "from": "frame_chain",
+      "to": "assembler",
+      "animated": true
+    },
+    {
+      "id": "c9",
+      "key": "8",
+      "from": "dialogue",
+      "to": "lipsync",
+      "animated": true
+    },
+    {
+      "id": "c10",
+      "key": "9",
+      "from": "lipsync",
+      "to": "assembler",
+      "animated": true
+    },
+    {
+      "id": "c11",
+      "key": "10",
+      "from": "visual_shims",
+      "to": "assembler",
+      "animated": true
+    },
+    {
+      "id": "c12",
+      "key": "11",
+      "from": "assembler",
+      "to": "critic",
+      "label": "Master MP4",
+      "animated": true
+    },
+    {
+      "id": "c13",
+      "key": "12",
+      "from": "critic",
+      "to": "edit_patch",
+      "animated": true
+    },
+    {
+      "id": "c14",
+      "key": "13",
+      "from": "edit_patch",
+      "to": "assembler",
+      "label": "Patched/dirty",
+      "animated": true
+    },
+    {
+      "id": "c15",
+      "key": "14",
+      "from": "cost_gate",
+      "to": "lipsync",
+      "label": "Failover cap",
+      "animated": true
+    },
+    {
+      "id": "c16",
+      "key": "15",
+      "from": "assembler",
+      "to": "yt_meta",
+      "animated": true
+    },
+    {
+      "id": "c17",
+      "key": "16",
+      "from": "assembler",
+      "to": "sequel",
+      "label": "Record recap",
+      "animated": true
+    },
+    {
+      "id": "c18",
+      "key": "17",
+      "from": "sequel",
+      "to": "llm_orch",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Story, Planning & Continuity (10 modules)",
+      "x": 22,
+      "y": 38,
+      "width": 1170,
+      "height": 256
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Audio, Visual & Assembly (6 modules)",
+      "x": 22,
+      "y": 318,
+      "width": 1170,
+      "height": 116
+    },
+    {
+      "id": "2",
+      "kind": "security-group",
+      "label": "Budget Gate, Critic & Export (6 modules)",
+      "x": 22,
+      "y": 458,
+      "width": 1170,
+      "height": 116
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Cinema Modules"
+    },
+    {
+      "kind": "database",
+      "label": "State & Memory"
+    },
+    {
+      "kind": "cloud",
+      "label": "GPU / API Backends"
+    },
+    {
+      "kind": "security",
+      "label": "Guards & Gates"
+    },
+    {
+      "kind": "external",
+      "label": "Export Metadata"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

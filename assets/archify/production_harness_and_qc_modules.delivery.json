@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c2d7d396-7bb1-4688-b71c-5a13c56d4d4b",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/production_harness_and_qc_modules.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/production_harness_and_qc_modules.html",
+  "specification": {
+    "sha256": "1d14fb82c6faa30fddd1af04f9732024969fc9969974bd1b4ec3acc5e93b2fa3",
+    "bytes": 16382
+  },
+  "artifact": {
+    "sha256": "afb898313441ee5bc4a596407e4d246044cce7fa0257cc23dba5fbae9d81a9e4",
+    "bytes": 915084
+  }
+}

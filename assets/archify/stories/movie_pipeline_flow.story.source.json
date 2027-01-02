@@ -1,0 +1,404 @@
+{
+  "title": "Movie Pipeline & Director Re-Edit Architecture (M3–M10+) Diagram",
+  "viewBox": "0 0 1579 684",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "brief",
+      "label": "Brief & Cast",
+      "kind": "frontend",
+      "sublabel": "LookBible · Mandates",
+      "context": "Pre-Prod (GPU OFF)",
+      "details": [
+        "Brief & Cast",
+        "LookBible ·Mandates"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "m1"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/movie_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "movie_pipeline"
+        }
+      ]
+    },
+    {
+      "id": "crew",
+      "label": "Crew Graph",
+      "kind": "cloud",
+      "sublabel": "LangGraph · 6 nodes",
+      "context": "Pre-Prod (GPU OFF)",
+      "details": [
+        "Crew Graph",
+        "LangGraph ·6 nodes"
+      ],
+      "incoming": [
+        "m1"
+      ],
+      "outgoing": [
+        "m2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "CinemaCrewGraph"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "label": "State & Prompts",
+      "kind": "backend",
+      "sublabel": "Ledger · PromptCompiler",
+      "context": "Pre-Prod (GPU OFF)",
+      "details": [
+        "State & Prompts",
+        "Ledger ·PromptCompiler"
+      ],
+      "incoming": [
+        "m2"
+      ],
+      "outgoing": [
+        "m3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "SceneStateLedger"
+        }
+      ]
+    },
+    {
+      "id": "gate_a",
+      "label": "Gate A Approval",
+      "kind": "frontend",
+      "sublabel": "Story · Cost Gate",
+      "context": "Pre-Prod (GPU OFF)",
+      "details": [
+        "Gate A Approval",
+        "Story ·Cost Gate"
+      ],
+      "incoming": [
+        "m3"
+      ],
+      "outgoing": [
+        "m4",
+        "m5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Gate A"
+        }
+      ]
+    },
+    {
+      "id": "assemble",
+      "label": "Compose Movie",
+      "kind": "cloud",
+      "sublabel": "I2V chain · MuseTalk",
+      "context": "Render (Cache-Safe)",
+      "details": [
+        "Compose Movie",
+        "I2V chain ·MuseTalk"
+      ],
+      "incoming": [
+        "m4",
+        "m9"
+      ],
+      "outgoing": [
+        "m6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "movie_assembler"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "Director Critic",
+      "kind": "cloud",
+      "sublabel": "Frames -> edit_notes",
+      "context": "Director Loop (GPU OFF)",
+      "details": [
+        "Director Critic",
+        "Frames ->edit_notes"
+      ],
+      "incoming": [
+        "m6"
+      ],
+      "outgoing": [
+        "m7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "director_critic"
+        }
+      ]
+    },
+    {
+      "id": "patch",
+      "label": "CPU FFmpeg Fix",
+      "kind": "backend",
+      "sublabel": "trim · slip · grade ($0)",
+      "context": "Director Loop (GPU OFF)",
+      "details": [
+        "CPU FFmpeg Fix",
+        "trim · slip ·grade ($0)"
+      ],
+      "incoming": [
+        "m7"
+      ],
+      "outgoing": [
+        "m8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "ffmpeg_patcher"
+        }
+      ]
+    },
+    {
+      "id": "blocked",
+      "label": "Cap / I2V Pause",
+      "kind": "security",
+      "sublabel": "blocked_budget_cap",
+      "context": "Blocks / Gates",
+      "details": [
+        "Cap / I2V Pause",
+        "blocked_budget_cap"
+      ],
+      "incoming": [
+        "m5"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Safety halt"
+        }
+      ]
+    },
+    {
+      "id": "rep_gate",
+      "label": "Repair Gate",
+      "kind": "security",
+      "sublabel": "Approve dirty_shots",
+      "context": "Blocks / Gates",
+      "details": [
+        "Repair Gate",
+        "Approvedirty_shots"
+      ],
+      "incoming": [
+        "m8"
+      ],
+      "outgoing": [
+        "m9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Repair gate"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "key": "0",
+      "from": "brief",
+      "to": "crew",
+      "label": "Premise",
+      "animated": true
+    },
+    {
+      "id": "m2",
+      "key": "1",
+      "from": "crew",
+      "to": "ledger",
+      "label": "beat_sheet",
+      "animated": true
+    },
+    {
+      "id": "m3",
+      "key": "2",
+      "from": "ledger",
+      "to": "gate_a",
+      "label": "QC + Cost",
+      "animated": true
+    },
+    {
+      "id": "m4",
+      "key": "3",
+      "from": "gate_a",
+      "to": "assemble",
+      "label": "Approved",
+      "animated": true
+    },
+    {
+      "id": "m5",
+      "key": "4",
+      "from": "gate_a",
+      "to": "blocked",
+      "label": "Over cap",
+      "animated": true
+    },
+    {
+      "id": "m6",
+      "key": "5",
+      "from": "assemble",
+      "to": "critic",
+      "label": "final.mp4",
+      "animated": true
+    },
+    {
+      "id": "m7",
+      "key": "6",
+      "from": "critic",
+      "to": "patch",
+      "label": "edit_notes",
+      "animated": true
+    },
+    {
+      "id": "m8",
+      "key": "7",
+      "from": "patch",
+      "to": "rep_gate",
+      "label": "GPU repairs",
+      "animated": true
+    },
+    {
+      "id": "m9",
+      "key": "8",
+      "from": "rep_gate",
+      "to": "assemble",
+      "label": "dirty_shots",
+      "animated": true
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lane-0",
+      "label": "Pre-Prod (GPU OFF)",
+      "x": 40,
+      "y": 16,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-1",
+      "label": "Render (Cache-Safe)",
+      "x": 40,
+      "y": 172,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-2",
+      "label": "Director Loop (GPU OFF)",
+      "x": 40,
+      "y": 328,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-3",
+      "label": "Blocks / Gates",
+      "x": 40,
+      "y": 484,
+      "width": 1511,
+      "height": 120
+    }
+  ],
+  "frames": [
+    {
+      "id": "lane-0",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 16,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-1",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 172,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-2",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 328,
+      "width": 1511,
+      "height": 120
+    },
+    {
+      "id": "lane-3",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 484,
+      "width": 1511,
+      "height": 120
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "Creator Gates"
+    },
+    {
+      "kind": "backend",
+      "label": "Deterministic Core"
+    },
+    {
+      "kind": "security",
+      "label": "Block / Cap / Pause"
+    },
+    {
+      "kind": "cloud",
+      "label": "Agentic / GPU Stages"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

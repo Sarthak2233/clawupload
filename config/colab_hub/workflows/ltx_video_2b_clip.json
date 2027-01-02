@@ -1,0 +1,9 @@
+{
+  "_template_notice": "Starter LTX-Video 2B distilled template (Free T4 opt-in / L4 fast). Export exact API graph from ComfyUI LTX nodes on live Colab.",
+  "prompt_template": "{{PROMPT}}",
+  "still_ref": "{{STILL_IMAGE}}",
+  "duration_sec": "{{DURATION_SEC}}",
+  "recommended_resolution": "512x768",
+  "recommended_frames": 73,
+  "requires_live_export": true
+}

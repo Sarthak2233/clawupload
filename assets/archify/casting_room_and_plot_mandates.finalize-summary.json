@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/casting_room_and_plot_mandates.workflow.json",
+    "sha256": "528076dcf243cde410ebad065ef8ca311b6da5d0d3d8a199707efa82991bf92f",
+    "bytes": 2470
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/casting_room_and_plot_mandates.html",
+    "sha256": "949c3f254bd1ae972e91a9cfb25c62eade329732693fe798176bd202ead9f30d",
+    "bytes": 854004
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/casting_room_and_plot_mandates.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/casting_room_and_plot_mandates.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/casting_room_and_plot_mandates.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2848,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

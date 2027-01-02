@@ -1,0 +1,14 @@
+---
+description: Editorial transitions and assembly modes for movie output
+globs:
+  - app/services/cinema/shot_planner.py
+  - app/services/cinema/assembly_mode.py
+  - app/services/video/composer.py
+alwaysApply: false
+---
+
+# Editorial and transitions
+
+- M3 allows hard cuts; J/L-cut hints live on shot_list metadata for M5 polish.
+- `assembly_mode` follows voice fallback matrix (full shot vs rolling narrator).
+- Do not change shorts/long composer defaults when extending cinema paths.

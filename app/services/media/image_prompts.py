@@ -18,10 +18,10 @@ def chunk_script_for_images(script: str, num_images: int) -> list[str]:
 
     if len(sentences) <= n:
         # Pad by repeating last / cycling so we always have n prompts
-        chunks = list(sentences)
-        while len(chunks) < n:
-            chunks.append(sentences[len(chunks) % len(sentences)])
-        return chunks[:n]
+        padded_chunks = list(sentences)
+        while len(padded_chunks) < n:
+            padded_chunks.append(sentences[len(padded_chunks) % len(sentences)])
+        return padded_chunks[:n]
 
     per = max(1, len(sentences) // n)
     chunks: list[str] = []

@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "ClawUpload Directory, Asset & Output Layout",
+    "subtitle": "Containment map across code, universe canon, credentials, and temporary mailboxes.",
+    "output": "assets/archify/assets_and_media_routing.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "nodes": [
+    {
+      "id": "repo",
+      "label": "clawupload/",
+      "sublabel": "Repository root",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "line": 1,
+          "end_line": 18,
+          "label": "AGENTS.md"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "label": "app/",
+      "parent": "repo",
+      "sublabel": "Layered Python backend"
+    },
+    {
+      "id": "app_top",
+      "label": "cli \u00b7 control_api \u00b7 scheduler",
+      "parent": "app",
+      "sources": [
+        {
+          "path": "app/cli/main.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "cli/main.py"
+        }
+      ]
+    },
+    {
+      "id": "app_pipe",
+      "label": "pipelines/",
+      "parent": "app",
+      "sublabel": "shorts \u00b7 long \u00b7 movie",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "pipelines/"
+        }
+      ]
+    },
+    {
+      "id": "app_svc",
+      "label": "services/ (16 packages)",
+      "parent": "app",
+      "sublabel": "runpod \u00b7 cinema \u00b7 harness",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "services/"
+        }
+      ]
+    },
+    {
+      "id": "app_cfg",
+      "label": "configs/",
+      "parent": "app",
+      "sublabel": "YAML registries",
+      "sources": [
+        {
+          "path": "app/configs/model_capabilities.yaml",
+          "line": 1,
+          "end_line": 18,
+          "label": "model_capabilities.yaml"
+        }
+      ]
+    },
+    {
+      "id": "client",
+      "label": "client/src/",
+      "parent": "repo",
+      "sublabel": "Vite React PWA (/app/)",
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "client/src/App.tsx"
+        }
+      ]
+    },
+    {
+      "id": "c_scr",
+      "label": "screens/ (12 active)",
+      "parent": "client",
+      "sources": [
+        {
+          "path": "client/src/screens/CinemaScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "screens/"
+        }
+      ]
+    },
+    {
+      "id": "c_cmp",
+      "label": "components/ \u00b7 tokens.css",
+      "parent": "client",
+      "sources": [
+        {
+          "path": "client/src/styles/tokens.css",
+          "line": 1,
+          "end_line": 18,
+          "label": "tokens.css"
+        }
+      ]
+    },
+    {
+      "id": "uni",
+      "label": "universes/<U>/",
+      "parent": "repo",
+      "sublabel": "Canon YAML & refs"
+    },
+    {
+      "id": "u_bib",
+      "label": "universe.yaml",
+      "parent": "uni",
+      "sublabel": "LookBible \u00b7 SoundBible",
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "universe/schema.py"
+        }
+      ]
+    },
+    {
+      "id": "u_ent",
+      "label": "characters \u00b7 locations \u00b7 ledger",
+      "parent": "uni"
+    },
+    {
+      "id": "out",
+      "label": "output/ (gitignored)",
+      "parent": "repo",
+      "sublabel": "State & artifacts"
+    },
+    {
+      "id": "o_ch",
+      "label": "channels/<CH>/ (0600)",
+      "parent": "out",
+      "sublabel": "OAuth \u00b7 OR \u00b7 RunPod \u00b7 R2",
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "channel_credentials.py"
+        }
+      ]
+    },
+    {
+      "id": "o_db",
+      "label": "*.db \u00b7 studio_state.json",
+      "parent": "out",
+      "sublabel": "catalog \u00b7 cinema_graph",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "SQLite DSN"
+        }
+      ]
+    },
+    {
+      "id": "o_mov",
+      "label": "movies/<U>/<run_id>/",
+      "parent": "out",
+      "sublabel": "edit_notes \u00b7 final.mp4"
+    },
+    {
+      "id": "o_tr",
+      "label": "traces/<pipe>/<run_id>/",
+      "parent": "out",
+      "sublabel": "events.jsonl",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "run_trace.py"
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "label": "config \u00b7 docker \u00b7 harness",
+      "parent": "repo",
+      "sublabel": "Infra & verification"
+    },
+    {
+      "id": "ops_rp",
+      "label": "config/runpod \u00b7 docker/runpod_worker",
+      "parent": "ops",
+      "sources": [
+        {
+          "path": "docker/runpod_worker/bootstrap.sh",
+          "line": 1,
+          "end_line": 18,
+          "label": "bootstrap.sh"
+        }
+      ]
+    },
+    {
+      "id": "ops_ch",
+      "label": "config/colab_hub \u00b7 notebooks",
+      "parent": "ops"
+    },
+    {
+      "id": "ops_hn",
+      "label": "harness/ (9 sensors)",
+      "parent": "ops",
+      "sources": [
+        {
+          "path": "harness/verify.sh",
+          "line": 1,
+          "end_line": 18,
+          "label": "harness/verify.sh"
+        }
+      ]
+    }
+  ]
+}

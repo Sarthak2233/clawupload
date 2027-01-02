@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f816a7d0-55e2-4e77-80df-531622d26ba1",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+  "specification": {
+    "sha256": "910015e84e47a46e9ae473261f6345c72fe8c3243abecd8d117773778f94c1ca",
+    "bytes": 3065
+  },
+  "artifact": {
+    "sha256": "713494cd9d9cb3cfa3d47dc1619c6c65aa7b113b838a34e5ecba767e18ec7ef1",
+    "bytes": 1386853
+  },
+  "explainer": {
+    "preparedSha256": "a1cccdc7a1390f6c7497b335aee5fda2ad7ce353f2363d7d15cffe51d165b4a3",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "cred_src",
+        "path": "app/services/storage/channel_credentials.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "552a1a5a8cec576fe1b9132e8b6edf8e15debb386c9e28e3e5e62474a2d379b0",
+        "bytes": 612
+      },
+      {
+        "kind": "repository",
+        "id": "sched_src",
+        "path": "app/scheduler/scheduler.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "2a42fa659953da9f44c2670feed733ac0da37b3e1de35d0bb2acf626c8045be8",
+        "bytes": 520
+      },
+      {
+        "kind": "repository",
+        "id": "task_src",
+        "path": "app/services/queue/tasks.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "79af2380d45ff253f579b90506b31837d88f044ddb28cf1766fc9b4dd987dac3",
+        "bytes": 701
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "ch-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/channel_isolation_and_secrets.architecture.json",
+        "relativePath": "candidates/channel_isolation_and_secrets.architecture.json",
+        "sha256": "d17e6ab2856eee8a738826159a6fc7c1a789322ab437af731bdffc002603c687",
+        "bytes": 8040
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "farm-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/scheduler_and_farmer_architecture.architecture.json",
+        "relativePath": "candidates/scheduler_and_farmer_architecture.architecture.json",
+        "sha256": "6b1b2942fa7f2b0aa1400389111d6a3ab0cd99bae533796ed7cd4a3bf68ce353",
+        "bytes": 6993
+      }
+    ]
+  }
+}

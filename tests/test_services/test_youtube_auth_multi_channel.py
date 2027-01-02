@@ -10,6 +10,9 @@ import pytest
 def test_get_available_env_channels(monkeypatch):
     from services.youtube.auth import get_available_env_channels
 
+    for key in list(os.environ):
+        if key.startswith("YOUTUBE_ACCESS_TOKEN_JSON_") or key.startswith("DEVELOPER_API_KEY_YOUTUBE_"):
+            monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("YOUTUBE_ACCESS_TOKEN_JSON_TECH", "{}")
     monkeypatch.setenv("YOUTUBE_ACCESS_TOKEN_JSON_KIDS", "{}")
     monkeypatch.setenv("DEVELOPER_API_KEY_YOUTUBE_TECH", "api_key_tech")

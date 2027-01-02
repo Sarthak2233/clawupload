@@ -11,7 +11,8 @@ from core.logger import get_logger
 
 logger = get_logger(__name__)
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+def get_openrouter_api_key() -> str:
+    return os.getenv("OPENROUTER_API_KEY", "").strip()
 
 
 class OpenRouterError(Exception):
@@ -25,7 +26,7 @@ class OpenRouterError(Exception):
 
 def openrouter_headers(*, referer: str = "https://clawupload.local", title: str = "ClawUpload") -> dict[str, str]:
     return {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Authorization": f"Bearer {get_openrouter_api_key()}",
         "Content-Type": "application/json",
         "HTTP-Referer": referer,
         "X-Title": title,

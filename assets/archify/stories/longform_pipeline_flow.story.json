@@ -1,0 +1,126 @@
+{
+  "version": 2,
+  "title": "Long-Form Pipeline Flow (16:9 + Upstream Topic Curator) \u2014 Guided Walkthrough",
+  "intro": "Step through Long-Form Pipeline Flow (16:9 + Upstream Topic Curator) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Upstream (P10)",
+      "points": [
+        {
+          "anchor": "curator",
+          "title": "Topic Curator",
+          "text": "Optional upstream assistant that drafts thoughtful educational topic ideas into the Long queue without ever touching the deterministic render pipeline.",
+          "caption": "Writes queue only",
+          "code": {
+            "node": "curator",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "LongVideoPipeline",
+      "points": [
+        {
+          "anchor": "pick",
+          "title": "Pick Topic",
+          "text": "Reads the next unprocessed topic strictly from the active channel's Long queue while preserving next_unprocessed_topic semantics.",
+          "caption": "long_<NICHE>.txt",
+          "via": "l1",
+          "code": {
+            "node": "pick",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "script",
+          "title": "Long Script",
+          "text": "Generates a structured 16:9 educational script using the configured OpenRouter LLM (zero LangGraph inside Long).",
+          "caption": "22 scenes default",
+          "via": "l2",
+          "code": {
+            "node": "script",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "scenes",
+          "title": "Build Scenes",
+          "text": "Splits the script into timed idea-conveying visual scenes (no lip-sync and no last-frame chaining needed for educational explainers).",
+          "caption": "15 stills \u00b7 0.3 clip",
+          "via": "l3",
+          "code": {
+            "node": "scenes",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "compose",
+          "title": "Compose 16:9",
+          "text": "Renders 16:9 video with burn_subtitles=False default via composer.create_video() on local CPU FFmpeg.",
+          "caption": "16:9 \u00b7 no subs",
+          "via": "l4",
+          "code": {
+            "node": "compose",
+            "source": 0,
+            "fromLine": 122,
+            "toLine": 138
+          }
+        },
+        {
+          "anchor": "title",
+          "title": "Auto Title",
+          "text": "Creates a crisp, curiosity-driven YouTube title and description metadata tailored for long-form discovery.",
+          "caption": "LLM + fallback",
+          "via": "l5",
+          "code": {
+            "node": "title",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Publish & Clean",
+      "points": [
+        {
+          "anchor": "upload",
+          "title": "YouTube Upload",
+          "text": "Uploads the finished 16:9 MP4 to the scoped YouTube channel using its isolated OAuth token and playlist override.",
+          "caption": "Playlist by niche",
+          "via": "l6",
+          "code": {
+            "node": "upload",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "clean",
+          "title": "Mark & Clean",
+          "text": "Marks the topic processed in output/topics_processed_<channel>.csv and clears temporary media files.",
+          "caption": "Clear temps always",
+          "via": "l7",
+          "code": {
+            "node": "clean",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

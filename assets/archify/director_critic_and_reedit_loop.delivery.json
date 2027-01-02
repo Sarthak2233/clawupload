@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6f0e94da-51aa-4637-a98f-de44169c166a",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/director_critic_and_reedit_loop.workflow.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/director_critic_and_reedit_loop.html",
+  "specification": {
+    "sha256": "69425f1ff69428c176f914f79227c88a245f98bfe126eef14b01a2bd60a3073d",
+    "bytes": 5217
+  },
+  "artifact": {
+    "sha256": "fa4d0bffdccd51fb739a57a5a1be202070b30bb78dd290193f09dc69b5059616",
+    "bytes": 854445
+  }
+}

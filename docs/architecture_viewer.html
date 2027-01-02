@@ -1,438 +1,744 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClawUpload — Interactive Architecture & Diagram Studio</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-dark: #090d16;
-      --panel-bg: rgba(30, 41, 59, 0.7);
-      --border-color: rgba(51, 65, 85, 0.8);
-      --accent-blue: #38bdf8;
-      --accent-pink: #f43f5e;
-      --accent-purple: #c084fc;
-      --accent-green: #10b981;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      
-      /* Standardized design tokens to avoid raw color declarations */
-      --bg-header: rgba(15, 23, 42, 0.85);
-      --brand-shadow: rgba(244, 63, 94, 0.4);
-      --gradient-start: #ffffff;
-      --gradient-end: #cbd5e1;
-      --bg-badge: rgba(16, 185, 129, 0.15);
-      --border-badge: rgba(16, 185, 129, 0.4);
-      --text-badge: #34d399;
-      --bg-sidebar: rgba(15, 23, 42, 0.6);
-      --bg-btn-hover: rgba(30, 41, 59, 0.8);
-      --border-btn-hover: rgba(51, 65, 85, 0.5);
-      --bg-btn-active-start: rgba(30, 41, 59, 0.9);
-      --bg-btn-active-end: rgba(15, 23, 42, 0.9);
-      --btn-active-shadow: rgba(0, 0, 0, 0.3);
-      --btn-active-glow: rgba(56, 189, 248, 0.15);
-      --text-muted-dark: #64748b;
-      --bg-main-glow-start: rgba(30, 41, 59, 0.3);
-      --bg-main-glow-end: rgba(9, 13, 22, 0.9);
-      --shadow-stage: rgba(0, 0, 0, 0.4);
-      --bg-footer: rgba(15, 23, 42, 0.7);
-      --bg-chip: rgba(9, 13, 22, 0.8);
-      --border-chip: rgba(56, 189, 248, 0.3);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>ClawUpload Interactive Architecture Atlas — 30 Diagrams · 30 Stories · 9 Explainers</title>
+<style>
+:root {
+  /* Strict 4px spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+  /* Geometry */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --topbar-h: 56px;
+  --sidebar-w: 312px;
 
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 130ms;
+  --duration-base: 210ms;
 
-    /* Header Styling */
-    header {
-      background: var(--bg-header);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-color);
-      padding: 16px 32px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
+  /* Typography */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Liberation Mono", ui-monospace, monospace;
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+  /* ClawUpload Brand Tokens (exact match to client/src/styles/tokens.css) */
+  --bg-canvas: #141210;
+  --bg-base: #1b1917;
+  --bg-surface: #23201d;
+  --bg-elevated: #2c2824;
+  --bg-hover: #35302b;
+  --border-subtle: #332e29;
+  --border-strong: #474039;
 
-    .brand-logo {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-      color: white;
-      box-shadow: 0 0 16px var(--brand-shadow);
-    }
+  --ink-primary: #ede3cf;
+  --ink-secondary: #b5a996;
+  --ink-tertiary: #968a7a;
+  --ink-on-brand: #fff7ea;
 
-    .brand-title {
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+  --brand-vermilion: #d9432b;
+  --brand-vermilion-solid: #c83a23;
+  --brand-vermilion-hover: #b6331e;
+  --brand-vermilion-text: #eb725c;
+  --brand-vermilion-soft: rgba(217, 67, 43, 0.14);
+  --brand-vermilion-border: rgba(217, 67, 43, 0.45);
 
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg-badge);
-      border: 1px solid var(--border-badge);
-      color: var(--text-badge);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 20px;
-    }
+  --status-ok: #62be93;
+  --status-ok-soft: rgba(98, 190, 147, 0.14);
+  --status-info: #7ab3d9;
+  --status-info-soft: rgba(122, 179, 217, 0.14);
+  --status-warn: #e5aa47;
+  --status-warn-soft: rgba(229, 170, 71, 0.14);
 
-    .pulse {
-      width: 8px;
-      height: 8px;
-      background-color: var(--text-badge);
-      border-radius: 50%;
-      box-shadow: 0 0 8px var(--text-badge);
-      animation: pulse-anim 2s infinite;
-    }
+  --focus-ring: #eb725c;
+  --shadow-popover: 0 16px 40px rgba(10, 8, 7, 0.62);
+}
 
-    @keyframes pulse-anim {
-      0% { opacity: 0.4; }
-      50% { opacity: 1; }
-      100% { opacity: 0.4; }
-    }
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+}
 
-    /* Main Container */
-    .container {
-      display: flex;
-      flex: 1;
-      height: calc(100vh - 65px);
-    }
+button, a, input {
+  font: inherit;
+  color: inherit;
+}
 
-    /* Sidebar Navigation */
-    sidebar {
-      width: 320px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border-color);
-      padding: 20px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      overflow-y: auto;
-    }
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
-    .sidebar-heading {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin: 12px 8px 6px 8px;
-    }
+.app {
+  display: grid;
+  grid-template-rows: var(--topbar-h) 1fr;
+  height: 100vh;
+}
 
-    .nav-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 12px 14px;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-align: left;
-    }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: var(--bg-base);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 20;
+}
 
-    .nav-btn:hover {
-      background: var(--bg-btn-hover);
-      color: var(--text-main);
-      border-color: var(--border-btn-hover);
-    }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
 
-    .nav-btn.active {
-      background: linear-gradient(135deg, var(--bg-btn-active-start), var(--bg-btn-active-end));
-      border-color: var(--accent-blue);
-      color: var(--text-main);
-      box-shadow: 0 4px 12px var(--btn-active-shadow), 0 0 12px var(--btn-active-glow);
-    }
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-vermilion-solid);
+  color: var(--ink-on-brand);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
 
-    .nav-btn-title {
-      font-size: 13px;
-      font-weight: 600;
-    }
+.brand-title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-    .nav-btn-sub {
-      font-size: 11px;
-      color: var(--text-muted-dark);
-    }
+.stats-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--brand-vermilion-soft);
+  border: 1px solid var(--brand-vermilion-border);
+  color: var(--brand-vermilion-text);
+  white-space: nowrap;
+}
 
-    .nav-btn.active .nav-btn-title {
-      color: var(--accent-blue);
-    }
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 
-    /* Viewer Stage */
-    main {
-      flex: 1;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      background: radial-gradient(circle at 50% 50%, var(--bg-main-glow-start), var(--bg-main-glow-end));
-      position: relative;
-      overflow: hidden;
-    }
+.btn[hidden], [hidden] { display: none !important; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+  white-space: nowrap;
+}
 
-    .stage-card {
-      flex: 1;
-      background: var(--panel-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      position: relative;
-      box-shadow: 0 8px 32px var(--shadow-stage);
-      backdrop-filter: blur(16px);
-      overflow: hidden;
-    }
+.btn:hover { background: var(--bg-elevated); }
+.btn:active { transform: translateY(1px); }
+.btn[aria-disabled="true"], .btn:disabled { opacity: 0.45; pointer-events: none; }
 
-    .stage-card img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 8px;
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
+.btn-primary {
+  background: var(--brand-vermilion-solid);
+  border-color: var(--brand-vermilion-solid);
+  color: var(--ink-on-brand);
+}
+.btn-primary:hover { background: var(--brand-vermilion-hover); }
 
-    /* Floating Controls */
-    .controls {
-      position: absolute;
-      bottom: 32px;
-      right: 32px;
-      display: flex;
-      gap: 8px;
-      background: var(--bg-header);
-      backdrop-filter: blur(12px);
-      padding: 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border-color);
-      box-shadow: 0 4px 16px var(--shadow-stage);
-    }
+.menu-toggle { display: none; }
 
-    .ctrl-btn {
-      width: 36px;
-      height: 36px;
-      background: var(--bg-btn-hover);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      color: var(--text-main);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-    }
+.body {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  min-height: 0;
+}
 
-    .ctrl-btn:hover {
-      background: var(--accent-blue);
-      color: var(--bg-dark);
-      border-color: var(--accent-blue);
-    }
+.sidebar {
+  background: var(--bg-base);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 
-    /* Detail Footer Panel */
-    .detail-panel {
-      background: var(--bg-footer);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 16px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+.search-wrap {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
 
-    .detail-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--accent-blue);
-    }
+.search-input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 13px;
+}
 
-    .detail-desc {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
+.search-input::placeholder { color: var(--ink-tertiary); }
 
-    .cmd-chip {
-      font-family: 'Fira Code', monospace;
-      font-size: 11px;
-      background: var(--bg-chip);
-      border: 1px solid var(--border-chip);
-      color: var(--accent-blue);
-      padding: 6px 12px;
-      border-radius: 6px;
-    }
-  </style>
+.nav-scroll {
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-2) var(--space-5);
+  flex: 1;
+}
+
+.domain-group {
+  margin-bottom: var(--space-4);
+}
+
+.domain-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-tertiary);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+.nav-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  margin-bottom: 2px;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+}
+
+.nav-item:hover { background: var(--bg-surface); }
+.nav-item:active { transform: scale(0.995); }
+
+.nav-item.active {
+  background: var(--bg-elevated);
+  border-color: var(--brand-vermilion-border);
+}
+
+.nav-item.explainer-item {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  margin-bottom: var(--space-1);
+}
+
+.nav-item.explainer-item.active {
+  background: var(--brand-vermilion-soft);
+  border-color: var(--brand-vermilion-border);
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nav-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-desc {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-hover);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border-subtle);
+  text-transform: uppercase;
+}
+
+.badge-exp {
+  background: var(--brand-vermilion-soft);
+  color: var(--brand-vermilion-text);
+  border-color: var(--brand-vermilion-border);
+}
+
+.badge-new {
+  background: var(--status-ok-soft);
+  color: var(--status-ok);
+  border-color: var(--status-ok-soft);
+}
+
+.badge-story {
+  background: var(--status-info-soft);
+  color: var(--status-info);
+  border-color: var(--status-info-soft);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-canvas);
+}
+
+.stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.stage-meta { min-width: 0; }
+.stage-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.stage-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.stage-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.frame-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-canvas);
+}
+
+.viewer-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--bg-canvas);
+}
+
+.guide-drawer {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--space-3));
+  right: var(--space-3);
+  width: min(380px, calc(100vw - 24px));
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  padding: var(--space-4);
+  z-index: 40;
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out);
+}
+
+.guide-drawer[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.guide-drawer h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 14px;
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
+.guide-list li { margin-bottom: var(--space-2); }
+.guide-list code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand-vermilion-text);
+  background: var(--bg-surface);
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.fallback-bar {
+  padding: var(--space-2) var(--space-4);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  background: var(--bg-base);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.fallback-bar a { color: var(--brand-vermilion-text); }
+
+@media (max-width: 900px) {
+  .menu-toggle { display: inline-flex; }
+  .stats-pill { display: none; }
+  .body { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    width: min(320px, 88vw);
+    z-index: 30;
+    transform: translateX(-100%);
+    transition: transform var(--duration-base) var(--ease-out);
+    box-shadow: var(--shadow-popover);
+  }
+  .sidebar.open { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
-
-  <!-- Top Header -->
-  <header>
+<div class="app">
+  <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">C</div>
-      <div>
-        <div class="brand-title">ClawUpload Visual Architecture Studio</div>
-      </div>
+      <button type="button" class="btn menu-toggle" id="menu-btn" aria-label="Toggle navigation sidebar">Menu</button>
+      <div class="brand-mark" aria-hidden="true">CU</div>
+      <span class="brand-title">ClawUpload Interactive Atlas</span>
+      <span class="stats-pill">30 Diagrams · 30 Stories · 9 Explainers</span>
     </div>
-    <div class="status-badge">
-      <div class="pulse"></div>
-      Continuous SVG Sync Active
+    <div class="topbar-actions">
+      <button type="button" class="btn" id="guide-btn" aria-expanded="false" aria-controls="guide-drawer">How to Explore</button>
+      <a class="btn btn-primary" id="open-full-top" href="../assets/archify/explainer_overview.html" target="_blank" rel="noopener">Open Full Screen</a>
     </div>
   </header>
 
-  <div class="container">
-    <!-- Sidebar Navigation -->
-    <sidebar>
-      <div class="sidebar-heading">System Core</div>
-      
-      <button class="nav-btn active" onclick="loadDiagram('../assets/svg_files/system_overview.svg', 'System Architecture Overview', 'High-level ClawUpload Studio architecture covering Control Plane, Pipelines, Services, and YouTube distribution.')">
-        <span class="nav-btn-title">System Overview</span>
-        <span class="nav-btn-sub">system_overview.svg</span>
-      </button>
+  <div class="body">
+    <aside class="sidebar" id="sidebar" aria-label="Architecture domains and diagrams">
+      <div class="search-wrap">
+        <label for="search-input" class="nav-desc">Filter Explainers, modules, DBs, or pipelines</label>
+        <input id="search-input" class="search-input" type="search" placeholder="Search (e.g. sqlite, cinema, runpod, tts)...">
+      </div>
+      <nav class="nav-scroll" id="nav-list"></nav>
+    </aside>
 
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/control_plane_and_state.svg', 'Dynamic Control Plane & State', 'Typer/Rich CLI interface, command capabilities matrix & 4-tier configuration hierarchy.')">
-        <span class="nav-btn-title">Control Plane &amp; State</span>
-        <span class="nav-btn-sub">control_plane_and_state.svg</span>
-      </button>
-
-      <div class="sidebar-heading">Pipeline Engines</div>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/shorts_pipeline_flow.svg', 'Shorts Idea Pipeline Flow', 'Topic-file driven ideas, hybrid 9:16 compositing, channel routing & playlist organization.')">
-        <span class="nav-btn-title">Shorts Idea Pipeline</span>
-        <span class="nav-btn-sub">shorts_pipeline_flow.svg</span>
-      </button>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/longform_pipeline_flow.svg', 'Long Video Pipeline Flow', 'Documentary assembly with directed CLI overrides, scene breakdown, XTTS emotional audio & 16:9 widescreen.')">
-        <span class="nav-btn-title">Long Video Pipeline</span>
-        <span class="nav-btn-sub">longform_pipeline_flow.svg</span>
-      </button>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/ai_storytelling_matrix.svg', 'AI Storytelling & Pacing Matrix', 'OpenRouter prompt engineering, scene-level emotional pacing graph & audio shaping rules.')">
-        <span class="nav-btn-title">AI Storytelling Matrix</span>
-        <span class="nav-btn-sub">ai_storytelling_matrix.svg</span>
-      </button>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/pipeline_execution_lifecycle.svg', 'Pipeline Execution Lifecycle', 'Detailed state machine transitions, event triggers, error retries & StudioState transaction safety.')">
-        <span class="nav-btn-title">Execution Lifecycle</span>
-        <span class="nav-btn-sub">pipeline_execution_lifecycle.svg</span>
-      </button>
-
-      <div class="sidebar-heading">Infrastructure &amp; Media</div>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/distributed_gpu_topology.svg', 'Distributed GPU Deployment Topology', 'Low-cost CPU VPS management plane connected to remote XTTS v2 GPU inference nodes.')">
-        <span class="nav-btn-title">Distributed GPU Topology</span>
-        <span class="nav-btn-sub">distributed_gpu_topology.svg</span>
-      </button>
-
-      <button class="nav-btn" onclick="loadDiagram('../assets/svg_files/assets_and_media_routing.svg', 'Assets & Media Routing Engine', 'Complete taxonomy matrix for assets/music/, voices/ reference audio, and output/ directory routing.')">
-        <span class="nav-btn-title">Assets &amp; Media Routing</span>
-        <span class="nav-btn-sub">assets_and_media_routing.svg</span>
-      </button>
-    </sidebar>
-
-    <!-- Main Viewer Stage -->
-    <main>
-      <div class="stage-card">
-        <img id="activeImage" src="../assets/svg_files/system_overview.svg" alt="System Overview">
-        
-        <!-- Zoom Controls -->
-        <div class="controls">
-          <button class="ctrl-btn" onclick="zoomIn()">+</button>
-          <button class="ctrl-btn" onclick="zoomReset()">↺</button>
-          <button class="ctrl-btn" onclick="zoomOut()">−</button>
+    <main class="main">
+      <section class="stage-header" aria-live="polite">
+        <div class="stage-meta">
+          <h1 class="stage-title" id="stage-title">Platform Overview &amp; Request Flow (Explainer)</h1>
+          <p class="stage-sub" id="stage-sub">Interactive domain guide with sticky diagrams, clickable @steps, pinned HEAD code excerpts, and verification checklists.</p>
         </div>
+        <div class="stage-links">
+          <a class="btn btn-primary" id="link-full" href="../assets/archify/explainer_overview.html" target="_blank" rel="noopener">Open Full Screen</a>
+          <a class="btn" id="link-svg" href="../assets/svg_files/system_overview.svg" target="_blank" rel="noopener" hidden>Static SVG</a>
+          <a class="btn" id="link-json" href="../assets/archify/candidates/system_overview.architecture.json" target="_blank" rel="noopener" hidden>Source JSON</a>
+        </div>
+      </section>
+
+      <div class="fallback-bar" role="note">
+        <span><strong>Blank white pane?</strong> IDE previews block relative <code>&lt;iframe&gt;</code> navigation and JavaScript. Open this file directly in Chrome/Firefox via <code>file://</code> (or click <a href="../assets/archify/explainer_overview.html?theme=dark" target="_blank" rel="noopener">Open Full Screen</a>).</span>
+        <span>All 30 interactive diagrams &amp; 9 Explainers live in <code>assets/archify/</code>.</span>
       </div>
 
-      <!-- Detail Footer Panel -->
-      <div class="detail-panel">
-        <div>
-          <div class="detail-title" id="activeTitle">System Architecture Overview</div>
-          <div class="detail-desc" id="activeDesc">High-level ClawUpload Studio architecture covering Control Plane, Pipelines, Services, and YouTube distribution.</div>
-        </div>
-        <div class="cmd-chip">./run.sh diagrams sync</div>
+      <div class="frame-wrap">
+        <iframe id="viewer-frame" class="viewer-frame" title="Interactive Archify Documentation Viewer" src="../assets/archify/explainer_overview.html?theme=dark"></iframe>
       </div>
     </main>
   </div>
+</div>
 
-  <script>
-    let currentZoom = 1;
+<aside class="guide-drawer" id="guide-drawer" hidden aria-label="Interactive exploration guide">
+  <h2>Exploring the Interactive Atlas</h2>
+  <ul class="guide-list">
+    <li><strong>Click any node</strong> in a diagram to open its Semantic Passport with plain-English purpose, technical invariants, and pinned <code>HEAD</code> code lines.</li>
+    <li><strong>Click drilldown badges</strong> (or press Back in the header) to jump between overview, pipeline, module, and database diagrams offline via <code>file://</code>.</li>
+    <li><strong>Guided Story playback:</strong> Inside any diagram, open the motion control and start <code>Story</code> to play narrated chapters with camera framing and code excerpts (on-demand WebM/MP4 export included).</li>
+    <li><strong>Domain Explainers:</strong> Scroll prose, click any <code>@steps</code> item to light up the matching node on the sticky diagram, and tick checklist items.</li>
+    <li><strong>Keyboard shortcuts:</strong> <code>S</code> cycles 8 visual presets, <code>?</code> opens the Viewer guide, <code>Live/Still</code> toggles animated edge flow.</li>
+    <li><strong>Blocked iframe on <code>file://</code>?</strong> Click <strong>Open Full Screen</strong> in the header to launch any page directly in its own browser tab.</li>
+  </ul>
+  <button type="button" class="btn" id="guide-close">Close</button>
+</aside>
 
-    function loadDiagram(path, title, desc) {
-      const img = document.getElementById('activeImage');
-      img.src = path;
-      document.getElementById('activeTitle').innerText = title;
-      document.getElementById('activeDesc').innerText = desc;
-      
-      // Update nav button active states
-      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-      event.currentTarget.classList.add('active');
+<script>
+const DOMAINS = [
+  {
+    name: "1. Overview & Control",
+    items: [
+      { kind: "explainer", slug: "explainer_overview", title: "Platform Overview Explainer", desc: "Mental model, precedence order, and request sequence." },
+      { kind: "diagram", type: "architecture", slug: "system_overview", title: "System Overview", desc: "Root hub linking every pipeline, storage engine, and GPU lane." },
+      { kind: "diagram", type: "architecture", slug: "control_plane_and_state", title: "Control Plane & State", desc: "Unified Settings, routing presets, env precedence, studio_state.json." },
+      { kind: "diagram", type: "sequence", slug: "backend_request_sequence", title: "Backend Request Sequence", desc: "PWA -> Bearer guard -> isolated worker -> trace & SQLite." }
+    ]
+  },
+  {
+    name: "2. Video Pipelines",
+    items: [
+      { kind: "explainer", slug: "explainer_pipelines", title: "3 Pipelines Explainer", desc: "Side-by-side comparison, lifecycle states, and tracing." },
+      { kind: "diagram", type: "workflow", slug: "shorts_pipeline_flow", title: "Shorts Pipeline (9:16)", desc: "Deterministic vertical flow with 180s ffprobe guard." },
+      { kind: "diagram", type: "workflow", slug: "longform_pipeline_flow", title: "Long-Form Pipeline (16:9)", desc: "Educational explainer flow + upstream Topic Curator." },
+      { kind: "diagram", type: "workflow", slug: "movie_pipeline_flow", title: "Movie / Cinema Pipeline", desc: "Look Bible, Gate A, selective cache, critic & surgical patch." },
+      { kind: "diagram", type: "lifecycle", slug: "pipeline_execution_lifecycle", title: "Execution Lifecycle", desc: "Traces, checkpoints, failover retries, and temp cleanup." }
+    ]
+  },
+  {
+    name: "3. Agentic Cinema & Casting",
+    items: [
+      { kind: "explainer", slug: "explainer_cinema_agentic", title: "Agentic Cinema Explainer", desc: "Dual-thread LangGraph, Casting Room, Critic, and Sequel Memory." },
+      { kind: "diagram", type: "workflow", slug: "langgraph_workflow_tracker", title: "LangGraph Dual-Thread Map", desc: "6-node Crew + 7-node ReviewLoop + human interrupt gates." },
+      { kind: "diagram", type: "workflow", slug: "casting_room_and_plot_mandates", title: "Casting Room (M10)", desc: "Propose -> Confirm -> Lock, creator protection, soft-retire." },
+      { kind: "diagram", type: "workflow", slug: "director_critic_and_reedit_loop", title: "Director Critic & Re-Edit", desc: "$0 FFmpeg patches vs dirty_shots GPU regeneration." },
+      { kind: "diagram", type: "workflow", slug: "sequel_memory_and_release_gate", title: "Sequel Memory & Release Gate", desc: "standalone / limited_series / episodic + 409 lock + /extend." }
+    ]
+  },
+  {
+    name: "4. Cinema, Harness & Universe Modules",
+    items: [
+      { kind: "explainer", slug: "explainer_cinema_and_harness_modules", title: "Cinema Modules Explainer", desc: "Deep code tour across 46 Cinema, Harness, and Universe modules." },
+      { kind: "diagram", type: "architecture", slug: "cinema_services_internals", title: "Cinema Services (22 modules)", desc: "Every module in app/services/cinema/ mapped by concern.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "production_harness_and_qc_modules", title: "Production Harness & QC (16)", desc: "Orchestration, LangGraph graphs, infra clients, and qc/*.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "universe_and_canon_subsystem", title: "Universe & Canon Subsystem (8)", desc: "registry, schema, story_mode, memory.json, plates & seeds.", isNew: true }
+    ]
+  },
+  {
+    name: "5. Content, Media, YouTube & Compute Modules",
+    items: [
+      { kind: "explainer", slug: "explainer_content_and_media_services", title: "Services Packages Explainer", desc: "61 modules across deterministic media, YouTube, control, and GPU." },
+      { kind: "diagram", type: "architecture", slug: "content_media_video_audio_services", title: "Content/Media/Video/Audio (20)", desc: "Every deterministic generator, cache, subtitle, and composer.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "youtube_and_control_plane_services", title: "YouTube/Control/Utils (25)", desc: "OAuth, presets, graph_inspector, credentials, tracing, utils.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "runpod_and_compute_hub_modules", title: "RunPod, Hub & Media Spine (16)", desc: "REST v2 client, R2 mailbox, watchdog, Colab Hub, studio_media.", isNew: true }
+    ]
+  },
+  {
+    name: "6. Compute, Models & Voice",
+    items: [
+      { kind: "explainer", slug: "explainer_compute_and_models", title: "Compute & Models Explainer", desc: "Wallet safety, Spot GPU lifecycle, Look Bible, and pricing." },
+      { kind: "diagram", type: "architecture", slug: "distributed_gpu_topology", title: "Distributed GPU Topology", desc: "CPU VPS, OpenRouter, R2, Colab Drive Hub, and RunPod Spot." },
+      { kind: "diagram", type: "lifecycle", slug: "runpod_batch_lifecycle", title: "RunPod Batch Lifecycle", desc: "volumeInGb=0, 11 GPU stages, Dead-Man Switch, DELETE pod." },
+      { kind: "diagram", type: "dataflow", slug: "ai_storytelling_matrix", title: "AI Storytelling Dataflow", desc: "Look Bible, DoP shots, SceneStateLedger, PromptCompiler." },
+      { kind: "diagram", type: "dataflow", slug: "unified_voice_and_pricing_routing", title: "Voice & Live Pricing Flow", desc: "4 presets, unified voice selector, live pricing, gTTS floor." }
+    ]
+  },
+  {
+    name: "7. Channel Isolation & Farmer",
+    items: [
+      { kind: "explainer", slug: "explainer_channels_and_farmer", title: "Channels & Farmer Explainer", desc: "0600 credentials, HTTP 403 ownership, and scheduled Shorts." },
+      { kind: "diagram", type: "architecture", slug: "channel_isolation_and_secrets", title: "Channel Isolation & Secrets", desc: "Scoped folders, playlists, queues, universes, and claim CLI." },
+      { kind: "diagram", type: "architecture", slug: "scheduler_and_farmer_architecture", title: "Autonomous Shorts Farmer", desc: "APScheduler, schedule policy, heartbeat, Redis & Celery." }
+    ]
+  },
+  {
+    name: "8. Databases, Storage Engines & Catalog",
+    items: [
+      { kind: "explainer", slug: "explainer_storage_and_ui", title: "Storage & DBs Explainer", desc: "Every SQLite DB, file cache, checkpoint, and catalog repo." },
+      { kind: "diagram", type: "erd", slug: "storage_and_database_schema", title: "SQLite Schema (All 14 Tables)", desc: "Complete ERD across migrations 001, 002, and 003." },
+      { kind: "diagram", type: "architecture", slug: "storage_engines_and_persistence", title: "All Storage Engines & Caches", desc: "Both DBs, JSON state, traces, 0600 folders, voice_cache, R2.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "studio_catalog_modules", title: "Studio Catalog Modules (29)", desc: "Public api.py facade, application services, fake + 9 SQLite repos.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "studio_catalog_and_media", title: "Catalog Spine & 9 Sensors", desc: "Publish vs cinema_only reuse and downward layer enforcement." }
+    ]
+  },
+  {
+    name: "9. Files, Repo Tree & Frontend",
+    items: [
+      { kind: "explainer", slug: "explainer_files_and_frontend", title: "Repo & Frontend Explainer", desc: "Directory layout, module hierarchy, and React PWA tokens." },
+      { kind: "diagram", type: "tree", slug: "assets_and_media_routing", title: "Asset & Output Layout Tree", desc: "app/, client/, universes/, output/, config/, docker/, harness/." },
+      { kind: "diagram", type: "tree", slug: "codebase_module_dependency_tree", title: "Complete Module Tree", desc: "All 16 services/*, core, utils, configs, client, and .agents/.", isNew: true },
+      { kind: "diagram", type: "architecture", slug: "frontend_pwa_and_landing_architecture", title: "Frontend PWA & Landing", desc: "Landing (/), AppShell (/app/*), ChannelProvider, tokens.css." }
+    ]
+  }
+];
 
-      zoomReset();
-    }
+const navList = document.getElementById("nav-list");
+const frame = document.getElementById("viewer-frame");
+const stageTitle = document.getElementById("stage-title");
+const stageSub = document.getElementById("stage-sub");
+const linkFull = document.getElementById("link-full");
+const openFullTop = document.getElementById("open-full-top");
+const linkSvg = document.getElementById("link-svg");
+const linkJson = document.getElementById("link-json");
+const searchInput = document.getElementById("search-input");
+const sidebar = document.getElementById("sidebar");
+const menuBtn = document.getElementById("menu-btn");
+const guideBtn = document.getElementById("guide-btn");
+const guideDrawer = document.getElementById("guide-drawer");
+const guideClose = document.getElementById("guide-close");
 
-    function zoomIn() {
-      currentZoom += 0.2;
-      applyZoom();
-    }
+let activeSlug = "explainer_overview";
 
-    function zoomOut() {
-      if (currentZoom > 0.4) {
-        currentZoom -= 0.2;
-        applyZoom();
+function selectItem(item) {
+  activeSlug = item.slug;
+  const htmlHref = `../assets/archify/${item.slug}.html?theme=dark`;
+  frame.src = htmlHref;
+  stageTitle.textContent = item.kind === "explainer" ? `${item.title}` : `${item.title} — Interactive + Story`;
+  stageSub.textContent = item.desc;
+  linkFull.href = htmlHref;
+  openFullTop.href = htmlHref;
+
+  if (item.kind === "diagram") {
+    linkSvg.hidden = false;
+    linkSvg.href = `../assets/svg_files/${item.slug}.svg`;
+    linkJson.hidden = false;
+    linkJson.href = `../assets/archify/candidates/${item.slug}.${item.type}.json`;
+  } else {
+    linkSvg.hidden = true;
+    linkJson.hidden = true;
+  }
+
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.slug === activeSlug);
+  });
+  sidebar.classList.remove("open");
+  try { history.replaceState(null, "", `#${encodeURIComponent(activeSlug)}`); } catch (_) {}
+}
+
+function renderNav(query = "") {
+  const q = query.trim().toLowerCase();
+  navList.innerHTML = "";
+  DOMAINS.forEach(dom => {
+    const matches = dom.items.filter(it => {
+      if (!q) return true;
+      return `${dom.name} ${it.title} ${it.desc} ${it.slug} ${it.type || ""}`.toLowerCase().includes(q);
+    });
+    if (!matches.length) return;
+    const grp = document.createElement("div");
+    grp.className = "domain-group";
+    const hdr = document.createElement("div");
+    hdr.className = "domain-title";
+    hdr.textContent = dom.name;
+    grp.appendChild(hdr);
+
+    matches.forEach(it => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `nav-item${it.kind === "explainer" ? " explainer-item" : ""}${it.slug === activeSlug ? " active" : ""}`;
+      btn.dataset.slug = it.slug;
+
+      const row = document.createElement("div");
+      row.className = "nav-row";
+      const lbl = document.createElement("span");
+      lbl.className = "nav-label";
+      lbl.textContent = it.title;
+      row.appendChild(lbl);
+
+      const badges = document.createElement("span");
+      badges.className = "badges";
+      if (it.isNew) {
+        const b = document.createElement("span");
+        b.className = "badge badge-new";
+        b.textContent = "New";
+        badges.appendChild(b);
       }
-    }
+      if (it.kind === "explainer") {
+        const b = document.createElement("span");
+        b.className = "badge badge-exp";
+        b.textContent = "Explainer";
+        badges.appendChild(b);
+      } else {
+        const bt = document.createElement("span");
+        bt.className = "badge";
+        bt.textContent = it.type;
+        badges.appendChild(bt);
+        const bs = document.createElement("span");
+        bs.className = "badge badge-story";
+        bs.textContent = "Story";
+        badges.appendChild(bs);
+      }
+      row.appendChild(badges);
 
-    function zoomReset() {
-      currentZoom = 1;
-      applyZoom();
-    }
+      const desc = document.createElement("div");
+      desc.className = "nav-desc";
+      desc.textContent = it.desc;
 
-    function applyZoom() {
-      document.getElementById('activeImage').style.transform = `scale(${currentZoom})`;
-    }
-  </script>
+      btn.appendChild(row);
+      btn.appendChild(desc);
+      btn.addEventListener("click", () => selectItem(it));
+      grp.appendChild(btn);
+    });
+    navList.appendChild(grp);
+  });
+}
+
+searchInput.addEventListener("input", () => renderNav(searchInput.value));
+menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+guideBtn.addEventListener("click", () => {
+  const open = !guideDrawer.hidden;
+  guideDrawer.hidden = open;
+  guideBtn.setAttribute("aria-expanded", String(!open));
+});
+guideClose.addEventListener("click", () => {
+  guideDrawer.hidden = true;
+  guideBtn.setAttribute("aria-expanded", "false");
+});
+
+const allItems = DOMAINS.flatMap(d => d.items);
+const hashSlug = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+const initial = allItems.find(x => x.slug === hashSlug) || allItems[0];
+renderNav();
+selectItem(initial);
+</script>
 </body>
 </html>

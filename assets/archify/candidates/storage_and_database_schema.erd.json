@@ -1,0 +1,893 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Complete Studio Catalog SQLite Schema (All 14 Tables)",
+    "locale": "en",
+    "output": "assets/archify/storage_and_database_schema.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "storage_engines_and_persistence.html"
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "publish_runs",
+      "label": "publish_runs",
+      "sublabel": "Shorts & Long executions",
+      "tag": "Publish",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "pipeline",
+          "type": "TEXT"
+        },
+        {
+          "name": "profile",
+          "type": "TEXT"
+        },
+        {
+          "name": "channel",
+          "type": "TEXT"
+        },
+        {
+          "name": "niche",
+          "type": "TEXT"
+        },
+        {
+          "name": "topic",
+          "type": "TEXT"
+        },
+        {
+          "name": "aspect_ratio",
+          "type": "TEXT"
+        },
+        {
+          "name": "status",
+          "type": "TEXT"
+        },
+        {
+          "name": "youtube_video_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 28,
+          "end_line": 39,
+          "label": "publish_runs DDL"
+        }
+      ]
+    },
+    {
+      "id": "publish_generations",
+      "label": "publish_generations",
+      "sublabel": "Indexed scripts, images, clips",
+      "tag": "Publish",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "publish_runs.id"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT"
+        },
+        {
+          "name": "scene_index",
+          "type": "INTEGER"
+        },
+        {
+          "name": "canonical_hash",
+          "type": "TEXT"
+        },
+        {
+          "name": "source",
+          "type": "TEXT"
+        },
+        {
+          "name": "reused_from_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "scope",
+          "type": "TEXT"
+        },
+        {
+          "name": "channel",
+          "type": "TEXT"
+        },
+        {
+          "name": "niche",
+          "type": "TEXT"
+        },
+        {
+          "name": "mood",
+          "type": "TEXT"
+        },
+        {
+          "name": "tags_json",
+          "type": "TEXT"
+        },
+        {
+          "name": "prompt_normalized",
+          "type": "TEXT"
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT"
+        },
+        {
+          "name": "model_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 42,
+          "end_line": 53,
+          "label": "publish_generations DDL"
+        }
+      ]
+    },
+    {
+      "id": "publish_generation_blobs",
+      "label": "publish_generation_blobs",
+      "sublabel": "Publish gen to archived blob",
+      "tag": "Publish",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "generation_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "publish_generations.id"
+        },
+        {
+          "name": "blob_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "media_blobs.id"
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "key": "pk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 64,
+          "end_line": 75,
+          "label": "publish_generation_blobs DDL"
+        }
+      ]
+    },
+    {
+      "id": "publish_reuse_events",
+      "label": "publish_reuse_events",
+      "sublabel": "Audit log of reused assets",
+      "tag": "Publish",
+      "row": 3,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "consumer_run_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "consumer_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "source_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "scene_index",
+          "type": "INTEGER"
+        },
+        {
+          "name": "usage_role",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 71,
+          "end_line": 82,
+          "label": "publish_reuse_events DDL"
+        }
+      ]
+    },
+    {
+      "id": "media_blobs",
+      "label": "media_blobs",
+      "sublabel": "SHA-256 content-addressed files",
+      "tag": "Blobs & Meta",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "sha256",
+          "type": "TEXT",
+          "key": "uk"
+        },
+        {
+          "name": "file_path",
+          "type": "TEXT"
+        },
+        {
+          "name": "media_type",
+          "type": "TEXT"
+        },
+        {
+          "name": "byte_size",
+          "type": "INTEGER"
+        },
+        {
+          "name": "duration_sec",
+          "type": "REAL"
+        },
+        {
+          "name": "width",
+          "type": "INTEGER"
+        },
+        {
+          "name": "height",
+          "type": "INTEGER"
+        },
+        {
+          "name": "integrity_status",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 6,
+          "end_line": 17,
+          "label": "media_blobs DDL"
+        }
+      ]
+    },
+    {
+      "id": "blob_origin",
+      "label": "blob_origin",
+      "sublabel": "First vertical to archive blob",
+      "tag": "Blobs & Meta",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "blob_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "media_blobs.id"
+        },
+        {
+          "name": "origin_vertical",
+          "type": "TEXT"
+        },
+        {
+          "name": "origin_run_id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "origin_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 19,
+          "end_line": 30,
+          "label": "blob_origin DDL"
+        }
+      ]
+    },
+    {
+      "id": "vertical_blob_bridge_audit",
+      "label": "vertical_blob_bridge_audit",
+      "sublabel": "Legacy cross-vertical audit",
+      "tag": "Blobs & Meta",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "blob_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "media_blobs.id"
+        },
+        {
+          "name": "source_vertical",
+          "type": "TEXT"
+        },
+        {
+          "name": "source_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "consumer_vertical",
+          "type": "TEXT"
+        },
+        {
+          "name": "consumer_run_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "consumer_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "usage_role",
+          "type": "TEXT"
+        },
+        {
+          "name": "policy_flag",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 1,
+          "end_line": 18,
+          "label": "001_initial.sql"
+        }
+      ]
+    },
+    {
+      "id": "schema_migrations",
+      "label": "schema_migrations",
+      "sublabel": "Applied SQL migrations (1..3)",
+      "tag": "Blobs & Meta",
+      "row": 3,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "key": "pk"
+        },
+        {
+          "name": "applied_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 1,
+          "end_line": 12,
+          "label": "schema_migrations DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_universes",
+      "label": "cinema_universes",
+      "sublabel": "Index mirror of universe.yaml",
+      "tag": "Cinema Core",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT"
+        },
+        {
+          "name": "root_path",
+          "type": "TEXT"
+        },
+        {
+          "name": "default_aspect_ratio",
+          "type": "TEXT"
+        },
+        {
+          "name": "yaml_revision",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "updated_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 81,
+          "end_line": 92,
+          "label": "cinema_universes DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_series",
+      "label": "cinema_series",
+      "sublabel": "Spinoff & story arcs",
+      "tag": "Cinema Core",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "universe_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "cinema_universes.id"
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT"
+        },
+        {
+          "name": "config_path",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 91,
+          "end_line": 102,
+          "label": "cinema_series DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_runs",
+      "label": "cinema_runs",
+      "sublabel": "Movie episode executions",
+      "tag": "Cinema Core",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "universe_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "cinema_universes.id"
+        },
+        {
+          "name": "series_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "cinema_series.id"
+        },
+        {
+          "name": "profile",
+          "type": "TEXT"
+        },
+        {
+          "name": "premise",
+          "type": "TEXT"
+        },
+        {
+          "name": "aspect_ratio",
+          "type": "TEXT"
+        },
+        {
+          "name": "duration_budget_sec",
+          "type": "REAL"
+        },
+        {
+          "name": "channel",
+          "type": "TEXT"
+        },
+        {
+          "name": "status",
+          "type": "TEXT"
+        },
+        {
+          "name": "youtube_video_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "started_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "completed_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 99,
+          "end_line": 110,
+          "label": "cinema_runs DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_episodes",
+      "label": "cinema_episodes",
+      "sublabel": "Episode numbering in series",
+      "tag": "Cinema Core",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "series_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "cinema_series.id"
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "key": [
+            "fk",
+            "uk"
+          ],
+          "references": "cinema_runs.id"
+        },
+        {
+          "name": "episode_number",
+          "type": "INTEGER",
+          "key": "pk"
+        },
+        {
+          "name": "title",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 138,
+          "end_line": 149,
+          "label": "cinema_episodes DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_generations",
+      "label": "cinema_generations",
+      "sublabel": "Canon shots & planning JSON",
+      "tag": "Cinema Media",
+      "row": 0,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "key": "pk"
+        },
+        {
+          "name": "run_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "cinema_runs.id"
+        },
+        {
+          "name": "universe_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "cinema_universes.id"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT"
+        },
+        {
+          "name": "scene_index",
+          "type": "INTEGER"
+        },
+        {
+          "name": "shot_index",
+          "type": "INTEGER"
+        },
+        {
+          "name": "canonical_hash",
+          "type": "TEXT"
+        },
+        {
+          "name": "source",
+          "type": "TEXT"
+        },
+        {
+          "name": "reused_from_generation_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "reused_blob_id",
+          "type": "TEXT",
+          "key": "fk",
+          "references": "media_blobs.id"
+        },
+        {
+          "name": "character_id",
+          "type": "TEXT"
+        },
+        {
+          "name": "outfit_preset",
+          "type": "TEXT"
+        },
+        {
+          "name": "payload_json",
+          "type": "TEXT"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 114,
+          "end_line": 125,
+          "label": "cinema_generations DDL"
+        }
+      ]
+    },
+    {
+      "id": "cinema_generation_blobs",
+      "label": "cinema_generation_blobs",
+      "sublabel": "Cinema gen to archived blob",
+      "tag": "Cinema Media",
+      "row": 1,
+      "col": 3,
+      "attributes": [
+        {
+          "name": "generation_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "cinema_generations.id"
+        },
+        {
+          "name": "blob_id",
+          "type": "TEXT",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "media_blobs.id"
+        },
+        {
+          "name": "role",
+          "type": "TEXT",
+          "key": "pk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 131,
+          "end_line": 142,
+          "label": "cinema_generation_blobs DDL"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "publish_runs",
+      "to": "publish_generations",
+      "label": "produces",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "publish_generations",
+      "to": "publish_generation_blobs",
+      "label": "links",
+      "labelDx": 36,
+      "labelDy": 30,
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "media_blobs",
+      "to": "publish_generation_blobs",
+      "label": "stored as",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "publish_generations",
+      "to": "publish_reuse_events",
+      "label": "logical ref",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "variant": "dashed"
+    },
+    {
+      "from": "media_blobs",
+      "to": "blob_origin",
+      "label": "origin",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "media_blobs",
+      "to": "vertical_blob_bridge_audit",
+      "label": "legacy audit",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "variant": "dashed"
+    },
+    {
+      "from": "cinema_universes",
+      "to": "cinema_series",
+      "label": "has arcs",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "cinema_universes",
+      "to": "cinema_runs",
+      "label": "contains",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "cinema_series",
+      "to": "cinema_episodes",
+      "label": "numbers",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "cinema_runs",
+      "to": "cinema_episodes",
+      "label": "maps 1:1",
+      "fromCardinality": "one",
+      "toCardinality": "one",
+      "toOptional": true
+    },
+    {
+      "from": "cinema_runs",
+      "to": "cinema_generations",
+      "label": "records",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "cinema_generations",
+      "to": "cinema_generation_blobs",
+      "label": "links",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "media_blobs",
+      "to": "cinema_generation_blobs",
+      "label": "stored as",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "All 14 Physical Tables",
+      "items": [
+        "Matches migrations/001_initial.sql, 002_vertical_blob_bridge_audit.sql (renamed from cross_vertical_blob_use), and 003_publish_reuse_global.sql.",
+        "publish_generations has index idx_publish_generations_hash on (canonical_hash, kind) for fast exact reuse lookups.",
+        "All external callers must import through services.studio_catalog.api (enforced by catalog_fitness.py)."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Vertical Reuse Separation",
+      "items": [
+        "Shorts & Long use publish_* tables (cross-channel reuse enabled in migration 003).",
+        "Cinema uses cinema_* tables strictly under mode=cinema_only \u2014 vertical_blob_bridge_audit stays dormant.",
+        "Companion stores outside this DB: output/cinema_graph.db, universes/<U>/*.yaml, output/channels/<CH>/, and output/traces/.../events.jsonl."
+      ]
+    }
+  ]
+}

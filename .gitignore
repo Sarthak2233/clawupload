@@ -28,7 +28,7 @@ htmlcov/
 # Secrets - NEVER commit these
 youtube_token_*.json
 client_secrets.json
-output/operator_secrets.json
+output/channels/
 *.pem
 *.key
 
@@ -36,6 +36,7 @@ output/operator_secrets.json
 output/
 temp/
 logs/
+/compute_hub/
 
 # Voice cache (can be large)
 voices/*.wav
@@ -51,6 +52,10 @@ Thumbs.db
 
 # Misc
 =6.0
+
+# Frontend build
+client/node_modules/
+client/dist/
 
 output/shorts/
 output/voice_cache/

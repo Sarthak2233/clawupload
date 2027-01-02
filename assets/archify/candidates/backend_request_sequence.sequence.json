@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "End-to-End Backend Request & Isolated Worker Lifecycle",
+    "locale": "en",
+    "output": "assets/archify/backend_request_sequence.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
+  },
+  "participants": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Studio PWA",
+      "sublabel": "browser / phone",
+      "explanation": "The React PWA sends REST and WebSocket requests carrying a Bearer token and the currently selected channel scope. Technical entry: client/src/api/client.ts.",
+      "href": "frontend_pwa_and_landing_architecture.html",
+      "sources": [
+        {
+          "path": "client/src/api/client.ts",
+          "line": 1,
+          "end_line": 18,
+          "label": "PWA API client"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Control API",
+      "sublabel": "FastAPI /v1/*",
+      "explanation": "FastAPI validates payloads, handles HTTP errors cleanly, and coordinates background workers without blocking HTTP threads. Technical entry: app/control_api/main.py.",
+      "href": "control_plane_and_state.html",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "end_line": 42,
+          "label": "FastAPI routes"
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Auth & Owner",
+      "sublabel": "Bearer + 403 check",
+      "explanation": "Protects every /v1/* endpoint with Bearer authentication (401) and verifies channel ownership (403) before touching universes, queues, or secrets. Technical guard: require_bearer() in app/control_api/main.py.",
+      "href": "channel_isolation_and_secrets.html",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 40,
+          "end_line": 56,
+          "label": "require_bearer"
+        }
+      ]
+    },
+    {
+      "id": "cfg",
+      "type": "backend",
+      "label": "Config & Creds",
+      "sublabel": "effective_config.py",
+      "explanation": "Resolves effective routing presets and loads only the active channel's mode-0600 credentials into subprocess environments. Technical modules: effective_config.py and channel_credentials.py.",
+      "href": "channel_isolation_and_secrets.html",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "effective_config"
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "cloud",
+      "label": "Pipeline Worker",
+      "sublabel": "isolated subprocess",
+      "explanation": "Executes the pipeline in an isolated subprocess built via build_channel_process_env() so one channel's OAuth or API key never leaks into another. Technical entry: app/control_api/run_worker.py.",
+      "sources": [
+        {
+          "path": "app/control_api/run_worker.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "run_worker"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Trace & DB",
+      "sublabel": "events.jsonl + SQLite",
+      "explanation": "Records every run's events in secret-free JSONL traces (output/traces/) and updates SQLite metadata in output/clawupload_studio.db. Technical modules: run_trace.py and studio_catalog.api.",
+      "href": "storage_engines_and_persistence.html",
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "end_line": 218,
+          "label": "emit_event"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 255,
+      "label": "1. Auth & Ownership"
+    },
+    {
+      "from": 265,
+      "to": 374,
+      "label": "2. Resolve Settings & Launch"
+    },
+    {
+      "from": 380,
+      "to": 480,
+      "label": "3. Run, Trace & Poll"
+    }
+  ],
+  "messages": [
+    {
+      "id": "post_run",
+      "from": "ui",
+      "to": "api",
+      "y": 175,
+      "label": "POST /v1/runs or /release",
+      "variant": "emphasis"
+    },
+    {
+      "id": "check_auth",
+      "from": "api",
+      "to": "guard",
+      "y": 205,
+      "label": "require_bearer + owner check",
+      "variant": "security"
+    },
+    {
+      "id": "auth_ok",
+      "from": "guard",
+      "to": "api",
+      "y": 235,
+      "label": "ok (or 401/403/409)",
+      "variant": "return"
+    },
+    {
+      "id": "load_cfg",
+      "from": "api",
+      "to": "cfg",
+      "y": 280,
+      "label": "build_channel_process_env()",
+      "variant": "default"
+    },
+    {
+      "id": "cfg_out",
+      "from": "cfg",
+      "to": "api",
+      "y": 310,
+      "label": "isolated env + playlists",
+      "variant": "return"
+    },
+    {
+      "id": "spawn",
+      "from": "api",
+      "to": "worker",
+      "y": 345,
+      "label": "spawn subprocess / thread",
+      "variant": "dashed"
+    },
+    {
+      "id": "accepted",
+      "from": "api",
+      "to": "ui",
+      "y": 370,
+      "label": "200 run_id (queued)",
+      "variant": "return"
+    },
+    {
+      "id": "emit_trace",
+      "from": "worker",
+      "to": "store",
+      "y": 405,
+      "label": "events.jsonl + catalog upsert",
+      "variant": "dashed"
+    },
+    {
+      "id": "poll",
+      "from": "ui",
+      "to": "api",
+      "y": 438,
+      "label": "GET /workflows/{id}/graph",
+      "variant": "default"
+    },
+    {
+      "id": "read_ro",
+      "from": "api",
+      "to": "store",
+      "y": 465,
+      "label": "read mode=ro + events",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "api",
+      "from": 175,
+      "to": 375,
+      "type": "backend"
+    },
+    {
+      "participant": "guard",
+      "from": 200,
+      "to": 240,
+      "type": "security"
+    },
+    {
+      "participant": "cfg",
+      "from": 275,
+      "to": 315,
+      "type": "backend"
+    },
+    {
+      "participant": "worker",
+      "from": 340,
+      "to": 412,
+      "type": "cloud"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Why Subprocesses Matter",
+      "items": [
+        "Each channel run gets its own OS environment so OAuth tokens and API keys never bleed between channels.",
+        "Every route reads one precedence chain: .env > channel profile > global state > YAML default."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Safe Polling",
+      "items": [
+        "Workflow graph inspection opens SQLite in read-only mode=ro and never creates or blocks the DB.",
+        "All traces redact secrets and base64 payloads before writing events.jsonl."
+      ]
+    }
+  ]
+}
