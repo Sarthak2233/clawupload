@@ -2,7 +2,7 @@
 
 ClawUpload is a **custom** content platform: quality comes from the production harness, phases, and minimal owned integrations (**Colab Batch Compute Hub** via zero-tunnel Drive mailbox → **OpenRouter** direct failover + `gTTS` voice fallback, optional direct ComfyUI, Control API + `client/`). Local AI model servers are skipped by default (`COLAB_HUB_SKIP_LOCAL_AI=1`), and coding agents (`colab-mcp`) stay on the developer laptop—never on the VPS. We do **not** adopt third-party marketplace “skills” or parallel product stacks (Sora-style autopilot, viral Shorts packs, etc.) in runtime code.
 
-**Do not** install vendor skill packs into `app/`. Runtime LLM behavior lives in `app/configs/prompts.yaml`. Repo-local agent notes live in `.cursor/skills/` and `.agents/skills/` for **this codebase only** (TDD, verify, cinema harness)—not as bindings to external services.
+**Do not** install vendor skill packs into `app/`. Runtime LLM behavior lives in `app/configs/prompts.yaml`. Repo-local agent rules, skills, plans, and hooks live exclusively in `.agents/` for **this codebase only** (TDD, verify, cinema harness)—not as bindings to external services.
 
 | Question | Source of truth |
 |----------|-----------------|
@@ -17,4 +17,4 @@ ClawUpload is a **custom** content platform: quality comes from the production h
 | Product intent | [`docs/PRODUCT_LENS.md`](../../docs/PRODUCT_LENS.md) |
 | Control plane UI contract | [`CONTROL_PLANE_UI.md`](CONTROL_PLANE_UI.md) |
 
-Cinema agent skills (when useful): `cinema-episode-craft`, `cinema-showrunner`, `cinema-continuity`, `studio-catalog-tdd`, `verify-pipeline` under `.cursor/skills/`.
+Cinema agent skills (when useful): `cinema-episode-craft`, `cinema-showrunner`, `cinema-continuity`, `studio-catalog-tdd`, `clawupload-tdd`, `verify-pipeline` under `.agents/skills/`.

@@ -1,0 +1,402 @@
+{
+  "title": "RunPod Ephemeral Batch Pod Lifecycle (REST v2) Diagram",
+  "viewBox": "0 0 1322 368",
+  "sequence": false,
+  "choreography": "walk",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "idle",
+      "label": "GPU Off",
+      "kind": "neutral",
+      "sublabel": "$0/hr",
+      "tag": "idle",
+      "context": "Lifecycle state",
+      "details": [
+        "01",
+        "GPU Off",
+        "$0/hr",
+        "idle"
+      ],
+      "incoming": [
+        "e4",
+        "e12"
+      ],
+      "outgoing": [
+        "e1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 122,
+          "endLine": 140,
+          "label": "RunPodApiClient"
+        }
+      ]
+    },
+    {
+      "id": "queued",
+      "label": "R2 Queue",
+      "kind": "start",
+      "sublabel": "pending/*.json",
+      "tag": "queued",
+      "context": "Lifecycle state",
+      "details": [
+        "02",
+        "R2 Queue",
+        "pending/*.json",
+        "queued"
+      ],
+      "incoming": [
+        "e1"
+      ],
+      "outgoing": [
+        "e2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "endLine": 46,
+          "label": "SecretInMailboxError"
+        }
+      ]
+    },
+    {
+      "id": "planned",
+      "label": "Cost Gate",
+      "kind": "decision",
+      "sublabel": "cap check",
+      "tag": "gate",
+      "context": "Lifecycle state",
+      "details": [
+        "03",
+        "Cost Gate",
+        "cap check",
+        "gate"
+      ],
+      "incoming": [
+        "e2",
+        "e8"
+      ],
+      "outgoing": [
+        "e3",
+        "e5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/batch_planner.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "batch_planner"
+        }
+      ]
+    },
+    {
+      "id": "booting",
+      "label": "Booting",
+      "kind": "waiting",
+      "sublabel": "vol=0GB",
+      "tag": "boot",
+      "context": "Lifecycle state",
+      "details": [
+        "04",
+        "Booting",
+        "vol=0GB",
+        "boot"
+      ],
+      "incoming": [
+        "e5"
+      ],
+      "outgoing": [
+        "e6"
+      ],
+      "sources": [
+        {
+          "path": "docker/runpod_worker/bootstrap.sh",
+          "line": 1,
+          "endLine": 18,
+          "label": "bootstrap trap"
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "label": "11 Stages",
+      "kind": "active",
+      "sublabel": "per-clip R2",
+      "tag": "active",
+      "context": "Lifecycle state",
+      "details": [
+        "05",
+        "11 Stages",
+        "per-clip R2",
+        "active"
+      ],
+      "incoming": [
+        "e6"
+      ],
+      "outgoing": [
+        "e7",
+        "e9",
+        "e10"
+      ],
+      "sources": [
+        {
+          "path": "docker/runpod_worker/runpod_worker.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "11 GPU stages"
+        }
+      ]
+    },
+    {
+      "id": "synced",
+      "label": "Synced",
+      "kind": "success",
+      "sublabel": "R2 clean",
+      "tag": "done",
+      "context": "Lifecycle state",
+      "details": [
+        "06",
+        "Synced",
+        "R2 clean",
+        "done"
+      ],
+      "incoming": [
+        "e10",
+        "e11"
+      ],
+      "outgoing": [
+        "e12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 43,
+          "endLine": 60,
+          "label": "R2 cleanup"
+        }
+      ]
+    },
+    {
+      "id": "terminated",
+      "label": "Deleted",
+      "kind": "failure",
+      "sublabel": "DELETE pod",
+      "tag": "kill",
+      "context": "Lifecycle state",
+      "details": [
+        "Deleted",
+        "DELETE pod",
+        "kill"
+      ],
+      "incoming": [
+        "e9"
+      ],
+      "outgoing": [
+        "e11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 186,
+          "endLine": 204,
+          "label": "DELETE pod only"
+        }
+      ]
+    },
+    {
+      "id": "preempted",
+      "label": "Preempted",
+      "kind": "waiting",
+      "sublabel": "resume ready",
+      "tag": "retry",
+      "context": "Lifecycle state",
+      "details": [
+        "Preempted",
+        "resume ready",
+        "retry"
+      ],
+      "incoming": [
+        "e7"
+      ],
+      "outgoing": [
+        "e8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 43,
+          "endLine": 60,
+          "label": "skip_if_done"
+        }
+      ]
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked",
+      "kind": "failure",
+      "sublabel": "over cap",
+      "tag": "guard",
+      "context": "Lifecycle state",
+      "details": [
+        "Blocked",
+        "over cap",
+        "guard"
+      ],
+      "incoming": [
+        "e3"
+      ],
+      "outgoing": [
+        "e4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/runpod/watchdog.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "should_terminate"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "key": "0",
+      "from": "idle",
+      "to": "queued",
+      "label": "enqueue",
+      "animated": true
+    },
+    {
+      "id": "e2",
+      "key": "1",
+      "from": "queued",
+      "to": "planned",
+      "label": "plan",
+      "animated": true
+    },
+    {
+      "id": "e3",
+      "key": "2",
+      "from": "planned",
+      "to": "blocked",
+      "label": "over",
+      "animated": true
+    },
+    {
+      "id": "e4",
+      "key": "3",
+      "from": "blocked",
+      "to": "idle",
+      "label": "halt",
+      "animated": true
+    },
+    {
+      "id": "e5",
+      "key": "4",
+      "from": "planned",
+      "to": "booting",
+      "label": "launch",
+      "animated": true
+    },
+    {
+      "id": "e6",
+      "key": "5",
+      "from": "booting",
+      "to": "running",
+      "label": "ready",
+      "animated": true
+    },
+    {
+      "id": "e7",
+      "key": "6",
+      "from": "running",
+      "to": "preempted",
+      "label": "spot",
+      "animated": true
+    },
+    {
+      "id": "e8",
+      "key": "7",
+      "from": "preempted",
+      "to": "planned",
+      "label": "retry",
+      "animated": true
+    },
+    {
+      "id": "e9",
+      "key": "8",
+      "from": "running",
+      "to": "terminated",
+      "label": "kill",
+      "animated": true
+    },
+    {
+      "id": "e10",
+      "key": "9",
+      "from": "running",
+      "to": "synced",
+      "label": "sync",
+      "animated": true
+    },
+    {
+      "id": "e11",
+      "key": "10",
+      "from": "terminated",
+      "to": "synced",
+      "label": "pull",
+      "animated": true
+    },
+    {
+      "id": "e12",
+      "key": "11",
+      "from": "synced",
+      "to": "idle",
+      "label": "$0",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "start",
+      "label": "initial state"
+    },
+    {
+      "kind": "active",
+      "label": "active"
+    },
+    {
+      "kind": "waiting",
+      "label": "waiting"
+    },
+    {
+      "kind": "decision",
+      "label": "decision"
+    },
+    {
+      "kind": "success",
+      "label": "success"
+    },
+    {
+      "kind": "failure",
+      "label": "failure / exit"
+    },
+    {
+      "kind": "neutral",
+      "label": "neutral"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

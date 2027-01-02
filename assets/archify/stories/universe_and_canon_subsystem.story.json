@@ -1,0 +1,182 @@
+{
+  "version": 2,
+  "title": "Universe & Canon Subsystem (app/services/universe/) \u2014 Guided Walkthrough",
+  "intro": "Step through Universe & Canon Subsystem (app/services/universe/) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Core Registry & Schema",
+      "points": [
+        {
+          "anchor": "story_modes",
+          "title": "Story Mode & Cast Policy",
+          "text": "Normalizes universe format (story_mode: standalone, limited_series, or episodic; planned_episodes 1, N, or open-ended) and enforces cast policies, roles, authorities, and mandate statuses. Technical guards: app/services/universe/registry.py (_normalize_story_config, _normalize_owner_channel, VALID_STORY_MODES, VALID_CAST_POLICIES).",
+          "caption": "standalone \u00b7 limited_series \u00b7 episodic",
+          "code": {
+            "node": "story_modes",
+            "source": 0,
+            "fromLine": 44,
+            "toLine": 60
+          }
+        },
+        {
+          "anchor": "schema",
+          "title": "Canon Schema",
+          "text": "Defines the typed contract for every universe bible, character, outfit, location, plot mandate, episode log entry, visual look, sound bible, and series arc. Technical module: app/services/universe/schema.py (UniverseBible, CharacterSheet, OutfitPreset, VisualLookBible, SoundBible, LocationSheet, PlotMandate, EpisodeLogEntry, SeriesArc).",
+          "caption": "schema.py (9 dataclasses)",
+          "code": {
+            "node": "schema",
+            "source": 0,
+            "fromLine": 97,
+            "toLine": 113
+          }
+        },
+        {
+          "anchor": "registry",
+          "title": "Universe Registry",
+          "text": "Single source of truth for loading and atomically saving channel-scoped universe YAML files, character sheets, locations, plot mandates, voice bindings, and soft-retired cast statuses. Technical module: app/services/universe/registry.py (UniverseRegistry, _atomic_write_yaml; protects creator/pinned cast and uses dormant/departed/deceased/flashback_only).",
+          "caption": "registry.py (atomic YAML)",
+          "via": "u1",
+          "code": {
+            "node": "registry",
+            "source": 0,
+            "fromLine": 84,
+            "toLine": 100
+          }
+        },
+        {
+          "anchor": "series",
+          "title": "Series Arc Resolver",
+          "text": "Loads optional multi-episode series arc definitions when an episode belongs to a limited series or recurring arc. Technical module: app/services/universe/series.py (resolve_series delegating to UniverseRegistry.load_series).",
+          "caption": "series.py (resolve_series)",
+          "via": "u3",
+          "code": {
+            "node": "series",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 10
+          }
+        }
+      ]
+    },
+    {
+      "title": "Canon Asset Generators & Memory",
+      "points": [
+        {
+          "anchor": "memory",
+          "title": "Universe Memory",
+          "text": "Reads persistent JSON memory for events and evolving character state under output/universes/<U>/memory.json, returning an empty structure when no prior history exists. Technical module: app/services/universe/memory.py (memory_path, read_memory).",
+          "caption": "memory.py (memory.json)",
+          "via": "u13",
+          "code": {
+            "node": "memory",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 15
+          }
+        },
+        {
+          "anchor": "portrait",
+          "title": "Portrait Generator",
+          "text": "Auto-generates single portraits and 3-angle canon turnaround packs (front, three_quarter, full_body) from immutable text traits without requiring manual uploads. Technical module: app/services/universe/portrait.py (generate_character_portrait, generate_character_canon_pack, _select_backend_name).",
+          "caption": "portrait.py (3-view canon)",
+          "via": "u6",
+          "code": {
+            "node": "portrait",
+            "source": 0,
+            "fromLine": 63,
+            "toLine": 79
+          }
+        },
+        {
+          "anchor": "location_plate",
+          "title": "Location Plates",
+          "text": "Generates wide establishing reference plates with no characters in frame so recurring settings stay visually consistent across episodes. Technical module: app/services/universe/location_plate.py (generate_location_plate) saving locations/refs/<L>.png.",
+          "caption": "location_plate.py",
+          "via": "u7",
+          "code": {
+            "node": "location_plate",
+            "source": 0,
+            "fromLine": 10,
+            "toLine": 26
+          }
+        },
+        {
+          "anchor": "voice_seed",
+          "title": "Voice Seed Gen",
+          "text": "Synthesizes and locks a canonical character voice reference WAV from text descriptions using Qwen3-TTS VoiceDesign on Colab Hub (enqueue_if_offline=False). Technical module: app/services/universe/voice_seed.py (generate_voice_seed) writing characters/voices/<C>.wav.",
+          "caption": "voice_seed.py (Qwen3-TTS)",
+          "via": "u8",
+          "code": {
+            "node": "voice_seed",
+            "source": 0,
+            "fromLine": 17,
+            "toLine": 33
+          }
+        }
+      ]
+    },
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "voice_fallback",
+          "title": "Voice Fallback",
+          "text": "Selects the safest dialogue voice plan across multi_tts_hub, multi_openrouter_tts, or narrator_gtts depending on character WAV/preset readiness and credentials (no local laptop XTTS). Technical module: app/services/universe/voice_fallback_resolver.py (VoicePlan, resolve_voice_plan).",
+          "caption": "voice_fallback_resolver.py",
+          "via": "u12",
+          "code": {
+            "node": "voice_fallback",
+            "source": 0,
+            "fromLine": 22,
+            "toLine": 38
+          }
+        }
+      ]
+    },
+    {
+      "title": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "points": [
+        {
+          "anchor": "universe_store",
+          "title": "Universe Root",
+          "text": "Stores the canonical YAML bible per universe ID, scoped to an owner channel with visual look, sound bible, aspect ratio, story_mode, and auto-cast policy. Technical path: DEFAULT_ROOT = Path('universes') in app/services/universe/registry.py.",
+          "caption": "universes/<U>/ \u00b7 universe.yaml",
+          "via": "u4",
+          "code": {
+            "node": "universe_store",
+            "source": 0,
+            "fromLine": 27,
+            "toLine": 41
+          }
+        },
+        {
+          "anchor": "canon_assets",
+          "title": "Canon Media Store",
+          "text": "Holds generated visual and audio identity references used by Vision Critic and Lip-Sync across episodes: characters/refs/<C>/*.png, locations/refs/<L>.png, and characters/voices/<C>.wav.",
+          "caption": "portraits \u00b7 plates \u00b7 voices WAV",
+          "via": "u9",
+          "code": {
+            "node": "canon_assets",
+            "source": 0,
+            "fromLine": 63,
+            "toLine": 79
+          }
+        },
+        {
+          "anchor": "episode_log",
+          "title": "Episode & Cast Ledger",
+          "text": "Records completed episode recaps, active plot mandates, and character continuity states so sequel planning stays faithful to canon. Written idempotently by sequel_memory.py and UniverseRegistry.",
+          "caption": "episode_log.yaml \u00b7 mandates",
+          "via": "u5",
+          "code": {
+            "node": "episode_log",
+            "source": 0,
+            "fromLine": 49,
+            "toLine": 60
+          }
+        }
+      ]
+    }
+  ]
+}

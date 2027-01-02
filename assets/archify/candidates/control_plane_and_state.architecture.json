@@ -24,7 +24,13 @@
           "label": "Scheduler & Workers"
         }
       }
-    }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
   },
   "layout": {
     "mode": "grid"
@@ -59,7 +65,16 @@
       "type": "frontend",
       "icon": "edit",
       "label": "Settings (4 Tabs)",
-      "sublabel": "Compute \u00b7 Voice \u00b7 Content \u00b7 Safety"
+      "sublabel": "Compute \u00b7 Voice \u00b7 Content \u00b7 Safety",
+      "explanation": "The unified 4-tab Settings screen groups Routing, Voice, Models, and Defaults in one place so you don't have to hunt across disconnected pages.",
+      "sources": [
+        {
+          "path": "client/src/screens/SettingsScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "SettingsScreen"
+        }
+      ]
     },
     {
       "id": "routing_ui",
@@ -68,7 +83,17 @@
       "type": "frontend",
       "icon": "filter",
       "label": "ComputeRoutingPanel",
-      "sublabel": "4 presets \u00b7 8 tasks"
+      "sublabel": "4 presets \u00b7 8 tasks",
+      "explanation": "Lets you pick one of 4 routing presets (default: budget_batch_runpod) or override individual task backends while seeing live precedence tags.",
+      "href": "unified_voice_and_pricing_routing.html",
+      "sources": [
+        {
+          "path": "client/src/components/ComputeRoutingPanel.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "ComputeRoutingPanel"
+        }
+      ]
     },
     {
       "id": "secrets_ui",
@@ -77,7 +102,17 @@
       "type": "frontend",
       "icon": "key",
       "label": "Secrets Screen",
-      "sublabel": "YT \u00b7 OR \u00b7 RunPod \u00b7 R2"
+      "sublabel": "YT \u00b7 OR \u00b7 RunPod \u00b7 R2",
+      "explanation": "Shows redacted presence badges (configured vs missing) and lets you save per-channel API keys, OAuth JSON, and RunPod/R2 keys safely without echoing secrets back.",
+      "href": "channel_isolation_and_secrets.html",
+      "sources": [
+        {
+          "path": "client/src/screens/SecretsScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "SecretsScreen"
+        }
+      ]
     },
     {
       "id": "api_cfg",
@@ -86,7 +121,17 @@
       "type": "backend",
       "icon": "gateway",
       "label": "Control API /v1",
-      "sublabel": "config \u00b7 channels \u00b7 scheduler"
+      "sublabel": "config \u00b7 channels \u00b7 scheduler",
+      "explanation": "Exposes /v1/* endpoints to read effective config, save studio state, switch presets, and inspect live pricing estimates.",
+      "href": "youtube_and_control_plane_services.html",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "end_line": 42,
+          "label": "Control API"
+        }
+      ]
     },
     {
       "id": "env",
@@ -95,7 +140,16 @@
       "type": "database",
       "icon": "lock",
       "label": ".env Fallback",
-      "sublabel": "Read-only host overrides"
+      "sublabel": "Read-only host overrides",
+      "explanation": "Environment variables sit at the very top of precedence (env override > channel profile > active preset > YAML default) so emergency or CI overrides always win.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Precedence rules"
+        }
+      ]
     },
     {
       "id": "presets",
@@ -104,7 +158,16 @@
       "type": "backend",
       "icon": "sync",
       "label": "routing_presets.py",
-      "sublabel": "Maps to legacy flags"
+      "sublabel": "Maps to legacy flags",
+      "explanation": "Defines the 4 canonical routing presets mapping all 8 task types (llm, critic, image, video, voice, lipsync, transcribe, repair) in one file.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "end_line": 139,
+          "label": "preset_routes"
+        }
+      ]
     },
     {
       "id": "eff",
@@ -113,7 +176,17 @@
       "type": "backend",
       "icon": "server",
       "label": "effective_config.py",
-      "sublabel": "Allowlist + provenance"
+      "sublabel": "Allowlist + provenance",
+      "explanation": "The single source of truth that compiles unified compute routes into every legacy flag so CLI, API, and pipelines always agree on which model and backend run.",
+      "href": "unified_voice_and_pricing_routing.html",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "effective_config"
+        }
+      ]
     },
     {
       "id": "state",
@@ -122,7 +195,17 @@
       "type": "database",
       "icon": "database",
       "label": "studio_state.json",
-      "sublabel": "Global + channel_profiles"
+      "sublabel": "Global + channel_profiles",
+      "explanation": "Persists active preset, global voice engine, farmer toggle, and per-channel profile overrides in output/studio_state.json.",
+      "href": "storage_engines_and_persistence.html",
+      "sources": [
+        {
+          "path": "app/core/state.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "studio_state.json"
+        }
+      ]
     },
     {
       "id": "sched",
@@ -131,7 +214,17 @@
       "type": "messagebus",
       "icon": "calendar",
       "label": "Shorts Farmer",
-      "sublabel": "15s poll \u00b7 manual default"
+      "sublabel": "15s poll \u00b7 manual default",
+      "explanation": "Reads studio_state.json to decide whether the autonomous Shorts Farmer should enqueue scheduled uploads for each channel.",
+      "href": "scheduler_and_farmer_architecture.html",
+      "sources": [
+        {
+          "path": "app/scheduler/scheduler.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "StudioScheduler"
+        }
+      ]
     },
     {
       "id": "worker",
@@ -140,7 +233,16 @@
       "type": "messagebus",
       "icon": "terminal",
       "label": "run_worker.py",
-      "sublabel": "Scoped subprocess"
+      "sublabel": "Scoped subprocess",
+      "explanation": "Launches pipeline jobs as isolated subprocesses so environment overrides and credentials never contaminate the FastAPI server process.",
+      "sources": [
+        {
+          "path": "app/control_api/run_worker.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "run_worker"
+        }
+      ]
     },
     {
       "id": "proc_env",
@@ -149,7 +251,16 @@
       "type": "security",
       "icon": "security",
       "label": "build_channel_env",
-      "sublabel": "Strips foreign tokens"
+      "sublabel": "Strips foreign tokens",
+      "explanation": "Builds the exact per-channel subprocess environment dictionary from output/channels/<CH>/ with read-only root/.env fallback.",
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 426,
+          "end_line": 444,
+          "label": "build_channel_process_env"
+        }
+      ]
     },
     {
       "id": "ch_creds",
@@ -158,7 +269,17 @@
       "type": "security",
       "icon": "key",
       "label": "output/channels/<CH>/",
-      "sublabel": "runpod_r2.json (0600)"
+      "sublabel": "runpod_r2.json (0600)",
+      "explanation": "Isolated folder per channel holding OAuth secrets, OpenRouter key, RunPod/R2 JSON (mode 0600), optional env.json, and playlists.yaml.",
+      "href": "channel_isolation_and_secrets.html",
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 231,
+          "end_line": 248,
+          "label": "0600 secrets"
+        }
+      ]
     }
   ],
   "cards": [
@@ -191,7 +312,6 @@
       "id": "c2",
       "from": "routing_ui",
       "to": "api_cfg",
-      "label": "PATCH /v1/config",
       "variant": "emphasis"
     },
     {
@@ -233,7 +353,6 @@
       "id": "c8",
       "from": "api_cfg",
       "to": "sched",
-      "label": "PUT /scheduler",
       "variant": "dashed"
     },
     {

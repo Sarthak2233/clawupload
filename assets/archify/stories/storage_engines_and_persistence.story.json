@@ -1,0 +1,238 @@
+{
+  "version": 2,
+  "title": "Storage Engines, State Stores & Transit Persistence \u2014 Guided Walkthrough",
+  "intro": "Step through Storage Engines, State Stores & Transit Persistence from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "control_api",
+          "title": "Control API & CLI",
+          "text": "The API server and CLI read and write studio configuration, run status, channel credentials, and redacted health summaries without blocking long renders. Technical entry: app/control_api/main.py serves bearer-gated /v1/* routes backed by StudioState, run_registry, and channel_credentials.",
+          "caption": "FastAPI :8080 \u00b7 ./run.sh",
+          "code": {
+            "node": "control_api",
+            "source": 0,
+            "fromLine": 25,
+            "toLine": 41
+          }
+        },
+        {
+          "anchor": "graph_runtime",
+          "title": "LangGraph + Inspector",
+          "text": "Cinema graphs save checkpoints via LangGraph SqliteSaver so human approvals survive restarts, while the UI inspects state safely without locking active runs. Technical contract: graph_inspector.py reads mode=ro with 4-tier fallback sqlite_ro -> locked_fallback -> trace_fallback -> disk_fallback.",
+          "caption": "4-tier RO fallback",
+          "code": {
+            "node": "graph_runtime",
+            "source": 0,
+            "fromLine": 242,
+            "toLine": 258
+          }
+        },
+        {
+          "anchor": "pipelines",
+          "title": "3 Vertical Pipelines",
+          "text": "Each vertical persists its own artifacts while respecting strict separation: Shorts and Long stay deterministic, and Movie adds Cinema canon reuse, checkpoints, and 11 JSON/MD artifacts per run. Technical modules: app/pipelines/* and app/services/cinema/movie_assembler.py.",
+          "caption": "Shorts \u00b7 Long \u00b7 Movie",
+          "code": {
+            "node": "pipelines",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "gpu_workers",
+          "title": "RunPod & Colab",
+          "text": "Remote GPU workers never touch your SQLite databases or API keys directly. They poll temporary job manifests from Cloudflare R2 (RunPod) or Google Drive (Colab Hub) and upload outputs back for local sync and cleanup.",
+          "caption": "Spot GPU \u00b7 Drive hub",
+          "via": "se15",
+          "code": {
+            "node": "gpu_workers",
+            "source": 0,
+            "fromLine": 158,
+            "toLine": 174
+          }
+        },
+        {
+          "anchor": "movie_artifacts",
+          "title": "movies/<U>/<run_id>/*",
+          "text": "Each Cinema run stores a self-contained folder with 11 JSON/MD artifacts (beat_sheet, shot_list, screenplay, casting_report, continuity_report, scene_state_ledger, qc_report, spend_ledger, approvals, manifest, production_manifest), edit_notes_v*.json, cached scene_XXX.png/mp4, and non-destructive scene_XXX_patched.mp4.",
+          "caption": "11 JSON/MD + patched MP4",
+          "via": "se9",
+          "code": {
+            "node": "movie_artifacts",
+            "source": 0,
+            "fromLine": 109,
+            "toLine": 125
+          }
+        }
+      ]
+    },
+    {
+      "title": "SQLite Databases (Zero-Ops Local DBs)",
+      "points": [
+        {
+          "anchor": "studio_db",
+          "title": "clawupload_studio.db",
+          "text": "The studio catalog tracks generated blobs, publish reuse history, and cinema universe assets locally with zero external database server. Technical invariant: import only via services.studio_catalog.api; publish and cinema tables never query each other; tests isolate DBs via memory:// or CLAWUPLOAD_CATALOG_DSN.",
+          "caption": "14 tables \u00b7 3 migrations",
+          "via": "se4",
+          "code": {
+            "node": "studio_db",
+            "source": 0,
+            "fromLine": 14,
+            "toLine": 30
+          }
+        },
+        {
+          "anchor": "cinema_graph_db",
+          "title": "cinema_graph.db",
+          "text": "Stores checkpointed LangGraph state strictly for Cinema workflows so Gate A (Story) and Repair interrupts pause cleanly at $0/hr GPU cost. Technical contract: CinemaCrewGraph uses thread_id=run_id and CinemaReviewLoop uses thread_id=f'{run_id}:review' in output/cinema_graph.db.",
+          "caption": "LangGraph SqliteSaver",
+          "via": "se10",
+          "code": {
+            "node": "cinema_graph_db",
+            "source": 0,
+            "fromLine": 334,
+            "toLine": 350
+          }
+        }
+      ]
+    },
+    {
+      "title": "Cloud & Drive Transit (Ephemeral Only)",
+      "points": [
+        {
+          "anchor": "r2_bucket",
+          "title": "Cloudflare R2 Bucket",
+          "text": "Temporary zero-egress transit mailbox between your host and ephemeral RunPod GPUs\u2014never long-term archive storage. Technical invariants: cleanup_remote=True deletes remote outputs after local sync, skip_if_done=True survives Spot preemptions, and SecretInMailboxError blocks API keys from manifests.",
+          "caption": "10 GB free \u00b7 cleanup_remote",
+          "via": "se13",
+          "code": {
+            "node": "r2_bucket",
+            "source": 0,
+            "fromLine": 28,
+            "toLine": 40
+          }
+        },
+        {
+          "anchor": "local_mailbox",
+          "title": "LocalMailbox",
+          "text": "File-based mailbox synced via rclone to Google Drive for optional Colab Hub workers. Technical invariant: on PermissionError (e.g. root-owned Docker volumes), LocalMailbox sets self.writable=False so status polling degrades gracefully instead of throwing HTTP 500.",
+          "caption": "compute_hub/ \u00b7 RO degrade",
+          "via": "se14",
+          "code": {
+            "node": "local_mailbox",
+            "source": 0,
+            "fromLine": 56,
+            "toLine": 72
+          }
+        }
+      ]
+    },
+    {
+      "title": "File State, Traces & Queues",
+      "points": [
+        {
+          "anchor": "studio_state",
+          "title": "studio_state.json",
+          "text": "Holds global studio preferences, active compute preset, channel profiles, and per-channel scheduler settings in one human-readable file. Technical module: StudioState in app/core/state.py uses atomic JSON writes via _atomic_write_json() to prevent partial corruption.",
+          "caption": "output/ \u00b7 atomic JSON",
+          "via": "se1",
+          "code": {
+            "node": "studio_state",
+            "source": 0,
+            "fromLine": 12,
+            "toLine": 28
+          }
+        },
+        {
+          "anchor": "run_registry",
+          "title": "control_runs.json",
+          "text": "Lightweight registry tracking active, finished, and failed Control Plane runs across all three verticals so the UI can list and inspect jobs quickly. Technical module: app/services/control_plane/run_registry.py persists RunRecord snapshots to output/control_runs.json.",
+          "caption": "run_registry index",
+          "via": "se2",
+          "code": {
+            "node": "run_registry",
+            "source": 0,
+            "fromLine": 34,
+            "toLine": 50
+          }
+        },
+        {
+          "anchor": "run_traces",
+          "title": "Trace JSONL Logs",
+          "text": "Append-only execution trace written for every Shorts, Long, and Movie run with zero secrets, backing the UI Trace Drawer and fallback workflow inspection. Technical contract: events.jsonl records 7 typed events (route_decision, model_io, frame_chain, lipsync, spend_gate, graph_node, event) plus optional OTel export.",
+          "caption": "output/traces/<pipe>/<id>/",
+          "via": "se5",
+          "code": {
+            "node": "run_traces",
+            "source": 0,
+            "fromLine": 94,
+            "toLine": 106
+          }
+        },
+        {
+          "anchor": "scripts_topics",
+          "title": "Scripts & Topic Queues",
+          "text": "Stores latest generated scripts for debugging alongside per-channel topic queues and processed CSV ledgers so scheduled Shorts Farmer runs never repeat titles. Technical paths: temp/scripts/{pipeline}_script.txt, topics/shorts_<CH>.txt, and output/topics_processed_<channel>.csv.",
+          "caption": "temp/scripts \u00b7 topics/*.txt",
+          "via": "se6",
+          "code": {
+            "node": "scripts_topics",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Channel-Scoped Stores (Isolated per <CH>)",
+      "points": [
+        {
+          "anchor": "channel_creds",
+          "title": "channels/<CH>/* (0600)",
+          "text": "Isolates each channel's credentials and playlist overrides in its own folder so accounts never leak across channels. Technical contents: client_secrets.json, youtube_token.json, openrouter.key, runpod_r2.json (mode 0600), env.json, and playlists.yaml; GET routes return redacted presence flags only.",
+          "caption": "OAuth \u00b7 keys \u00b7 playlists",
+          "via": "se3",
+          "code": {
+            "node": "channel_creds",
+            "source": 0,
+            "fromLine": 231,
+            "toLine": 247
+          }
+        },
+        {
+          "anchor": "voice_cache",
+          "title": "Scoped Voice Cache",
+          "text": "Caches synthesized narration clips per channel so retries and re-renders reuse audio instead of paying for duplicate TTS calls. Technical fallback: uses output/channels/<CH>/voice_cache when a channel scope is active, otherwise falls back to output/voice_cache.",
+          "caption": "channels/<CH>/voice_cache",
+          "via": "se7",
+          "code": {
+            "node": "voice_cache",
+            "source": 0,
+            "fromLine": 12,
+            "toLine": 28
+          }
+        },
+        {
+          "anchor": "checkpoint_state",
+          "title": "PipelineCheckpoint",
+          "text": "Tracks completed pipeline steps for deterministic Shorts and Long runs so interrupted jobs resume without redoing expensive work. Technical fallback: reads/writes temp/channels/<CH>/run_state.json when scoped, falling back to temp/run_state.json.",
+          "caption": "temp/channels/<CH>/run_state",
+          "via": "se8",
+          "code": {
+            "node": "checkpoint_state",
+            "source": 0,
+            "fromLine": 8,
+            "toLine": 24
+          }
+        }
+      ]
+    }
+  ]
+}

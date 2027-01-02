@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1b17dc63-f4f3-4e25-b701-ffed36896f87",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/universe_and_canon_subsystem.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/universe_and_canon_subsystem.html",
+  "specification": {
+    "sha256": "f9c1e178d9944b726a59b25df78ad033d54ede877d803d5dcabbbec984d965fd",
+    "bytes": 13349
+  },
+  "artifact": {
+    "sha256": "77ac760a5be34d5e0e683b16cbc04d0ffe2611c9c89818f295675dd30affbc24",
+    "bytes": 905253
+  }
+}

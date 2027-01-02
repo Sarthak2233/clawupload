@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9b42f20b-e354-4de9-95b0-14080e008232",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+  "specification": {
+    "sha256": "bfc5ddc11cd38f3c834bdaa5f16994fe3d9f34f4cad923d178f29756ba5c8baa",
+    "bytes": 2943
+  },
+  "artifact": {
+    "sha256": "5b79f4b2c24f062786a37e3991e57f7414ec9f77f8a6d5a9aa21ef395be841a3",
+    "bytes": 2216941
+  },
+  "explainer": {
+    "preparedSha256": "4b12c3ac2cdb590dfdb6c55e4ab94caa24c837ebf14edd8831f325b566fd8f60",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "shot_src",
+        "path": "app/services/cinema/shot_planner.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "d930c63ffd2fff45177b095c42326085b4ac6b9687954776b437df4a13490fb7",
+        "bytes": 513
+      },
+      {
+        "kind": "repository",
+        "id": "dir_src",
+        "path": "app/services/production_harness/director.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "619d3dd225c0edec0a89b5dfc81d45701cdd9cec2942dfc6b98743645869c6bb",
+        "bytes": 606
+      },
+      {
+        "kind": "repository",
+        "id": "uni_src",
+        "path": "app/services/universe/schema.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "d064d2fe81b4011a6bd6bd0b63fabab46852d1b09789e01d2276ba45f177c2b8",
+        "bytes": 386
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "cin-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/cinema_services_internals.architecture.json",
+        "relativePath": "candidates/cinema_services_internals.architecture.json",
+        "sha256": "e794ccee8643a988e6a41c64c8224844b01740e32836525bcb41ac52371fc4b1",
+        "bytes": 17434
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "hrn-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/production_harness_and_qc_modules.architecture.json",
+        "relativePath": "candidates/production_harness_and_qc_modules.architecture.json",
+        "sha256": "1d14fb82c6faa30fddd1af04f9732024969fc9969974bd1b4ec3acc5e93b2fa3",
+        "bytes": 16382
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "uni-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/universe_and_canon_subsystem.architecture.json",
+        "relativePath": "candidates/universe_and_canon_subsystem.architecture.json",
+        "sha256": "f9c1e178d9944b726a59b25df78ad033d54ede877d803d5dcabbbec984d965fd",
+        "bytes": 13349
+      }
+    ]
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Casting Room (M10): Propose, Confirm, Lock & Plot Mandates",
+    "locale": "en",
+    "output": "assets/archify/casting_room_and_plot_mandates.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "movie_pipeline_flow.html"
+  },
+  "lanes": [
+    {
+      "id": "creator",
+      "label": "Creator UI"
+    },
+    {
+      "id": "agent",
+      "label": "Casting Agent"
+    },
+    {
+      "id": "canon",
+      "label": "Universe Canon"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "Casting Chat",
+      "sublabel": "POST /message",
+      "lane": "creator",
+      "col": 0,
+      "explanation": "You talk freely with the Casting Director over read-only chat (WebSocket/HTTP) to brainstorm new characters, rivalries, or story twists. Nothing in your universe changes just from chatting.",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "CastingDirector"
+        }
+      ]
+    },
+    {
+      "id": "propose",
+      "type": "backend",
+      "label": "LLM Proposals",
+      "sublabel": "read-only turn",
+      "lane": "agent",
+      "col": 1,
+      "explanation": "The LLM turns your ideas into structured, previewable proposals (add, modify, retire character, or pinned plot mandate) before touching any file on disk.",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Proposal schema"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "frontend",
+      "label": "Confirm Card",
+      "sublabel": "Propose -> Confirm",
+      "lane": "creator",
+      "col": 2,
+      "explanation": "You inspect the character look, voice description, role, and mandate card in the UI and choose Confirm or Reject. This enforces the strict Propose -> Confirm -> Lock flow.",
+      "sources": [
+        {
+          "path": "client/src/screens/CinemaScreen.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "CinemaScreen"
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "security",
+      "label": "Lock Proposal",
+      "sublabel": "POST /casting/lock",
+      "lane": "agent",
+      "col": 3,
+      "explanation": "Only after you confirm does ClawUpload stamp the decision into universe canon. Creator-authored characters get authority='creator' and are protected from AI deletion or silent redesign.",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 40,
+          "end_line": 57,
+          "label": "Lock proposal"
+        }
+      ]
+    },
+    {
+      "id": "yaml",
+      "type": "database",
+      "label": "Cast & Mandates",
+      "sublabel": "characters/*.yaml",
+      "lane": "canon",
+      "col": 3,
+      "explanation": "Confirmed characters, voice seeds, and pinned plot mandates persist inside universes/<U>/ alongside episode_log.yaml so future episodes inherit them automatically.",
+      "href": "universe_and_canon_subsystem.html",
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Universe YAML"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "Casting Ledger",
+      "sublabel": "casting_ledger.yaml",
+      "lane": "canon",
+      "col": 4,
+      "explanation": "Every episode run records which cast members appeared, returned, or were soft-retired inside casting_report.json so continuity stays auditable.",
+      "sources": [
+        {
+          "path": "app/services/production_harness/director.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Director artifacts"
+        }
+      ]
+    },
+    {
+      "id": "reconcile",
+      "type": "backend",
+      "label": "Cast Reconcile",
+      "sublabel": "auto_cast_policy",
+      "lane": "agent",
+      "col": 5,
+      "explanation": "During CinemaCrewGraph, cast_reconcile merges crew-invented extras with your locked canon. Unused ai_auto cast are soft-retired (dormant, departed, deceased, or flashback_only)\u2014never erased.",
+      "href": "langgraph_workflow_tracker.html",
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "cast_reconcile"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "chat",
+      "to": "propose",
+      "label": "user message"
+    },
+    {
+      "from": "propose",
+      "to": "review",
+      "label": "CastingProposal[]"
+    },
+    {
+      "from": "review",
+      "to": "lock",
+      "label": "click Lock"
+    },
+    {
+      "from": "lock",
+      "to": "yaml",
+      "label": "write canon"
+    },
+    {
+      "from": "yaml",
+      "to": "ledger",
+      "label": "append event"
+    },
+    {
+      "from": "ledger",
+      "to": "reconcile",
+      "label": "next episode"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Read-Only Chat Rule",
+      "items": [
+        "Chat turns never edit character YAMLs \u2014 they only save JSON transcripts in casting_sessions/*.json and emit structured proposals.",
+        "Creator-locked or pinned characters (authority='creator', pinned=true) are never silently killed off or altered by AI."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Soft-Retire & Auto-Cast",
+      "items": [
+        "Unused ai_auto cast are soft-retired (dormant / departed / deceased / flashback_only); YAML files are never deleted.",
+        "auto_cast_policy: confirm_all (default) | auto_minor_only | auto_all."
+      ]
+    }
+  ]
+}

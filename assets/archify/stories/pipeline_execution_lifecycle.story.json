@@ -1,0 +1,151 @@
+{
+  "version": 2,
+  "title": "Pipeline Execution, Tracing & Cleanup Lifecycle \u2014 Guided Walkthrough",
+  "intro": "Step through Pipeline Execution, Tracing & Cleanup Lifecycle from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "pending",
+      "points": [
+        {
+          "anchor": "queued",
+          "title": "Queued",
+          "text": "A run request enters via CLI, Control API, or Celery Shorts Farmer with a scoped channel and unique run_id.",
+          "caption": "run_registry / CLI",
+          "code": {
+            "node": "queued",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "trace",
+      "points": [
+        {
+          "anchor": "started",
+          "title": "bind_run_trace",
+          "text": "Binds secret-free run tracing (run_start) writing output/traces/<pipeline>/<run_id>/events.jsonl across all 3 verticals.",
+          "caption": "run_start JSONL",
+          "via": "p1",
+          "code": {
+            "node": "started",
+            "source": 0,
+            "fromLine": 201,
+            "toLine": 217
+          }
+        }
+      ]
+    },
+    {
+      "title": "active",
+      "points": [
+        {
+          "anchor": "running",
+          "title": "Executing",
+          "text": "Executes stages while emitting route_decision, model_io, frame_chain, lipsync, spend_gate, and graph_node events.",
+          "caption": "route \u00b7 model_io",
+          "via": "p2",
+          "code": {
+            "node": "running",
+            "source": 0,
+            "fromLine": 213,
+            "toLine": 229
+          }
+        }
+      ]
+    },
+    {
+      "title": "done",
+      "points": [
+        {
+          "anchor": "completed",
+          "title": "Uploaded / Done",
+          "text": "Final video rendered, catalog recorded, and YouTube upload (if enabled) succeeded; emits run_end.",
+          "caption": "run_end completed",
+          "via": "p3",
+          "code": {
+            "node": "completed",
+            "source": 0,
+            "fromLine": 232,
+            "toLine": 248
+          }
+        }
+      ]
+    },
+    {
+      "title": "tidy",
+      "points": [
+        {
+          "anchor": "cleaned",
+          "title": "Temps Cleared",
+          "text": "Removes scratch temp media after upload/completion while preserving run JSON artifacts, DB records, and JSONL traces.",
+          "caption": "voice_cache \u00b7 temp/",
+          "via": "p4",
+          "code": {
+            "node": "cleaned",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "pause",
+      "points": [
+        {
+          "anchor": "checkpoint",
+          "title": "Paused / Gate",
+          "text": "Run paused cleanly at a LangGraph interrupt(), Release Gate, or local PipelineCheckpoint (temp/channels/<CH>/run_state.json) for safe resume.",
+          "caption": "cinema_graph.db",
+          "via": "p5",
+          "code": {
+            "node": "checkpoint",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "retry",
+      "points": [
+        {
+          "anchor": "retry",
+          "title": "Failover",
+          "text": "Retries transient API errors or fails over cleanly to the next configured backend (e.g., Colab offline -> OpenRouter -> gTTS floor).",
+          "caption": "Hub -> API -> gTTS",
+          "via": "p7",
+          "code": {
+            "node": "retry",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "stop",
+      "points": [
+        {
+          "anchor": "failed",
+          "title": "Aborted",
+          "text": "Aborts cleanly on hard errors (auth failure, unrecoverable API error, or budget block) and logs error details without leaking secrets.",
+          "caption": "I2V400 \u00b7 >180s \u00b7 cap",
+          "via": "p9",
+          "code": {
+            "node": "failed",
+            "source": 0,
+            "fromLine": 201,
+            "toLine": 217
+          }
+        }
+      ]
+    }
+  ]
+}

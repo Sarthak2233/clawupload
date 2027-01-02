@@ -1,0 +1,425 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Universe & Canon Subsystem (app/services/universe/)",
+    "locale": "en",
+    "output": "assets/archify/universe_and_canon_subsystem.html",
+    "parentHref": "movie_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Registry & Resolvers"
+        },
+        "security": {
+          "label": "Canon Governance"
+        },
+        "cloud": {
+          "label": "Asset Generators"
+        },
+        "database": {
+          "label": "On-Disk Canon"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Core Registry & Schema",
+      "wraps": [
+        "story_modes",
+        "schema",
+        "registry",
+        "series"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Canon Asset Generators & Memory",
+      "wraps": [
+        "memory",
+        "portrait",
+        "location_plate",
+        "voice_seed"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Channel-Scoped Canon Storage (universes/<U>/)",
+      "wraps": [
+        "universe_store",
+        "canon_assets",
+        "episode_log"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "story_modes",
+      "row": 0,
+      "col": 0,
+      "type": "security",
+      "icon": "flag",
+      "label": "Story Mode & Cast Policy",
+      "sublabel": "standalone \u00b7 limited_series \u00b7 episodic",
+      "explanation": "Normalizes universe format (story_mode: standalone, limited_series, or episodic; planned_episodes 1, N, or open-ended) and enforces cast policies, roles, authorities, and mandate statuses. Technical guards: app/services/universe/registry.py (_normalize_story_config, _normalize_owner_channel, VALID_STORY_MODES, VALID_CAST_POLICIES).",
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 44,
+          "end_line": 62,
+          "label": "_normalize_story_config"
+        }
+      ]
+    },
+    {
+      "id": "schema",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "doc",
+      "label": "Canon Schema",
+      "sublabel": "schema.py (9 dataclasses)",
+      "explanation": "Defines the typed contract for every universe bible, character, outfit, location, plot mandate, episode log entry, visual look, sound bible, and series arc. Technical module: app/services/universe/schema.py (UniverseBible, CharacterSheet, OutfitPreset, VisualLookBible, SoundBible, LocationSheet, PlotMandate, EpisodeLogEntry, SeriesArc).",
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 97,
+          "end_line": 115,
+          "label": "UniverseBible dataclass"
+        },
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 31,
+          "end_line": 49,
+          "label": "CharacterSheet"
+        },
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 72,
+          "end_line": 90,
+          "label": "PlotMandate & EpisodeLog"
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "server",
+      "label": "Universe Registry",
+      "sublabel": "registry.py (atomic YAML)",
+      "explanation": "Single source of truth for loading and atomically saving channel-scoped universe YAML files, character sheets, locations, plot mandates, voice bindings, and soft-retired cast statuses. Technical module: app/services/universe/registry.py (UniverseRegistry, _atomic_write_yaml; protects creator/pinned cast and uses dormant/departed/deceased/flashback_only).",
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 84,
+          "end_line": 102,
+          "label": "UniverseRegistry"
+        }
+      ],
+      "href": "casting_room_and_plot_mandates.html"
+    },
+    {
+      "id": "series",
+      "row": 0,
+      "col": 3,
+      "type": "backend",
+      "icon": "bookmark",
+      "label": "Series Arc Resolver",
+      "sublabel": "series.py (resolve_series)",
+      "explanation": "Loads optional multi-episode series arc definitions when an episode belongs to a limited series or recurring arc. Technical module: app/services/universe/series.py (resolve_series delegating to UniverseRegistry.load_series).",
+      "sources": [
+        {
+          "path": "app/services/universe/series.py",
+          "line": 1,
+          "end_line": 10,
+          "label": "resolve_series"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "row": 1,
+      "col": 0,
+      "type": "backend",
+      "icon": "clock",
+      "label": "Universe Memory",
+      "sublabel": "memory.py (memory.json)",
+      "explanation": "Reads persistent JSON memory for events and evolving character state under output/universes/<U>/memory.json, returning an empty structure when no prior history exists. Technical module: app/services/universe/memory.py (memory_path, read_memory).",
+      "sources": [
+        {
+          "path": "app/services/universe/memory.py",
+          "line": 1,
+          "end_line": 15,
+          "label": "read_memory"
+        }
+      ],
+      "href": "sequel_memory_and_release_gate.html"
+    },
+    {
+      "id": "portrait",
+      "row": 1,
+      "col": 1,
+      "type": "cloud",
+      "icon": "person",
+      "label": "Portrait Generator",
+      "sublabel": "portrait.py (3-view canon)",
+      "explanation": "Auto-generates single portraits and 3-angle canon turnaround packs (front, three_quarter, full_body) from immutable text traits without requiring manual uploads. Technical module: app/services/universe/portrait.py (generate_character_portrait, generate_character_canon_pack, _select_backend_name).",
+      "sources": [
+        {
+          "path": "app/services/universe/portrait.py",
+          "line": 63,
+          "end_line": 81,
+          "label": "generate_character_canon_pack"
+        }
+      ]
+    },
+    {
+      "id": "location_plate",
+      "row": 1,
+      "col": 2,
+      "type": "cloud",
+      "icon": "globe",
+      "label": "Location Plates",
+      "sublabel": "location_plate.py",
+      "explanation": "Generates wide establishing reference plates with no characters in frame so recurring settings stay visually consistent across episodes. Technical module: app/services/universe/location_plate.py (generate_location_plate) saving locations/refs/<L>.png.",
+      "sources": [
+        {
+          "path": "app/services/universe/location_plate.py",
+          "line": 10,
+          "end_line": 28,
+          "label": "generate_location_plate"
+        }
+      ]
+    },
+    {
+      "id": "voice_seed",
+      "row": 1,
+      "col": 3,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "Voice Seed Gen",
+      "sublabel": "voice_seed.py (Qwen3-TTS)",
+      "explanation": "Synthesizes and locks a canonical character voice reference WAV from text descriptions using Qwen3-TTS VoiceDesign on Colab Hub (enqueue_if_offline=False). Technical module: app/services/universe/voice_seed.py (generate_voice_seed) writing characters/voices/<C>.wav.",
+      "sources": [
+        {
+          "path": "app/services/universe/voice_seed.py",
+          "line": 17,
+          "end_line": 35,
+          "label": "generate_voice_seed"
+        }
+      ],
+      "href": "runpod_and_compute_hub_modules.html"
+    },
+    {
+      "id": "voice_fallback",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Voice Fallback",
+      "sublabel": "voice_fallback_resolver.py",
+      "explanation": "Selects the safest dialogue voice plan across multi_tts_hub, multi_openrouter_tts, or narrator_gtts depending on character WAV/preset readiness and credentials (no local laptop XTTS). Technical module: app/services/universe/voice_fallback_resolver.py (VoicePlan, resolve_voice_plan).",
+      "sources": [
+        {
+          "path": "app/services/universe/voice_fallback_resolver.py",
+          "line": 22,
+          "end_line": 40,
+          "label": "resolve_voice_plan"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "universe_store",
+      "row": 2,
+      "col": 1,
+      "type": "database",
+      "icon": "database",
+      "label": "Universe Root",
+      "sublabel": "universes/<U>/ \u00b7 universe.yaml",
+      "explanation": "Stores the canonical YAML bible per universe ID, scoped to an owner channel with visual look, sound bible, aspect ratio, story_mode, and auto-cast policy. Technical path: DEFAULT_ROOT = Path('universes') in app/services/universe/registry.py.",
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 27,
+          "end_line": 41,
+          "label": "DEFAULT_ROOT & owner scope"
+        }
+      ],
+      "href": "storage_engines_and_persistence.html"
+    },
+    {
+      "id": "canon_assets",
+      "row": 2,
+      "col": 2,
+      "type": "database",
+      "icon": "bucket",
+      "label": "Canon Media Store",
+      "sublabel": "portraits \u00b7 plates \u00b7 voices WAV",
+      "explanation": "Holds generated visual and audio identity references used by Vision Critic and Lip-Sync across episodes: characters/refs/<C>/*.png, locations/refs/<L>.png, and characters/voices/<C>.wav.",
+      "sources": [
+        {
+          "path": "app/services/universe/portrait.py",
+          "line": 63,
+          "end_line": 81,
+          "label": "characters/refs/"
+        },
+        {
+          "path": "app/services/universe/location_plate.py",
+          "line": 10,
+          "end_line": 28,
+          "label": "locations/refs/"
+        },
+        {
+          "path": "app/services/universe/voice_seed.py",
+          "line": 17,
+          "end_line": 35,
+          "label": "characters/voices/"
+        }
+      ],
+      "href": "assets_and_media_routing.html"
+    },
+    {
+      "id": "episode_log",
+      "row": 2,
+      "col": 3,
+      "type": "database",
+      "icon": "database",
+      "label": "Episode & Cast Ledger",
+      "sublabel": "episode_log.yaml \u00b7 mandates",
+      "explanation": "Records completed episode recaps, active plot mandates, and character continuity states so sequel planning stays faithful to canon. Written idempotently by sequel_memory.py and UniverseRegistry.",
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 49,
+          "end_line": 60,
+          "label": "episode_log writer"
+        }
+      ],
+      "href": "sequel_memory_and_release_gate.html"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "All 8 Universe Modules Mapped",
+      "items": [
+        "schema, registry, series, memory, portrait, location_plate, voice_seed, and voice_fallback_resolver.",
+        "Atomic YAML writes prevent corrupting universe.yaml or episode_log.yaml during edits."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Canon & Voice Safety",
+      "items": [
+        "story_mode supports standalone (1 ep), limited_series (N eps), and episodic (open-ended).",
+        "creator/pinned cast are protected; voice seeds default to Apache-2.0 Qwen3-TTS with no local XTTS."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "u1",
+      "from": "story_modes",
+      "to": "registry",
+      "variant": "security"
+    },
+    {
+      "id": "u2",
+      "from": "schema",
+      "to": "registry",
+      "label": "Dataclass types",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u3",
+      "from": "registry",
+      "to": "series",
+      "label": "Load series arc",
+      "variant": "default"
+    },
+    {
+      "id": "u4",
+      "from": "registry",
+      "to": "universe_store",
+      "label": "Atomic YAML I/O",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u5",
+      "from": "registry",
+      "to": "episode_log",
+      "label": "Mandates & log",
+      "variant": "default"
+    },
+    {
+      "id": "u6",
+      "from": "registry",
+      "to": "portrait",
+      "label": "Character traits",
+      "variant": "default"
+    },
+    {
+      "id": "u7",
+      "from": "registry",
+      "to": "location_plate",
+      "label": "Location traits",
+      "variant": "default"
+    },
+    {
+      "id": "u8",
+      "from": "registry",
+      "to": "voice_seed",
+      "label": "Voice profile",
+      "variant": "default"
+    },
+    {
+      "id": "u9",
+      "from": "portrait",
+      "to": "canon_assets",
+      "label": "Save refs PNG",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u10",
+      "from": "location_plate",
+      "to": "canon_assets",
+      "label": "Save plate PNG",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u11",
+      "from": "voice_seed",
+      "to": "canon_assets",
+      "label": "Lock voice WAV",
+      "variant": "emphasis"
+    },
+    {
+      "id": "u12",
+      "from": "canon_assets",
+      "to": "voice_fallback",
+      "label": "WAV readiness",
+      "variant": "dashed"
+    },
+    {
+      "id": "u13",
+      "from": "episode_log",
+      "to": "memory",
+      "label": "Prior events",
+      "variant": "dashed"
+    }
+  ]
+}

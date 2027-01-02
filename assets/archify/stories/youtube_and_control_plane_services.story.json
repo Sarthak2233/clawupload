@@ -1,0 +1,229 @@
+{
+  "version": 2,
+  "title": "YouTube, Control Plane, Observability & Utils Modules \u2014 Guided Walkthrough",
+  "intro": "Step through YouTube, Control Plane, Observability & Utils Modules from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "YouTube Publishing (app/services/youtube/)",
+      "points": [
+        {
+          "anchor": "yt_scopes_auth",
+          "title": "YouTube Auth & Scopes",
+          "text": "Loads and refreshes per-channel YouTube login credentials while restricting permissions to the approved OAuth scope whitelist. Technical modules: app/services/youtube/scopes.py (SCOPES, scopes_for_credentials intersects token scopes) and app/services/youtube/auth.py (YouTubeAuthError, get_available_env_channels, validate_youtube_auth_config, get_credentials).",
+          "caption": "scopes.py \u00b7 auth.py",
+          "via": "y1",
+          "code": {
+            "node": "yt_scopes_auth",
+            "source": 0,
+            "fromLine": 15,
+            "toLine": 25
+          }
+        },
+        {
+          "anchor": "yt_oauth_connect",
+          "title": "OAuth Connect Flow",
+          "text": "Runs the browser consent handshake that lets a creator link a YouTube channel using that channel's own stored client secrets file. Technical module: app/services/youtube/oauth_connect.py defines extract_code(), build_authorization_url(), start_connect(), exchange_code(), and complete_connect(), storing tokens via services.storage.channel_credentials.put_youtube_token().",
+          "caption": "oauth_connect.py",
+          "code": {
+            "node": "yt_oauth_connect",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 14
+          }
+        },
+        {
+          "anchor": "yt_upload_playlist",
+          "title": "Uploader & Playlists",
+          "text": "Uploads finished MP4 videos to YouTube with automatic retries and sorts each video into the right channel playlist. Technical modules: app/services/youtube/uploader.py (upload_to_youtube decorated with @retry(max_attempts=3, delay=10.0), build_upload_metadata) and app/services/youtube/playlist_manager.py (find_playlist_by_title, create_playlist, resolve_or_create_playlist, add_",
+          "caption": "uploader \u00b7 playlist_manager",
+          "via": "y3",
+          "code": {
+            "node": "yt_upload_playlist",
+            "source": 0,
+            "fromLine": 11,
+            "toLine": 22
+          }
+        }
+      ]
+    },
+    {
+      "title": "Control Plane (app/services/control_plane/)",
+      "points": [
+        {
+          "anchor": "routing_presets",
+          "title": "Routing Presets",
+          "text": "Translates one chosen compute preset (default budget_batch_runpod) into consistent task-by-task backend routes across LLM, critic, image, video, voice, lipsync, transcribe, and repair. Technical module: app/services/control_plane/routing_presets.py defines preset_routes(), preset_catalog(), and compile_effective_routing(). Precedence: env override > channel profile > active pre",
+          "caption": "routing_presets.py",
+          "code": {
+            "node": "routing_presets",
+            "source": 0,
+            "fromLine": 121,
+            "toLine": 137
+          }
+        },
+        {
+          "anchor": "effective_config",
+          "title": "Effective Config",
+          "text": "Single source of truth combining unified routing presets, legacy flags, voice catalog, and active model selections so every UI screen and worker agrees. Technical module: app/services/control_plane/effective_config.py defines resolve_setting_with_source(), resolve_effective_voice(), build_voice_catalog(), build_effective_model_map(), build_effective_config(), and apply_pipeline",
+          "caption": "effective_config.py",
+          "via": "y4",
+          "code": {
+            "node": "effective_config",
+            "source": 0,
+            "fromLine": 242,
+            "toLine": 258
+          }
+        },
+        {
+          "anchor": "channel_cp",
+          "title": "Channel Discovery & Lists",
+          "text": "Finds which YouTube channels are configured and ready, and loads each channel's own playlist overrides without leaking across channels. Technical modules: app/services/control_plane/channel_discovery.py (discover_channels, channel_oauth_ready, resolve_active_channel, apply_runtime_credentials) and app/services/control_plane/channel_playlists.py (output/channels/<CH>/playlists.y",
+          "caption": "channel_discovery \u00b7 channel_playlists",
+          "code": {
+            "node": "channel_cp",
+            "source": 0,
+            "fromLine": 35,
+            "toLine": 46
+          }
+        },
+        {
+          "anchor": "graph_inspector",
+          "title": "Graph Inspector",
+          "text": "Gives the Control Plane a read-only window into paused LangGraph checkpoints and unified workflow run histories across pipelines. Technical module: app/services/control_plane/graph_inspector.py provides is_safe_id(), get_graph_db_path() (output/cinema_graph.db), inspect_workflow_graph(), and list_workflow_runs() without mutating active graphs.",
+          "caption": "graph_inspector.py",
+          "code": {
+            "node": "graph_inspector",
+            "source": 0,
+            "fromLine": 173,
+            "toLine": 179
+          }
+        },
+        {
+          "anchor": "run_and_status",
+          "title": "Runs, Studio & Setup",
+          "text": "Tracks live job records, computes studio readiness summaries, and builds the step-by-step onboarding checklist for the web UI. Technical modules: app/services/control_plane/run_registry.py (RunRecord, create_run, list_runs, update_run), app/services/control_plane/studio_status.py (build_studio_status), and app/services/control_plane/setup_status.py (build_setup_checklist).",
+          "caption": "run_registry \u00b7 studio/setup_status",
+          "via": "y9",
+          "code": {
+            "node": "run_and_status",
+            "source": 0,
+            "fromLine": 18,
+            "toLine": 26
+          }
+        },
+        {
+          "anchor": "cost_estimator",
+          "title": "Vertical Cost Estimator",
+          "text": "Estimates run spend before launching Shorts, Long, or Cinema jobs\u2014charging $0.00 for online Colab Hub or gTTS tasks and flagging API failover spend upfront. Technical module: app/services/control_plane/vertical_cost_estimator.py defines estimate_vertical_cost() using utils.openrouter_pricing (YAML strictly as offline fallback) and returns if_colab_offline_usd.",
+          "caption": "vertical_cost_estimator.py",
+          "via": "y7",
+          "code": {
+            "node": "cost_estimator",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 14
+          }
+        }
+      ]
+    },
+    {
+      "title": "Storage & Observability (storage/ + observability/)",
+      "points": [
+        {
+          "anchor": "channel_creds",
+          "title": "Channel Credentials",
+          "text": "Stores OAuth tokens, OpenRouter keys, RunPod keys, and R2 settings strictly inside each channel's private folder at mode 0600, returning only redacted flags on GET. Technical module: app/services/storage/channel_credentials.py defines ChannelCredentialError, channels_dir(), topics_dir(), channel_dir(), token_file_path(), normalize_channel(), and load_store(). Read-only .env/roo",
+          "caption": "channel_credentials.py",
+          "via": "y2",
+          "code": {
+            "node": "channel_creds",
+            "source": 0,
+            "fromLine": 66,
+            "toLine": 82
+          }
+        },
+        {
+          "anchor": "metadata_store",
+          "title": "Metadata Store",
+          "text": "Provides lightweight shared output-directory setup and UTC timestamp helpers used across all three pipelines. Technical module: app/services/storage/metadata_store.py exposes ensure_storage_paths() (resolving /app/output or repo output/) and now_iso().",
+          "caption": "metadata_store.py",
+          "via": "y10",
+          "code": {
+            "node": "metadata_store",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "run_trace",
+          "title": "Run Trace (JSONL)",
+          "text": "Writes a secret-free event log for every Shorts, Long, and Cinema run so operators can audit routing choices, model calls, and failures. Technical module: app/services/observability/run_trace.py defines ActiveRunTrace (output/traces/<pipeline>/<run_id>/events.jsonl), redact_text(), redact_value(), emit_event(), emit_route_decision(), and emit_model_io(). Supports optional OTel ",
+          "caption": "observability/run_trace.py",
+          "via": "y11",
+          "code": {
+            "node": "run_trace",
+            "source": 0,
+            "fromLine": 86,
+            "toLine": 102
+          }
+        }
+      ]
+    },
+    {
+      "title": "Shared Utilities (app/utils/)",
+      "points": [
+        {
+          "anchor": "openrouter_utils",
+          "title": "OpenRouter & Pricing",
+          "text": "Shared HTTP error helpers and a live 30-minute cached catalog of OpenRouter model pricing across text, image, video, and TTS. Technical modules: app/utils/openrouter.py (get_openrouter_api_key, OpenRouterError, openrouter_headers, classify_openrouter_failure, raise_for_openrouter_response) and app/utils/openrouter_pricing.py (LlmPricing, ImagePricing, VideoPricing, TtsPricing, ",
+          "caption": "openrouter \u00b7 openrouter_pricing",
+          "code": {
+            "node": "openrouter_utils",
+            "source": 0,
+            "fromLine": 14,
+            "toLine": 30
+          }
+        },
+        {
+          "anchor": "checkpoint_util",
+          "title": "Pipeline Checkpoint",
+          "text": "Saves stage progress during a run so an interrupted Short, Long, or Movie job can resume from the last completed step without repeating work. Technical module: app/utils/checkpoint.py defines PipelineCheckpoint (mark_stage, has_stage), save_checkpoint(), load_checkpoint(), and clear_checkpoint().",
+          "caption": "utils/checkpoint.py",
+          "code": {
+            "node": "checkpoint_util",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "options_utils",
+          "title": "Option Resolvers",
+          "text": "Safely resolves CLI, environment, and StudioState overrides for background music paths and Long-form scene counts before rendering starts. Technical modules: app/utils/audio_options.py (MusicPathError, resolve_include_music, enforce_music_path, resolve_music_path) and app/utils/long_scene_options.py (LongSceneCountError, resolve_long_scene_counts with MIN_LONG_SCENES=8).",
+          "caption": "audio_options \u00b7 long_scene_options",
+          "via": "y12",
+          "code": {
+            "node": "options_utils",
+            "source": 0,
+            "fromLine": 11,
+            "toLine": 27
+          }
+        },
+        {
+          "anchor": "exec_utils",
+          "title": "Execution Utilities",
+          "text": "Core helpers that run tasks concurrently, retry flaky network calls with exponential backoff, and wipe temporary working files after a successful upload. Technical modules: app/utils/parallel.py (run_parallel via ThreadPoolExecutor), app/utils/retry.py (retry decorator), and app/utils/run_cleanup.py (clear_pipeline_temps).",
+          "caption": "parallel \u00b7 retry \u00b7 run_cleanup",
+          "code": {
+            "node": "exec_utils",
+            "source": 0,
+            "fromLine": 12,
+            "toLine": 28
+          }
+        }
+      ]
+    }
+  ]
+}

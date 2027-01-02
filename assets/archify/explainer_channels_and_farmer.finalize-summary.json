@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+    "sha256": "910015e84e47a46e9ae473261f6345c72fe8c3243abecd8d117773778f94c1ca",
+    "bytes": 3065
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+    "sha256": "713494cd9d9cb3cfa3d47dc1619c6c65aa7b113b838a34e5ecba767e18ec7ef1",
+    "bytes": 1386853
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 639,
+        "component": "ch-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 1007,
+        "component": "farm-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 639,
+        "component": "ch-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 1007,
+        "component": "farm-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 639,
+        "component": "ch-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 1007,
+        "component": "farm-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 639,
+        "component": "ch-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.archify.md",
+        "line": 1007,
+        "component": "farm-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 8,
+    "shown": 8,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_channels_and_farmer.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 17661,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

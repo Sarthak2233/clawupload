@@ -1,0 +1,234 @@
+{
+  "version": 2,
+  "title": "Production Harness & QC Modules (app/services/production_harness/) \u2014 Guided Walkthrough",
+  "intro": "Step through Production Harness & QC Modules (app/services/production_harness/) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Planning & Contracts (8 modules)",
+      "points": [
+        {
+          "anchor": "brief_compiler",
+          "title": "Brief Compiler",
+          "text": "Converts a natural-language creative brief into a structured ProductionSpec using fast local heuristics with zero LLM spend. Technical module: app/services/production_harness/brief_compiler.py (CreativeBrief, ProductionSpec, compile_creative_brief).",
+          "caption": "brief_compiler.py (no LLM)",
+          "code": {
+            "node": "brief_compiler",
+            "source": 0,
+            "fromLine": 77,
+            "toLine": 93
+          }
+        },
+        {
+          "anchor": "director",
+          "title": "Production Director",
+          "text": "Coordinates the end-to-end Cinema harness from planning through approval checks and render handoff, honoring review_only and dry_run stops. Technical module: app/services/production_harness/director.py (ProductionDirector, MoviePipelineLike, _atomic_write_json).",
+          "caption": "director.py (stage-gated)",
+          "via": "p1",
+          "code": {
+            "node": "director",
+            "source": 0,
+            "fromLine": 79,
+            "toLine": 95
+          }
+        },
+        {
+          "anchor": "screenplay",
+          "title": "Screenplay Export",
+          "text": "Exports a readable Markdown screenplay for creator review during Gate A while keeping beat_sheet.json as the authoritative machine source of truth. Technical module: app/services/production_harness/screenplay.py (beat_sheet_to_screenplay_md).",
+          "caption": "screenplay.py (Markdown)",
+          "via": "p2",
+          "code": {
+            "node": "screenplay",
+            "source": 0,
+            "fromLine": 6,
+            "toLine": 22
+          }
+        },
+        {
+          "anchor": "manifest",
+          "title": "Production Manifest",
+          "text": "Packages run metadata, universe ID, and artifact paths into a production manifest and parses natural-language revision prompts for re-runs. Technical module: app/services/production_harness/manifest.py (build_production_manifest, parse_revision_prompt).",
+          "caption": "manifest.py (revisions)",
+          "via": "p3",
+          "code": {
+            "node": "manifest",
+            "source": 0,
+            "fromLine": 12,
+            "toLine": 28
+          }
+        },
+        {
+          "anchor": "continuity_profile",
+          "title": "Continuity Profile",
+          "text": "Resolves the active continuity mode (off, lite, or full), visual backend, ComfyUI endpoint, and approval requirements from environment and state. Technical module: app/services/production_harness/continuity_profile.py (ContinuityProfile).",
+          "caption": "continuity_profile.py",
+          "code": {
+            "node": "continuity_profile",
+            "source": 0,
+            "fromLine": 37,
+            "toLine": 53
+          }
+        },
+        {
+          "anchor": "capability_resolver",
+          "title": "Capability Resolver",
+          "text": "Matches the active ContinuityProfile against available model capabilities to produce a concrete VisualContinuityPlan before rendering starts. Technical module: app/services/production_harness/capability_resolver.py (VisualContinuityPlan, CapabilityResolver).",
+          "caption": "capability_resolver.py",
+          "via": "p4",
+          "code": {
+            "node": "capability_resolver",
+            "source": 0,
+            "fromLine": 61,
+            "toLine": 77
+          }
+        },
+        {
+          "anchor": "model_router",
+          "title": "Model Router (Shim)",
+          "text": "Legacy wrapper kept for backward compatibility; delegates visual backend selection to services.studio_media.router.resolve_visual_backend. Technical module: app/services/production_harness/model_router.py (ModelRouter, get_visual_backend).",
+          "caption": "model_router.py (deprecated)",
+          "via": "p5",
+          "code": {
+            "node": "model_router",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "approvals",
+          "title": "Stage Approvals",
+          "text": "Blocks rendering until required human approval gates (such as Story / Gate A) are explicitly marked approved on disk. Technical module: app/services/production_harness/approvals.py (render_allowed, approve_stage, story_approved, configure_approvals_for_continuity).",
+          "caption": "approvals.py (Gate A)",
+          "via": "p8",
+          "code": {
+            "node": "approvals",
+            "source": 0,
+            "fromLine": 57,
+            "toLine": 73
+          }
+        }
+      ]
+    },
+    {
+      "title": "LangGraph Graphs (2 modules)",
+      "points": [
+        {
+          "anchor": "crew_graph",
+          "title": "CinemaCrewGraph",
+          "text": "Runs the 6-node LangGraph pre-production crew (screenwriter -> cast_reconcile -> director_dp -> script_supervisor -> cost_gate -> human_story_approval) checkpointed in output/cinema_graph.db with thread_id=run_id and an interrupt() at Gate A. Technical module: app/services/production_harness/crew_graph.py (CinemaCrewGraph, MovieProductionState, run_keyframe_critic_loop).",
+          "caption": "crew_graph.py (6 nodes)",
+          "via": "p7",
+          "code": {
+            "node": "crew_graph",
+            "source": 0,
+            "fromLine": 96,
+            "toLine": 112
+          }
+        },
+        {
+          "anchor": "review_loop",
+          "title": "CinemaReviewLoop",
+          "text": "Wraps post-render critique and selective re-edit in a bounded 7-node LangGraph (thread_id=run_id:review, max_review_passes=2 hard cap, interrupt() Repair gate with auto_reedit_gpu=False default). Technical module: app/services/production_harness/review_loop.py (CinemaReviewLoop, DirectorReviewState).",
+          "caption": "review_loop.py (7 nodes)",
+          "via": "p10",
+          "code": {
+            "node": "review_loop",
+            "source": 0,
+            "fromLine": 64,
+            "toLine": 80
+          }
+        }
+      ]
+    },
+    {
+      "title": "Infra Clients (2 modules)",
+      "points": [
+        {
+          "anchor": "comfyui_client",
+          "title": "ComfyUI Client (Shim)",
+          "text": "Thin re-export kept for old imports while the real HTTP ComfyUI client lives in services.studio_media.comfyui_client. Technical module: app/services/production_harness/comfyui_client.py.",
+          "caption": "comfyui_client.py (deprecated)",
+          "via": "p16",
+          "code": {
+            "node": "comfyui_client",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 3
+          }
+        },
+        {
+          "anchor": "infra_health",
+          "title": "Infra Health Probes",
+          "text": "Checks whether ComfyUI, OpenRouter credentials, and the Colab Hub mailbox are reachable before selecting a rendering backend so offline targets fail fast. Technical module: app/services/production_harness/infra_health.py (check_comfyui, openrouter_configured, check_colab_hub).",
+          "caption": "infra_health.py (CPU/Hub)",
+          "via": "p6",
+          "code": {
+            "node": "infra_health",
+            "source": 0,
+            "fromLine": 8,
+            "toLine": 24
+          }
+        }
+      ]
+    },
+    {
+      "title": "QC & Repair (4 modules in qc/)",
+      "points": [
+        {
+          "anchor": "shot_reviewer",
+          "title": "Shot Reviewer",
+          "text": "Performs lightweight structural checks on the generated shot list before heavy synthesis begins. Technical module: app/services/production_harness/qc/shot_reviewer.py (review_shot_plan).",
+          "caption": "qc/shot_reviewer.py",
+          "via": "p11",
+          "code": {
+            "node": "shot_reviewer",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "runtime_qc",
+          "title": "Runtime QC",
+          "text": "Validates duration budgets, beat sheets, and shot lists during planning and verifies the rendered master MP4 meets runtime constraints after assembly. Technical module: app/services/production_harness/qc/runtime_qc.py (run_planning_qc, run_master_qc).",
+          "caption": "qc/runtime_qc.py (plan+master)",
+          "via": "p12",
+          "code": {
+            "node": "runtime_qc",
+            "source": 0,
+            "fromLine": 8,
+            "toLine": 24
+          }
+        },
+        {
+          "anchor": "vision_critic",
+          "title": "Vision Critic",
+          "text": "Compares each generated keyframe image against character canon packs and location plates via multimodal vision LLM before spending paid video credits. Technical module: app/services/production_harness/qc/vision_critic.py (review_keyframe_against_canon, configurable via CLAWUPLOAD_CONTINUITY_VISION_MODEL).",
+          "caption": "qc/vision_critic.py (M9b)",
+          "via": "p13",
+          "code": {
+            "node": "vision_critic",
+            "source": 0,
+            "fromLine": 46,
+            "toLine": 62
+          }
+        },
+        {
+          "anchor": "repair",
+          "title": "Shot Repair Budget",
+          "text": "Tracks per-shot retry attempts inside a strict RepairBudget so faulty keyframes or clips cannot loop indefinitely and burn GPU spend. Technical module: app/services/production_harness/qc/repair.py (RepairBudget, attempt_shot_repair).",
+          "caption": "qc/repair.py (bounded)",
+          "via": "p14",
+          "code": {
+            "node": "repair",
+            "source": 0,
+            "fromLine": 22,
+            "toLine": 38
+          }
+        }
+      ]
+    }
+  ]
+}

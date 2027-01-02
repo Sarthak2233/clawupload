@@ -1,0 +1,928 @@
+{
+  "title": "Studio Catalog Module Architecture Diagram",
+  "viewBox": "0 0 1688 1100",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "api_py",
+      "label": "api.py",
+      "kind": "security",
+      "sublabel": "Public facade (__all__)",
+      "context": "Public Facade (Only Allowed External Import)",
+      "details": [
+        "api.py",
+        "Public facade (__all__)"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc1",
+        "sc3",
+        "sc4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 37,
+          "endLine": 55,
+          "label": "Public __all__"
+        }
+      ]
+    },
+    {
+      "id": "catalog_py",
+      "label": "catalog.py",
+      "kind": "backend",
+      "sublabel": "get_studio_catalog()",
+      "context": "Public Facade (Only Allowed External Import)",
+      "details": [
+        "catalog.py",
+        "get_studio_catalog()"
+      ],
+      "incoming": [
+        "sc1"
+      ],
+      "outgoing": [
+        "sc2",
+        "sc15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/catalog.py",
+          "line": 1,
+          "endLine": 15,
+          "label": "Catalog singleton"
+        }
+      ]
+    },
+    {
+      "id": "ports_py",
+      "label": "ports.py",
+      "kind": "backend",
+      "sublabel": "StudioCatalogPort + 9",
+      "context": "Public Facade (Only Allowed External Import)",
+      "details": [
+        "ports.py",
+        "StudioCatalogPort + 9"
+      ],
+      "incoming": [
+        "sc2"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/ports.py",
+          "line": 104,
+          "endLine": 122,
+          "label": "StudioCatalogPort"
+        }
+      ]
+    },
+    {
+      "id": "cin_session",
+      "label": "cinema/session.py",
+      "kind": "backend",
+      "sublabel": "cinema_catalog_session",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "cinema/session.py",
+        "cinema_catalog_session"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/session.py",
+          "line": 20,
+          "endLine": 38,
+          "label": "cinema_catalog_session"
+        }
+      ]
+    },
+    {
+      "id": "cin_canon_reuse",
+      "label": "cinema/canon_reuse.py",
+      "kind": "backend",
+      "sublabel": "CinemaCanonReuseService",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "cinema/canon_reuse.py",
+        "CinemaCanonReuseService"
+      ],
+      "incoming": [
+        "sc3",
+        "sc5"
+      ],
+      "outgoing": [
+        "sc6",
+        "sc7",
+        "sc13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/canon_reuse.py",
+          "line": 38,
+          "endLine": 56,
+          "label": "CinemaCanonReuseService"
+        }
+      ]
+    },
+    {
+      "id": "cin_shot_hash",
+      "label": "cinema/cinema_shot_hash.py",
+      "kind": "backend",
+      "sublabel": "Canonical shot key",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "cinema/cinema_shot_hash.py",
+        "Canonical shot key"
+      ],
+      "incoming": [
+        "sc6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/cinema_shot_hash.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "cinema_shot_canonical_hash"
+        }
+      ]
+    },
+    {
+      "id": "cin_reuse_match",
+      "label": "cinema/reuse_match.py",
+      "kind": "backend",
+      "sublabel": "Eligibility predicate",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "cinema/reuse_match.py",
+        "Eligibility predicate"
+      ],
+      "incoming": [
+        "sc7",
+        "sc8"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/reuse_match.py",
+          "line": 6,
+          "endLine": 24,
+          "label": "generation_eligible"
+        }
+      ]
+    },
+    {
+      "id": "cin_flashback",
+      "label": "cinema/flashback.py",
+      "kind": "backend",
+      "sublabel": "CinemaReuseService",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "cinema/flashback.py",
+        "CinemaReuseService"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/flashback.py",
+          "line": 20,
+          "endLine": 38,
+          "label": "CinemaReuseService"
+        }
+      ]
+    },
+    {
+      "id": "pub_session",
+      "label": "publish/session.py",
+      "kind": "backend",
+      "sublabel": "publish_catalog_session",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "publish/session.py",
+        "publish_catalog_session"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc9",
+        "sc10"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/session.py",
+          "line": 26,
+          "endLine": 44,
+          "label": "publish_catalog_session"
+        }
+      ]
+    },
+    {
+      "id": "pub_context",
+      "label": "publish/context.py",
+      "kind": "backend",
+      "sublabel": "ContextVar scope",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "publish/context.py",
+        "ContextVar scope"
+      ],
+      "incoming": [
+        "sc9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/context.py",
+          "line": 8,
+          "endLine": 26,
+          "label": "PublishCatalogContext"
+        }
+      ]
+    },
+    {
+      "id": "pub_reuse",
+      "label": "publish/reuse.py",
+      "kind": "backend",
+      "sublabel": "PublishReuseService",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "publish/reuse.py",
+        "PublishReuseService"
+      ],
+      "incoming": [
+        "sc4",
+        "sc10"
+      ],
+      "outgoing": [
+        "sc11",
+        "sc12",
+        "sc14"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/reuse.py",
+          "line": 52,
+          "endLine": 70,
+          "label": "PublishReuseService"
+        }
+      ]
+    },
+    {
+      "id": "pub_canonical",
+      "label": "publish/canonical.py",
+      "kind": "backend",
+      "sublabel": "scene_visual_hash()",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "publish/canonical.py",
+        "scene_visual_hash()"
+      ],
+      "incoming": [
+        "sc11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/canonical.py",
+          "line": 8,
+          "endLine": 26,
+          "label": "scene_visual_hash"
+        }
+      ]
+    },
+    {
+      "id": "pub_similarity",
+      "label": "publish/similarity.py",
+      "kind": "backend",
+      "sublabel": "Token & tag scoring",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "publish/similarity.py",
+        "Token & tag scoring"
+      ],
+      "incoming": [
+        "sc12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/similarity.py",
+          "line": 43,
+          "endLine": 58,
+          "label": "prompt_similarity"
+        }
+      ]
+    },
+    {
+      "id": "domain_models",
+      "label": "domain/models.py",
+      "kind": "backend",
+      "sublabel": "3 Enums · 13 dataclasses",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "domain/models.py",
+        "3 Enums · 13 dataclasses"
+      ],
+      "incoming": [
+        "sc13"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/domain/models.py",
+          "line": 31,
+          "endLine": 49,
+          "label": "Domain dataclasses"
+        }
+      ]
+    },
+    {
+      "id": "app_blobs",
+      "label": "application/blobs.py",
+      "kind": "backend",
+      "sublabel": "SHA-256 content store",
+      "context": "Domain & Application (Zero SQL Imports)",
+      "details": [
+        "application/blobs.py",
+        "SHA-256 content store"
+      ],
+      "incoming": [
+        "sc14"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/blobs.py",
+          "line": 13,
+          "endLine": 31,
+          "label": "persist_to_archive"
+        }
+      ]
+    },
+    {
+      "id": "from_dsn",
+      "label": "backends/from_dsn.py",
+      "kind": "database",
+      "sublabel": "DSN factory (+ base.py)",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "backends/from_dsn.py",
+        "DSN factory (+ base.py)"
+      ],
+      "incoming": [
+        "sc15"
+      ],
+      "outgoing": [
+        "sc16",
+        "sc17"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/from_dsn.py",
+          "line": 12,
+          "endLine": 26,
+          "label": "catalog_from_dsn"
+        }
+      ]
+    },
+    {
+      "id": "fake_catalog",
+      "label": "memory/fake_catalog.py",
+      "kind": "database",
+      "sublabel": "FakeStudioCatalog",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "memory/fake_catalog.py",
+        "FakeStudioCatalog"
+      ],
+      "incoming": [
+        "sc16"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/memory/fake_catalog.py",
+          "line": 141,
+          "endLine": 159,
+          "label": "FakeStudioCatalog"
+        }
+      ]
+    },
+    {
+      "id": "sqlite_catalog",
+      "label": "sqlite/catalog.py",
+      "kind": "database",
+      "sublabel": "SqliteStudioCatalog",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "sqlite/catalog.py",
+        "SqliteStudioCatalog"
+      ],
+      "incoming": [
+        "sc17"
+      ],
+      "outgoing": [
+        "sc18",
+        "sc19",
+        "sc20",
+        "sc21",
+        "sc22"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/catalog.py",
+          "line": 17,
+          "endLine": 35,
+          "label": "SqliteStudioCatalog"
+        }
+      ]
+    },
+    {
+      "id": "sqlite_conn",
+      "label": "sqlite/connection.py",
+      "kind": "database",
+      "sublabel": "DSN path & pragma",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "sqlite/connection.py",
+        "DSN path & pragma"
+      ],
+      "incoming": [
+        "sc18"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 14,
+          "endLine": 32,
+          "label": "SQLite connect"
+        }
+      ]
+    },
+    {
+      "id": "sqlite_migrate",
+      "label": "sqlite/migrate.py",
+      "kind": "database",
+      "sublabel": "001..003 SQL runner",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "sqlite/migrate.py",
+        "001..003 SQL runner"
+      ],
+      "incoming": [
+        "sc19"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/migrate.py",
+          "line": 28,
+          "endLine": 45,
+          "label": "SQLite migrate"
+        }
+      ]
+    },
+    {
+      "id": "repo_blobs",
+      "label": "repos/blobs.py",
+      "kind": "database",
+      "sublabel": "SqliteBlobs",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/blobs.py",
+        "SqliteBlobs"
+      ],
+      "incoming": [
+        "sc20"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/blobs.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqliteBlobs"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_runs",
+      "label": "repos/publish_runs.py",
+      "kind": "database",
+      "sublabel": "SqlitePublishRuns",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/publish_runs.py",
+        "SqlitePublishRuns"
+      ],
+      "incoming": [],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_runs.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqlitePublishRuns"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_gens",
+      "label": "repos/publish_generations.py",
+      "kind": "database",
+      "sublabel": "SqlitePublishGenerations",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/publish_generations.py",
+        "SqlitePublishGenerations"
+      ],
+      "incoming": [
+        "sc21"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_generations.py",
+          "line": 13,
+          "endLine": 31,
+          "label": "SqlitePublishGenerations"
+        }
+      ]
+    },
+    {
+      "id": "repo_pub_events",
+      "label": "repos/publish_reuse_events.py",
+      "kind": "database",
+      "sublabel": "SqlitePublishReuseEvents",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/publish_reuse_events.py",
+        "SqlitePublishReuseEvents"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "sc23"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/publish_reuse_events.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqlitePublishReuseEvents"
+        }
+      ]
+    },
+    {
+      "id": "repo_bridge",
+      "label": "repos/vertical_blob_bridge.py",
+      "kind": "database",
+      "sublabel": "Cross-vertical audit",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/vertical_blob_bridge.py",
+        "Cross-vertical audit"
+      ],
+      "incoming": [
+        "sc23"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/vertical_blob_bridge.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "VerticalBlobBridge"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_uni",
+      "label": "repos/cinema_universes.py",
+      "kind": "database",
+      "sublabel": "SqliteCinemaUniverses",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/cinema_universes.py",
+        "SqliteCinemaUniverses"
+      ],
+      "incoming": [],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_universes.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqliteCinemaUniverses"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_series",
+      "label": "repos/cinema_series.py",
+      "kind": "database",
+      "sublabel": "SqliteCinemaSeries",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/cinema_series.py",
+        "SqliteCinemaSeries"
+      ],
+      "incoming": [],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_series.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqliteCinemaSeries"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_runs",
+      "label": "repos/cinema_runs.py",
+      "kind": "database",
+      "sublabel": "SqliteCinemaRuns",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/cinema_runs.py",
+        "SqliteCinemaRuns"
+      ],
+      "incoming": [],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_runs.py",
+          "line": 9,
+          "endLine": 27,
+          "label": "SqliteCinemaRuns"
+        }
+      ]
+    },
+    {
+      "id": "repo_cin_gens",
+      "label": "repos/cinema_generations.py",
+      "kind": "database",
+      "sublabel": "SqliteCinemaGenerations",
+      "context": "Backends & SQLite Repositories (9 Repos)",
+      "details": [
+        "repos/cinema_generations.py",
+        "SqliteCinemaGenerations"
+      ],
+      "incoming": [
+        "sc22"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/repos/cinema_generations.py",
+          "line": 12,
+          "endLine": 30,
+          "label": "SqliteCinemaGenerations"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "sc1",
+      "key": "0",
+      "from": "api_py",
+      "to": "catalog_py",
+      "label": "re-exports",
+      "animated": true
+    },
+    {
+      "id": "sc2",
+      "key": "1",
+      "from": "catalog_py",
+      "to": "ports_py",
+      "label": "returns",
+      "animated": true
+    },
+    {
+      "id": "sc3",
+      "key": "2",
+      "from": "api_py",
+      "to": "cin_canon_reuse",
+      "animated": true
+    },
+    {
+      "id": "sc4",
+      "key": "3",
+      "from": "api_py",
+      "to": "pub_reuse",
+      "animated": true
+    },
+    {
+      "id": "sc5",
+      "key": "4",
+      "from": "cin_session",
+      "to": "cin_canon_reuse",
+      "label": "opens",
+      "animated": true
+    },
+    {
+      "id": "sc6",
+      "key": "5",
+      "from": "cin_canon_reuse",
+      "to": "cin_shot_hash",
+      "animated": true
+    },
+    {
+      "id": "sc7",
+      "key": "6",
+      "from": "cin_canon_reuse",
+      "to": "cin_reuse_match",
+      "label": "filter",
+      "animated": true
+    },
+    {
+      "id": "sc8",
+      "key": "7",
+      "from": "cin_flashback",
+      "to": "cin_reuse_match",
+      "label": "check",
+      "animated": true
+    },
+    {
+      "id": "sc9",
+      "key": "8",
+      "from": "pub_session",
+      "to": "pub_context",
+      "label": "binds",
+      "animated": true
+    },
+    {
+      "id": "sc10",
+      "key": "9",
+      "from": "pub_session",
+      "to": "pub_reuse",
+      "label": "opens",
+      "animated": true
+    },
+    {
+      "id": "sc11",
+      "key": "10",
+      "from": "pub_reuse",
+      "to": "pub_canonical",
+      "label": "exact",
+      "animated": true
+    },
+    {
+      "id": "sc12",
+      "key": "11",
+      "from": "pub_reuse",
+      "to": "pub_similarity",
+      "label": "fuzzy",
+      "animated": true
+    },
+    {
+      "id": "sc13",
+      "key": "12",
+      "from": "cin_canon_reuse",
+      "to": "domain_models",
+      "label": "uses",
+      "animated": true
+    },
+    {
+      "id": "sc14",
+      "key": "13",
+      "from": "pub_reuse",
+      "to": "app_blobs",
+      "label": "SHA-256",
+      "animated": true
+    },
+    {
+      "id": "sc15",
+      "key": "14",
+      "from": "catalog_py",
+      "to": "from_dsn",
+      "label": "resolve",
+      "animated": true
+    },
+    {
+      "id": "sc16",
+      "key": "15",
+      "from": "from_dsn",
+      "to": "fake_catalog",
+      "label": "memory://",
+      "animated": true
+    },
+    {
+      "id": "sc17",
+      "key": "16",
+      "from": "from_dsn",
+      "to": "sqlite_catalog",
+      "animated": true
+    },
+    {
+      "id": "sc18",
+      "key": "17",
+      "from": "sqlite_catalog",
+      "to": "sqlite_conn",
+      "label": "connect",
+      "animated": true
+    },
+    {
+      "id": "sc19",
+      "key": "18",
+      "from": "sqlite_catalog",
+      "to": "sqlite_migrate",
+      "label": "001..003",
+      "animated": true
+    },
+    {
+      "id": "sc20",
+      "key": "19",
+      "from": "sqlite_catalog",
+      "to": "repo_blobs",
+      "label": "wires",
+      "animated": true
+    },
+    {
+      "id": "sc21",
+      "key": "20",
+      "from": "sqlite_catalog",
+      "to": "repo_pub_gens",
+      "label": "publish repos",
+      "animated": true
+    },
+    {
+      "id": "sc22",
+      "key": "21",
+      "from": "sqlite_catalog",
+      "to": "repo_cin_gens",
+      "label": "cinema repos",
+      "animated": true
+    },
+    {
+      "id": "sc23",
+      "key": "22",
+      "from": "repo_pub_events",
+      "to": "repo_bridge",
+      "label": "audit",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "security-group",
+      "label": "Public Facade (Only Allowed External Import)",
+      "x": 360,
+      "y": 38,
+      "width": 968,
+      "height": 116
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Domain & Application (Zero SQL Imports)",
+      "x": 22,
+      "y": 186,
+      "width": 1644,
+      "height": 412
+    },
+    {
+      "id": "2",
+      "kind": "region",
+      "label": "Backends & SQLite Repositories (9 Repos)",
+      "x": 22,
+      "y": 630,
+      "width": 1644,
+      "height": 412
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Ports & Application"
+    },
+    {
+      "kind": "database",
+      "label": "Backends & SQLite Repos"
+    },
+    {
+      "kind": "security",
+      "label": "Single Import Gate"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

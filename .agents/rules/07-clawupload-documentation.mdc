@@ -1,0 +1,56 @@
+---
+description: Authoritative documentation placement and automatic Archify doc-sync rule whenever ClawUpload changes.
+---
+
+# Documentation Placement & Auto-Sync Rule
+
+## Single Source of Truth
+
+| Artifact | Role |
+|----------|------|
+| `docs/architecture_viewer.html` | Branded offline (`file://`) entry hub loading all 9 Domain Explainers and 30 interactive Story-attached diagrams |
+| `assets/archify/*.html` | Flat directory of interactive Archify diagrams (dual-layer node explanations, pinned `HEAD` code sources, drilldowns, attached Stories) and `explainer_*.html` pages |
+| `assets/archify/candidates/*.json` | Canonical source IR for all 30 Archify diagrams |
+| `assets/archify/stories/*.story.json` | Authored `version: 2` guided Story walkthrough briefs attached to each diagram |
+| `assets/archify/explainer_*.archify.md` | Source drafts for the 9 Domain Explainers (`<= 4` native diagrams each, referencing `candidates/` directly) |
+| `assets/svg_files/*.svg` | Static dark-theme fallback SVGs (one per diagram, 30 total) |
+| `README.md` | Plain-English landing guide, AI Model Catalog (Section 5), quick start, CLI, storage overview |
+| `docs/SYSTEM_REFERENCE.md` | Concise module, API route, CLI, and config lookup |
+| `docs/studio_catalog_schema.md` | Catalog DDL and ingest rules |
+| `docs/movie_engine.md` | Cinema track shipped vs remaining |
+| `docs/OPERATIONS_MANUAL.md` | Operator procedures and command matrix |
+| `harness/state/phases.json` | Authoritative phase backlog status |
+| `harness/state/PLAN_INDEX.md` | Index of historical design notes in `.agents/plans/*` |
+
+Keep generated Archify HTML bundles flat inside `assets/archify/` so same-directory `file://` drilldowns (`href`, `drilldowns`, `parentHref`) work offline and `harness/sensors/token_fitness.py` continues scanning `docs/**/*.html` cleanly.
+
+Treat `.agents/plans/*.plan.md` as historical design notes; read phase status from `harness/state/phases.json`.
+
+## Auto-Doc-Sync Rule (Mandatory on Every System Change)
+
+Whenever a task adds, removes, renames, or materially changes a module, service, SQL table/migration, storage path, API route, CLI command, AI model/routing preset, LangGraph node/gate, or frontend screen, **sync every matching documentation artifact in the same task before finishing**.
+
+### Change → Doc Sync Matrix
+
+| When you change… | Update these artifacts |
+|---|---|
+| SQL table or migration (`studio_catalog/migrations/*`) | `storage_and_database_schema.erd.json`, `storage_engines_and_persistence.architecture.json`, `explainer_storage_and_ui.archify.md`, `docs/studio_catalog_schema.md`, `README.md` |
+| Storage engine, DB, cache, checkpoint, or channel file | `storage_engines_and_persistence.architecture.json`, `assets_and_media_routing.tree.json`, `explainer_storage_and_ui.archify.md` |
+| Module in `app/services/*`, `app/core/*`, `app/utils/*` | Owning module diagram (`studio_catalog_modules`, `cinema_services_internals`, `production_harness_and_qc_modules`, `universe_and_canon_subsystem`, `content_media_video_audio_services`, `youtube_and_control_plane_services`, or `runpod_and_compute_hub_modules`) + `codebase_module_dependency_tree.tree.json` + matching Explainer |
+| Pipeline step, LangGraph node, gate, or Casting Room rule | Owning workflow diagram (`shorts_pipeline_flow`, `longform_pipeline_flow`, `movie_pipeline_flow`, `langgraph_workflow_tracker`, `casting_room_and_plot_mandates`, `director_critic_and_reedit_loop`, or `sequel_memory_and_release_gate`) + its Story brief + `explainer_pipelines` / `explainer_cinema_agentic` |
+| AI model, RunPod stage, Colab tier, voice engine, or routing preset | `unified_voice_and_pricing_routing.dataflow.json`, `ai_storytelling_matrix.dataflow.json`, `distributed_gpu_topology.architecture.json`, `explainer_compute_and_models.archify.md`, and `README.md` Section 5 |
+| Frontend screen, route, or landing feature | `frontend_pwa_and_landing_architecture.architecture.json`, `explainer_files_and_frontend.archify.md` |
+| Any diagram or Explainer added/removed/renamed | `docs/architecture_viewer.html` sidebar entry, `assets/svg_files/<slug>.svg` fallback, `README.md`, `docs/SYSTEM_REFERENCE.md` |
+
+### Sync Procedure & Completion Criterion
+
+A documentation sync is **done** only when every step below passes:
+
+1. Verify every edited `sources` path and line range against committed `HEAD` (`--repo-root .`).
+2. Re-finalize each changed diagram: `archify finalize <type> assets/archify/candidates/<slug>.<type>.json assets/archify/<slug>.html --repo-root . --quality <showcase|standard> --json`.
+3. Update and re-attach `assets/archify/stories/<slug>.story.json` whenever nodes, edges, or behavior changed.
+4. Re-finalize each affected Domain Explainer with `--repo-root . --browser-check`.
+5. Re-export static fallback SVG (`export-svg.mjs`) for any changed diagram so `assets/svg_files/` matches `assets/archify/`.
+6. Pass `python3 harness/sensors/token_fitness.py`, `python3 harness/sensors/client_fitness.py`, and relative link checks across `docs/architecture_viewer.html`, `README.md`, and `docs/SYSTEM_REFERENCE.md`.
+
+Apply `.agents/skills/perfect-docs/SKILL.md` (one home per fact, verified links) when writing prose, and `.agents/skills/writing-for-agents/SKILL.md` when editing rules or `AGENTS.md`.

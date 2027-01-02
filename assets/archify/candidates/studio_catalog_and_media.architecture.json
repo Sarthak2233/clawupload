@@ -21,7 +21,13 @@
           "label": "Visual Backends"
         }
       }
-    }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
   },
   "layout": {
     "mode": "grid"
@@ -56,7 +62,16 @@
       "type": "backend",
       "icon": "server",
       "label": "Shorts & Long",
-      "sublabel": "publish vertical only"
+      "sublabel": "publish vertical only",
+      "explanation": "Deterministic Shorts and Long pipelines query reusable clips/images and log every new asset strictly through services.studio_catalog.api.",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Shorts caller"
+        }
+      ]
     },
     {
       "id": "movie",
@@ -65,7 +80,16 @@
       "type": "backend",
       "icon": "star",
       "label": "Movie Pipeline",
-      "sublabel": "cinema_only mode"
+      "sublabel": "cinema_only mode",
+      "explanation": "Cinema pipeline enforces cinema_only catalog reuse so cheap Shorts graphics never leak into cinematic episodes.",
+      "sources": [
+        {
+          "path": "app/pipelines/movie_pipeline.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Cinema caller"
+        }
+      ]
     },
     {
       "id": "api_gate",
@@ -74,7 +98,17 @@
       "type": "security",
       "icon": "security",
       "label": "services.studio_catalog.api",
-      "sublabel": "Only allowed import"
+      "sublabel": "Only allowed import",
+      "explanation": "The single allowed public import gate (services.studio_catalog.api) hiding SQLite repos and migrations behind a clean port.",
+      "href": "studio_catalog_modules.html",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Public facade"
+        }
+      ]
     },
     {
       "id": "sensors",
@@ -83,7 +117,16 @@
       "type": "security",
       "icon": "eye",
       "label": "9 Fitness Sensors",
-      "sublabel": "harness/verify.sh Layer 1"
+      "sublabel": "harness/verify.sh Layer 1",
+      "explanation": "9 automated fitness sensors in harness/sensors/ enforce downward imports, brand CSS tokens, catalog isolation, canon validity, and RunPod safety.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/api.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "Boundary gate"
+        }
+      ]
     },
     {
       "id": "pub_svc",
@@ -92,7 +135,17 @@
       "type": "backend",
       "icon": "search",
       "label": "PublishReuseService",
-      "sublabel": "cross-channel hash + sim"
+      "sublabel": "cross-channel hash + sim",
+      "explanation": "Matches similar Shorts/Long topics and logs reuse events without duplicating media blobs.",
+      "href": "studio_catalog_modules.html",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/publish/reuse.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Publish reuse"
+        }
+      ]
     },
     {
       "id": "cin_svc",
@@ -101,7 +154,17 @@
       "type": "backend",
       "icon": "lock",
       "label": "CinemaCanonReuse",
-      "sublabel": "universe_id scoped"
+      "sublabel": "universe_id scoped",
+      "explanation": "Manages cinema_only canon shot hashing, flashback lookup, and safe episode asset reuse.",
+      "href": "studio_catalog_modules.html",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/application/cinema/canon_reuse.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Cinema canon reuse"
+        }
+      ]
     },
     {
       "id": "db",
@@ -110,7 +173,34 @@
       "type": "database",
       "icon": "database",
       "label": "clawupload_studio.db",
-      "sublabel": "14 tables \u00b7 3 migrations"
+      "sublabel": "14 tables \u00b7 3 migrations",
+      "explanation": "14-table SQLite database at output/clawupload_studio.db (isolated to memory:// during pytest).",
+      "drilldowns": [
+        {
+          "href": "storage_and_database_schema.html",
+          "label": "14-Table SQLite ERD",
+          "diagram_type": "erd"
+        },
+        {
+          "href": "storage_engines_and_persistence.html",
+          "label": "All Storage Engines",
+          "diagram_type": "architecture"
+        }
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "SQLite connection"
+        },
+        {
+          "path": "app/services/studio_catalog/migrations/001_initial.sql",
+          "line": 1,
+          "end_line": 18,
+          "label": "Initial DDL"
+        }
+      ]
     },
     {
       "id": "blobs",
@@ -119,7 +209,16 @@
       "type": "database",
       "icon": "bucket",
       "label": "media_blobs Archive",
-      "sublabel": "output/archive/blobs/ SHA-256"
+      "sublabel": "output/archive/blobs/ SHA-256",
+      "explanation": "Content-addressed archive tracking file hashes, MIME types, sizes, and cross-vertical bridge audits.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/migrations/002_vertical_blob_bridge_audit.sql",
+          "line": 1,
+          "end_line": 2,
+          "label": "Bridge audit DDL"
+        }
+      ]
     },
     {
       "id": "router",
@@ -128,7 +227,17 @@
       "type": "backend",
       "icon": "gateway",
       "label": "studio_media.router",
-      "sublabel": "resolve_visual_backend"
+      "sublabel": "resolve_visual_backend",
+      "explanation": "Unified media generation spine dispatching image/video/audio requests to OpenRouter, Colab Hub, or ComfyUI.",
+      "href": "runpod_and_compute_hub_modules.html",
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "studio_media.router"
+        }
+      ]
     },
     {
       "id": "or_b",
@@ -137,7 +246,16 @@
       "type": "cloud",
       "icon": "ai",
       "label": "OpenRouter Backend",
-      "sublabel": "seedance-2.5 \u00b7 gemini-3.1"
+      "sublabel": "seedance-2.5 \u00b7 gemini-3.1",
+      "explanation": "API backend for instant stills, clips, and TTS failover with zero GPU warm-up time.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "OpenRouter backend"
+        }
+      ]
     },
     {
       "id": "hub_b",
@@ -146,7 +264,16 @@
       "type": "cloud",
       "icon": "sync",
       "label": "Colab Hub Backend",
-      "sublabel": "Drive mailbox failover"
+      "sublabel": "Drive mailbox failover",
+      "explanation": "Optional Google Colab Drive-mailbox backend for free T4/TPU or Pro L4/A100 batch work.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/colab_hub.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ColabHub backend"
+        }
+      ]
     },
     {
       "id": "comfy_b",
@@ -155,7 +282,16 @@
       "type": "cloud",
       "icon": "tool",
       "label": "ComfyUI Backend",
-      "sublabel": "HTTP /prompt /view"
+      "sublabel": "HTTP /prompt /view",
+      "explanation": "Localhost ComfyUI workflow runner used inside ephemeral RunPod Spot GPUs.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/comfyui.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ComfyUI backend"
+        }
+      ]
     }
   ],
   "cards": [

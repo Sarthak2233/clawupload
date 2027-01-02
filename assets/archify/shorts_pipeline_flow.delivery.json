@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "b88f7bb0-9286-416e-8590-1df3fad8ee3c",
+  "receiptId": "58eee2c6-dd15-4d38-bb5e-0138912ca83b",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/shorts_pipeline_flow.workflow.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/shorts_pipeline_flow.html",
   "specification": {
-    "sha256": "ed990962f1b82d248928418d605f3604dd7913b77c06e51ccbffc18c9838b7ce",
-    "bytes": 3991
+    "sha256": "37a180454558ff4ad45e29c4ef09a1c94c180744284d5e60514e94869fbda749",
+    "bytes": 7217
   },
   "artifact": {
-    "sha256": "ba337dc8bac02d49b0b964f6507240f4f217d78804314b07f2995cda7625c011",
-    "bytes": 873346
+    "sha256": "494bf518eb35395e8ec80492b0507f1471c05a7dc7003c6fc99729f8ceaf4134",
+    "bytes": 877051
   }
 }

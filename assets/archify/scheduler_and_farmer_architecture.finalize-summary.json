@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/scheduler_and_farmer_architecture.architecture.json",
+    "sha256": "45cf2775c1a632b064b3b8e1d9af5a96a85710e7b96966f08c9eebdd2627c499",
+    "bytes": 3143
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/scheduler_and_farmer_architecture.html",
+    "sha256": "1a8db8a19746d4a863e3a056a57ab0ea3b3590c7d1ce622b2054a0b51fa63509",
+    "bytes": 876629
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/scheduler_and_farmer_architecture.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/scheduler_and_farmer_architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/scheduler_and_farmer_architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3249,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "from": "ui",
+            "to": "state",
+            "label": "PUT /v1/scheduler",
+            "collectionIndex": 0,
+            "artifactIndex": 1
+          },
+          "bends": 2,
+          "stretch": 1.4
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "ui → state needs 2 bends. If the detour is confusing, move node ui or state to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

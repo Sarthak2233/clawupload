@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "90ddd093-2780-4496-951f-af3af44be11a",
+  "receiptId": "c6db8ad7-fb3c-45f1-adb1-1ba6e7cfed9e",
   "status": "current",
   "command": "deliver",
   "type": "lifecycle",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_batch_lifecycle.lifecycle.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/runpod_batch_lifecycle.html",
   "specification": {
-    "sha256": "7812ad8c40bc14f2dea50dadb5d8bcf0982279fc5eb63c9e7fcdacd77484d66a",
-    "bytes": 3688
+    "sha256": "23428d810ddf453c870cc8ce066be2b116f4dc1d6215e00a58fe3936dbc454b6",
+    "bytes": 6965
   },
   "artifact": {
-    "sha256": "04e1b9a1565a4ba2f2712aa24a96873937a7ce73250f3d8c57737345518f1250",
-    "bytes": 863482
+    "sha256": "a4806cc6f6d871d26170cd15dffa170795801089de194f2ef0ab8536c782e8e3",
+    "bytes": 866691
   }
 }

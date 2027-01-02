@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "04ed20b5-f096-4caa-97ad-50de3009219c",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+  "specification": {
+    "sha256": "7e9a0f05d59afc7fe9fafdbe81565d14d96de8a1dc987efe805804c84137ab16",
+    "bytes": 3085
+  },
+  "artifact": {
+    "sha256": "45453c8105d026010294b4f5f58f2b058b2a2bab747f3dee6f7693d53e70999d",
+    "bytes": 2408590
+  },
+  "explainer": {
+    "preparedSha256": "c056f99333b0598137c83bf6402b534e6f8638c7918453c2382aeb59454a1e77",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "rp_boot",
+        "path": "docker/runpod_worker/bootstrap.sh",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "b3d48e67cb93e45c924cf795a562aa943c4c3cda905bbc0a5c530e526318e81b",
+        "bytes": 653
+      },
+      {
+        "kind": "repository",
+        "id": "r2_guard",
+        "path": "app/services/runpod/r2_mailbox.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "7cd0ce152a7d9802d60b93c62e5d099a985353f7e32ce0080594a0ec8a086631",
+        "bytes": 784
+      },
+      {
+        "kind": "repository",
+        "id": "price_src",
+        "path": "app/utils/openrouter_pricing.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "82e6cebc87efd36e439e4cae2fc29f90bf40075ccf409caff7aa5ed89c399778",
+        "bytes": 540
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "topo-arch",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/distributed_gpu_topology.architecture.json",
+        "relativePath": "candidates/distributed_gpu_topology.architecture.json",
+        "sha256": "915dd2f581453db5eeedbed752889d716462ce82594e55cc2193c4ee559dcdf0",
+        "bytes": 9942
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "rp-lc",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/runpod_batch_lifecycle.lifecycle.json",
+        "relativePath": "candidates/runpod_batch_lifecycle.lifecycle.json",
+        "sha256": "23428d810ddf453c870cc8ce066be2b116f4dc1d6215e00a58fe3936dbc454b6",
+        "bytes": 6965
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "story-df",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/ai_storytelling_matrix.dataflow.json",
+        "relativePath": "candidates/ai_storytelling_matrix.dataflow.json",
+        "sha256": "6d92ba4819603385b8db1723f277c52935ad05f9a77de4f4f4d9cfe2d55079d5",
+        "bytes": 7844
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "voice-df",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/unified_voice_and_pricing_routing.dataflow.json",
+        "relativePath": "candidates/unified_voice_and_pricing_routing.dataflow.json",
+        "sha256": "849ddff246fdbb308486569ced5ece97ae7079a7d1522da4cbe61a1a837175f9",
+        "bytes": 7855
+      }
+    ]
+  }
+}

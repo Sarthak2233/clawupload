@@ -1,0 +1,126 @@
+{
+  "version": 2,
+  "title": "Cinema Story Format, Sequel Memory & Release Gate \u2014 Guided Walkthrough",
+  "intro": "Step through Cinema Story Format, Sequel Memory & Release Gate from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Creator UI",
+      "points": [
+        {
+          "anchor": "create_uni",
+          "title": "Create Universe",
+          "text": "When creating a universe, choose its story_format: standalone (1 complete movie), limited_series (fixed N parts), or episodic (open-ended ongoing series).",
+          "caption": "format & owner",
+          "code": {
+            "node": "create_uni",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "review",
+          "title": "Edit Draft",
+          "text": "Edit and polish the drafted screenplay via PUT /script before releasing it to expensive media generation.",
+          "caption": "PUT /script",
+          "via": "edge:3",
+          "code": {
+            "node": "review",
+            "source": 0,
+            "fromLine": 640,
+            "toLine": 656
+          }
+        },
+        {
+          "anchor": "release",
+          "title": "Release Gate",
+          "text": "Explicit Release-to-Production Gate (POST /release) locks the approved script and enforces ownership (403) and format/completion guards (409).",
+          "caption": "409 lock",
+          "via": "edge:6",
+          "code": {
+            "node": "release",
+            "source": 0,
+            "fromLine": 636,
+            "toLine": 652
+          }
+        },
+        {
+          "anchor": "extend",
+          "title": "Extend +1",
+          "text": "Explicitly grants +1 extra part via POST /v1/cinema/universes/{id}/extend when you decide to turn a finished story into a sequel.",
+          "caption": "POST /extend",
+          "via": "edge:0",
+          "code": {
+            "node": "extend",
+            "source": 0,
+            "fromLine": 636,
+            "toLine": 646
+          }
+        }
+      ]
+    },
+    {
+      "title": "CPU Draft",
+      "points": [
+        {
+          "anchor": "prepare",
+          "title": "Prepare Draft",
+          "text": "Generates the next episode draft injecting episode_log.yaml history and remaining planned part count directly into the Screenwriter prompt.",
+          "caption": "last 3 recaps",
+          "via": "edge:1",
+          "code": {
+            "node": "prepare",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Production",
+      "points": [
+        {
+          "anchor": "render",
+          "title": "Render Episode",
+          "text": "Executes the Cinema render pipeline only after the Release Gate passes, reusing canon cast portraits, voice seeds, and location plates.",
+          "caption": "edited disk files",
+          "via": "edge:4",
+          "code": {
+            "node": "render",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "log_ep",
+          "title": "Episode Log",
+          "text": "Appends a concise continuity summary of what happened (deaths, reveals, cliffhangers, cast changes) to episode_log.yaml for future sequels.",
+          "caption": "episode_log.yaml",
+          "via": "edge:5",
+          "code": {
+            "node": "log_ep",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "complete",
+          "title": "Mark Completed",
+          "text": "Marks a standalone or final limited_series part as completed so accidental extra episodes are blocked (HTTP 409).",
+          "caption": "part N of N",
+          "via": "edge:2",
+          "code": {
+            "node": "complete",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 10
+          }
+        }
+      ]
+    }
+  ]
+}

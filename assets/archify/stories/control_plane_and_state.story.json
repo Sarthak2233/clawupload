@@ -1,0 +1,176 @@
+{
+  "version": 2,
+  "title": "Unified Control Plane, Routing & Secret Precedence \u2014 Guided Walkthrough",
+  "intro": "Step through Unified Control Plane, Routing & Secret Precedence from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "pwa_cfg",
+          "title": "Settings (4 Tabs)",
+          "text": "The unified 4-tab Settings screen groups Routing, Voice, Models, and Defaults in one place so you don't have to hunt across disconnected pages.",
+          "caption": "Compute \u00b7 Voice \u00b7 Content \u00b7 Safety",
+          "code": {
+            "node": "pwa_cfg",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "routing_ui",
+          "title": "ComputeRoutingPanel",
+          "text": "Lets you pick one of 4 routing presets (default: budget_batch_runpod) or override individual task backends while seeing live precedence tags.",
+          "caption": "4 presets \u00b7 8 tasks",
+          "via": "c1",
+          "code": {
+            "node": "routing_ui",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "secrets_ui",
+          "title": "Secrets Screen",
+          "text": "Shows redacted presence badges (configured vs missing) and lets you save per-channel API keys, OAuth JSON, and RunPod/R2 keys safely without echoing secrets back.",
+          "caption": "YT \u00b7 OR \u00b7 RunPod \u00b7 R2",
+          "code": {
+            "node": "secrets_ui",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "api_cfg",
+          "title": "Control API /v1",
+          "text": "Exposes /v1/* endpoints to read effective config, save studio state, switch presets, and inspect live pricing estimates.",
+          "caption": "config \u00b7 channels \u00b7 scheduler",
+          "via": "c2",
+          "code": {
+            "node": "api_cfg",
+            "source": 0,
+            "fromLine": 25,
+            "toLine": 41
+          }
+        }
+      ]
+    },
+    {
+      "title": "Single Precedence: .env > Channel > Global > Default",
+      "points": [
+        {
+          "anchor": "env",
+          "title": ".env Fallback",
+          "text": "Environment variables sit at the very top of precedence (env override > channel profile > active preset > YAML default) so emergency or CI overrides always win.",
+          "caption": "Read-only host overrides",
+          "code": {
+            "node": "env",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "presets",
+          "title": "routing_presets.py",
+          "text": "Defines the 4 canonical routing presets mapping all 8 task types (llm, critic, image, video, voice, lipsync, transcribe, repair) in one file.",
+          "caption": "Maps to legacy flags",
+          "via": "c5",
+          "code": {
+            "node": "presets",
+            "source": 0,
+            "fromLine": 121,
+            "toLine": 137
+          }
+        },
+        {
+          "anchor": "eff",
+          "title": "effective_config.py",
+          "text": "The single source of truth that compiles unified compute routes into every legacy flag so CLI, API, and pipelines always agree on which model and backend run.",
+          "caption": "Allowlist + provenance",
+          "via": "c4",
+          "code": {
+            "node": "eff",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "state",
+          "title": "studio_state.json",
+          "text": "Persists active preset, global voice engine, farmer toggle, and per-channel profile overrides in output/studio_state.json.",
+          "caption": "Global + channel_profiles",
+          "via": "c6",
+          "code": {
+            "node": "state",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Isolated Per-Channel Execution",
+      "points": [
+        {
+          "anchor": "sched",
+          "title": "Shorts Farmer",
+          "text": "Reads studio_state.json to decide whether the autonomous Shorts Farmer should enqueue scheduled uploads for each channel.",
+          "caption": "15s poll \u00b7 manual default",
+          "via": "c8",
+          "code": {
+            "node": "sched",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "worker",
+          "title": "run_worker.py",
+          "text": "Launches pipeline jobs as isolated subprocesses so environment overrides and credentials never contaminate the FastAPI server process.",
+          "caption": "Scoped subprocess",
+          "via": "c9",
+          "code": {
+            "node": "worker",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "proc_env",
+          "title": "build_channel_env",
+          "text": "Builds the exact per-channel subprocess environment dictionary from output/channels/<CH>/ with read-only root/.env fallback.",
+          "caption": "Strips foreign tokens",
+          "via": "c10",
+          "code": {
+            "node": "proc_env",
+            "source": 0,
+            "fromLine": 426,
+            "toLine": 442
+          }
+        },
+        {
+          "anchor": "ch_creds",
+          "title": "output/channels/<CH>/",
+          "text": "Isolated folder per channel holding OAuth secrets, OpenRouter key, RunPod/R2 JSON (mode 0600), optional env.json, and playlists.yaml.",
+          "caption": "runpod_r2.json (0600)",
+          "via": "c3",
+          "code": {
+            "node": "ch_creds",
+            "source": 0,
+            "fromLine": 231,
+            "toLine": 247
+          }
+        }
+      ]
+    }
+  ]
+}

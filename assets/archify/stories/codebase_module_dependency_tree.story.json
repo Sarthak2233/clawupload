@@ -1,0 +1,292 @@
+{
+  "version": 2,
+  "title": "ClawUpload Codebase Module Dependency Tree \u2014 Guided Walkthrough",
+  "intro": "Step through ClawUpload Codebase Module Dependency Tree from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Part 1: clawupload/",
+      "points": [
+        {
+          "anchor": "root",
+          "title": "clawupload/",
+          "text": "clawupload/: Repository root",
+          "caption": "Repository root",
+          "action": "relation"
+        },
+        {
+          "anchor": "app",
+          "title": "app/",
+          "text": "app/: Layered Python backend",
+          "caption": "Layered Python backend",
+          "action": "relation",
+          "code": {
+            "node": "app",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_cli",
+          "title": "cli/",
+          "text": "cli/: main.py (./run.sh)",
+          "caption": "main.py (./run.sh)",
+          "action": "relation",
+          "code": {
+            "node": "app_cli",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_api",
+          "title": "control_api/",
+          "text": "control_api/: main.py \u00b7 run_worker.py",
+          "caption": "main.py \u00b7 run_worker.py",
+          "action": "relation",
+          "code": {
+            "node": "app_api",
+            "source": 0,
+            "fromLine": 25,
+            "toLine": 41
+          }
+        },
+        {
+          "anchor": "app_sched",
+          "title": "scheduler/",
+          "text": "scheduler/: main \u00b7 scheduler \u00b7 policy",
+          "caption": "main \u00b7 scheduler \u00b7 policy",
+          "action": "relation",
+          "code": {
+            "node": "app_sched",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_pipes",
+          "title": "pipelines/",
+          "text": "pipelines/: shorts \u00b7 long \u00b7 movie",
+          "caption": "shorts \u00b7 long \u00b7 movie",
+          "action": "relation",
+          "code": {
+            "node": "app_pipes",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "app_services",
+          "title": "services/ (16)",
+          "text": "services/ (16): Domain & adapter packages",
+          "caption": "Domain & adapter packages",
+          "action": "relation"
+        },
+        {
+          "anchor": "svc_audio",
+          "title": "audio/",
+          "text": "audio/: voice_gen \u00b7 cache \u00b7 tts",
+          "caption": "voice_gen \u00b7 cache \u00b7 tts",
+          "action": "relation",
+          "code": {
+            "node": "svc_audio",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_cinema",
+          "title": "cinema/",
+          "text": "cinema/: 22 modules \u00b7 assembler",
+          "caption": "22 modules \u00b7 assembler",
+          "action": "relation",
+          "code": {
+            "node": "svc_cinema",
+            "source": 0,
+            "fromLine": 270,
+            "toLine": 286
+          }
+        },
+        {
+          "anchor": "svc_compute_hub",
+          "title": "compute_hub/",
+          "text": "compute_hub/: Colab Drive client",
+          "caption": "Colab Drive client",
+          "action": "relation",
+          "code": {
+            "node": "svc_compute_hub",
+            "source": 0,
+            "fromLine": 312,
+            "toLine": 324
+          }
+        },
+        {
+          "anchor": "svc_content",
+          "title": "content/",
+          "text": "content/: scripts \u00b7 topics \u00b7 curator",
+          "caption": "scripts \u00b7 topics \u00b7 curator",
+          "action": "relation",
+          "code": {
+            "node": "svc_content",
+            "source": 0,
+            "fromLine": 84,
+            "toLine": 99
+          }
+        }
+      ]
+    },
+    {
+      "title": "Part 2: control_plane/",
+      "points": [
+        {
+          "anchor": "svc_control_plane",
+          "title": "control_plane/",
+          "text": "control_plane/: presets \u00b7 graph_inspector",
+          "caption": "presets \u00b7 graph_inspector",
+          "action": "relation",
+          "code": {
+            "node": "svc_control_plane",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_media",
+          "title": "media/",
+          "text": "media/: image_gen \u00b7 music \u00b7 prompts",
+          "caption": "image_gen \u00b7 music \u00b7 prompts",
+          "action": "relation",
+          "code": {
+            "node": "svc_media",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_observability",
+          "title": "observability/",
+          "text": "observability/: run_trace.py (JSONL/OTel)",
+          "caption": "run_trace.py (JSONL/OTel)",
+          "action": "relation",
+          "code": {
+            "node": "svc_observability",
+            "source": 0,
+            "fromLine": 201,
+            "toLine": 217
+          }
+        },
+        {
+          "anchor": "svc_harness",
+          "title": "production_harness/",
+          "text": "production_harness/: CrewGraph \u00b7 ReviewLoop",
+          "caption": "CrewGraph \u00b7 ReviewLoop",
+          "action": "relation",
+          "code": {
+            "node": "svc_harness",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_queue",
+          "title": "queue/",
+          "text": "queue/: tasks.py (Celery)",
+          "caption": "tasks.py (Celery)",
+          "action": "relation",
+          "code": {
+            "node": "svc_queue",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_runpod",
+          "title": "runpod/",
+          "text": "runpod/: api_client \u00b7 r2 \u00b7 watchdog",
+          "caption": "api_client \u00b7 r2 \u00b7 watchdog",
+          "action": "relation",
+          "code": {
+            "node": "svc_runpod",
+            "source": 0,
+            "fromLine": 158,
+            "toLine": 174
+          }
+        },
+        {
+          "anchor": "svc_storage",
+          "title": "storage/",
+          "text": "storage/: channel_credentials (0600)",
+          "caption": "channel_credentials (0600)",
+          "action": "relation",
+          "code": {
+            "node": "svc_storage",
+            "source": 0,
+            "fromLine": 231,
+            "toLine": 247
+          }
+        },
+        {
+          "anchor": "svc_catalog",
+          "title": "studio_catalog/",
+          "text": "studio_catalog/: api.py boundary \u00b7 9 repos",
+          "caption": "api.py boundary \u00b7 9 repos",
+          "action": "relation",
+          "code": {
+            "node": "svc_catalog",
+            "source": 0,
+            "fromLine": 37,
+            "toLine": 53
+          }
+        },
+        {
+          "anchor": "svc_studio_media",
+          "title": "studio_media/",
+          "text": "studio_media/: router \u00b7 OR \u00b7 Colab \u00b7 Comfy",
+          "caption": "router \u00b7 OR \u00b7 Colab \u00b7 Comfy",
+          "action": "relation",
+          "code": {
+            "node": "svc_studio_media",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_universe",
+          "title": "universe/",
+          "text": "universe/: registry \u00b7 series \u00b7 memory",
+          "caption": "registry \u00b7 series \u00b7 memory",
+          "action": "relation",
+          "code": {
+            "node": "svc_universe",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "svc_video",
+          "title": "video/",
+          "text": "video/: composer \u00b7 effects \u00b7 subs",
+          "caption": "composer \u00b7 effects \u00b7 subs",
+          "action": "relation",
+          "code": {
+            "node": "svc_video",
+            "source": 0,
+            "fromLine": 122,
+            "toLine": 138
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "version": 2,
+  "title": "RunPod, Compute Hub & Studio Media Service Modules \u2014 Guided Walkthrough",
+  "intro": "Step through RunPod, Compute Hub & Studio Media Service Modules from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "RunPod Ephemeral (app/services/runpod/ \u00b7 volumeInGb=0)",
+      "points": [
+        {
+          "anchor": "rp_watchdog",
+          "title": "RunPod Watchdog",
+          "text": "Protects your cloud wallet by capping each GPU pod's runtime and dollar spend, then terminating it automatically on limit or drain. Technical module: app/services/runpod/watchdog.py defines RunPodWatchdog and build_default_watchdog(). Forces volume_in_gb=0 on PodSpec, keeps an atomic session spend ledger, and calls terminate_pod() via check_and_enforce().",
+          "caption": "watchdog.py",
+          "code": {
+            "node": "rp_watchdog",
+            "source": 0,
+            "fromLine": 192,
+            "toLine": 208
+          }
+        },
+        {
+          "anchor": "rp_api_client",
+          "title": "RunPod API Client",
+          "text": "Talks exclusively to RunPod REST API v2 and blocks stopping an ephemeral pod so you never pay idle disk charges. Technical module: app/services/runpod/api_client.py defines RunPodApiError, PodSpec, load_runpod_profiles(), pick_gpu_candidate(), and RunPodApiClient. Invariant: stop_pod() raises ValueError for ephemeral pods; terminate_pod() calls DELETE /v2/pods/{id}.",
+          "caption": "api_client.py (REST v2)",
+          "via": "r1",
+          "code": {
+            "node": "rp_api_client",
+            "source": 0,
+            "fromLine": 186,
+            "toLine": 200
+          }
+        },
+        {
+          "anchor": "rp_planner_bridge",
+          "title": "Batch Planner & Bridge",
+          "text": "Groups pending GPU jobs by stage so each model loads once without VRAM thrashing, then enqueues full drafts or dirty-shot repairs to the mailbox. Technical modules: app/services/runpod/batch_planner.py (sort_jobs_by_stage, BatchPlan, build_batch_plan) and app/services/runpod/producer_bridge.py (enqueue_movie_batch, sync_movie_outputs).",
+          "caption": "batch_planner \u00b7 producer_bridge",
+          "code": {
+            "node": "rp_planner_bridge",
+            "source": 0,
+            "fromLine": 40,
+            "toLine": 56
+          }
+        },
+        {
+          "anchor": "rp_r2_mailbox",
+          "title": "R2 & Local Mailbox",
+          "text": "Transfers job specs and rendered clips through zero-egress Cloudflare R2 or a local directory while rejecting any secret keys inside manifests. Technical module: app/services/runpod/r2_mailbox.py defines SecretInMailboxError, MailboxProtocol, LocalMailbox (degrades to writable=False on PermissionError so polling never 500s), R2Mailbox, and build_mailbox().",
+          "caption": "r2_mailbox.py",
+          "via": "r2",
+          "code": {
+            "node": "rp_r2_mailbox",
+            "source": 0,
+            "fromLine": 28,
+            "toLine": 40
+          }
+        }
+      ]
+    },
+    {
+      "title": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "points": [
+        {
+          "anchor": "hub_models",
+          "title": "Hub Models",
+          "text": "Defines the shared JSON records passed through the Google Drive mailbox between the host and an optional free Colab worker. Technical module: app/services/compute_hub/models.py defines utc_now_iso(), HubHeartbeat (online, gpu, accelerator, vram_gb, capabilities), HubJob, and HubResult.",
+          "caption": "compute_hub/models.py",
+          "code": {
+            "node": "hub_models",
+            "source": 0,
+            "fromLine": 16,
+            "toLine": 30
+          }
+        },
+        {
+          "anchor": "hub_client",
+          "title": "Hub Mailbox Client",
+          "text": "Sends and polls zero-tunnel Colab jobs over Drive with strict secret checks, honoring TPU task limits and defaulting enqueue_if_offline=False. Technical module: app/services/compute_hub/client.py defines SecretInManifestError, hub_enabled(), skip_local_ai(), failover_to_openrouter(), budget_mode(), tpu_media_policy(), tts_engine(), and ComputeHubClient.",
+          "caption": "compute_hub/client.py",
+          "via": "r5",
+          "code": {
+            "node": "hub_client",
+            "source": 0,
+            "fromLine": 50,
+            "toLine": 60
+          }
+        },
+        {
+          "anchor": "hub_llm_hook",
+          "title": "Hub LLM Hook",
+          "text": "Lets scripts optionally try the free Colab GPU/TPU for LLM text first, then immediately fall back to OpenRouter if Colab is offline or unrouted. Technical module: app/services/compute_hub/llm_hook.py defines try_hub_llm(), recording every route decision through services.observability.run_trace.emit_route_decision().",
+          "caption": "compute_hub/llm_hook.py",
+          "code": {
+            "node": "hub_llm_hook",
+            "source": 0,
+            "fromLine": 15,
+            "toLine": 31
+          }
+        }
+      ]
+    },
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "cloud_targets",
+          "title": "Cloud & Free Compute",
+          "text": "External compute and transit targets reached only over explicit outbound API or mailbox calls\u2014no public control port is exposed on the VPS. RunPod REST API v2 launches ephemeral GPU pods (volumeInGb=0), Cloudflare R2 carries temporary clips (10 GB free tier, $0 egress), and Google Drive syncs optional Colab T4 / TPU v5e-1 jobs.",
+          "caption": "RunPod v2 \u00b7 R2 \u00b7 Colab Drive",
+          "via": "r3"
+        }
+      ]
+    },
+    {
+      "title": "Studio Media Spine (app/services/studio_media/)",
+      "points": [
+        {
+          "anchor": "sm_api",
+          "title": "Studio Media API",
+          "text": "Tiny stable import surface re-exporting the visual backend interface and resolver so Cinema pipelines stay decoupled from vendor implementations. Technical module: app/services/studio_media/api.py exports __all__ = ['VisualBackend', 'resolve_visual_backend'].",
+          "caption": "studio_media/api.py",
+          "code": {
+            "node": "sm_api",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 6
+          }
+        },
+        {
+          "anchor": "sm_protocol",
+          "title": "VisualBackend Protocol",
+          "text": "Defines the shared contract every visual generator must implement so Cinema can swap between OpenRouter, Colab Hub, ComfyUI, and placeholders cleanly. Technical module: app/services/studio_media/protocol.py defines VisualBackend.",
+          "caption": "studio_media/protocol.py",
+          "via": "r9",
+          "code": {
+            "node": "sm_protocol",
+            "source": 0,
+            "fromLine": 6,
+            "toLine": 22
+          }
+        },
+        {
+          "anchor": "sm_router",
+          "title": "Visual Router",
+          "text": "Reads CLAWUPLOAD_CINEMA_VISUAL_BACKEND and picks the active backend, automatically falling back to placeholder stills if an API key is missing. Technical module: app/services/studio_media/router.py defines resolve_visual_backend() dispatching colab_hub, openrouter, comfyui (requires COMFYUI_BASE_URL), or placeholder.",
+          "caption": "studio_media/router.py",
+          "via": "r8",
+          "code": {
+            "node": "sm_router",
+            "source": 0,
+            "fromLine": 17,
+            "toLine": 33
+          }
+        },
+        {
+          "anchor": "sm_placeholder",
+          "title": "Placeholder Backend",
+          "text": "Draws instant $0 offline preview frames when no API key or GPU backend is configured so tests and dry runs stay fast and free. Technical module: app/services/studio_media/placeholder.py defines write_placeholder_still() and PlaceholderVisualBackend.",
+          "caption": "studio_media/placeholder.py",
+          "via": "r10",
+          "code": {
+            "node": "sm_placeholder",
+            "source": 0,
+            "fromLine": 31,
+            "toLine": 47
+          }
+        },
+        {
+          "anchor": "sm_openrouter",
+          "title": "OpenRouter Visual",
+          "text": "Calls the shared publish OpenRouter image and video generators for Cinema stills and clips when routed to the API lane. Technical module: app/services/studio_media/openrouter.py defines OpenRouterVisualBackend, falling back to write_placeholder_still() if OPENROUTER_API_KEY is absent.",
+          "caption": "studio_media/openrouter.py",
+          "via": "r11",
+          "code": {
+            "node": "sm_openrouter",
+            "source": 0,
+            "fromLine": 13,
+            "toLine": 29
+          }
+        },
+        {
+          "anchor": "sm_colab_hub",
+          "title": "Colab Hub Visual",
+          "text": "Submits Cinema still and clip jobs to the free Colab mailbox first and fails over seamlessly to OpenRouter or placeholder if Colab is offline or times out. Technical module: app/services/studio_media/colab_hub.py defines ColabHubVisualBackend wrapping ComputeHubClient with allow_failover from failover_to_openrouter().",
+          "caption": "studio_media/colab_hub.py",
+          "via": "r12",
+          "code": {
+            "node": "sm_colab_hub",
+            "source": 0,
+            "fromLine": 22,
+            "toLine": 38
+          }
+        },
+        {
+          "anchor": "sm_comfyui",
+          "title": "ComfyUI Visual",
+          "text": "Adapter implementing VisualBackend on top of a local or pod-side ComfyUI server (127.0.0.1:8188). Technical module: app/services/studio_media/comfyui.py defines ComfyUIVisualBackend delegating graph injection and polling to comfyui_client.py.",
+          "caption": "studio_media/comfyui.py",
+          "via": "r13",
+          "code": {
+            "node": "sm_comfyui",
+            "source": 0,
+            "fromLine": 6,
+            "toLine": 22
+          }
+        },
+        {
+          "anchor": "sm_comfy_client",
+          "title": "ComfyUI HTTP Client",
+          "text": "Injects prompts into a ComfyUI API workflow template, queues the render, polls for completion, and downloads the first output image. Technical module: app/services/studio_media/comfyui_client.py defines inject_prompt(), queue_prompt(), wait_for_output(), download_first_image(), and generate_still_via_comfy().",
+          "caption": "studio_media/comfyui_client.py",
+          "via": "r16",
+          "code": {
+            "node": "sm_comfy_client",
+            "source": 0,
+            "fromLine": 100,
+            "toLine": 116
+          }
+        }
+      ]
+    }
+  ]
+}

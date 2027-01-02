@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c94e85e0-5946-40a2-9fe9-2612797fcafa",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/scheduler_and_farmer_architecture.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/scheduler_and_farmer_architecture.html",
+  "specification": {
+    "sha256": "6b1b2942fa7f2b0aa1400389111d6a3ab0cd99bae533796ed7cd4a3bf68ce353",
+    "bytes": 6993
+  },
+  "artifact": {
+    "sha256": "1989e65f10c7a28fca0fd3d53d22788603e12ba4b8a6a4d4a4b83bb14c0dfe91",
+    "bytes": 884701
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "version": 2,
+  "title": "Movie Pipeline & Director Re-Edit Architecture (M3\u2013M10+) \u2014 Guided Walkthrough",
+  "intro": "Step through Movie Pipeline & Director Re-Edit Architecture (M3\u2013M10+) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Pre-Prod (GPU OFF)",
+      "points": [
+        {
+          "anchor": "brief",
+          "title": "Brief & Cast",
+          "text": "Compiles the episode brief, universe Look/Sound Bible, story_format, and locked cast before spinning up any LLM crew or GPU.",
+          "caption": "LookBible \u00b7 Mandates",
+          "code": {
+            "node": "brief",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "crew",
+          "title": "Crew Graph",
+          "text": "Runs the 6-node checkpointed CinemaCrewGraph (thread_id=run_id) to write, cast-reconcile, shoot, continuity-check, and cost-estimate the episode.",
+          "caption": "LangGraph \u00b7 6 nodes",
+          "via": "m1",
+          "code": {
+            "node": "crew",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "ledger",
+          "title": "State & Prompts",
+          "text": "Maintains scene_state_ledger.json and compiles continuous reference-locked prompts so characters and environments never drift.",
+          "caption": "Ledger \u00b7 PromptCompiler",
+          "via": "m2",
+          "code": {
+            "node": "ledger",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "gate_a",
+          "title": "Gate A Approval",
+          "text": "Explicit human approval pause (Gate A) before any image, video, lip-sync, or GPU render spend begins.",
+          "caption": "Story \u00b7 Cost Gate",
+          "via": "m3",
+          "code": {
+            "node": "gate_a",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        }
+      ]
+    },
+    {
+      "title": "Render (Cache-Safe)",
+      "points": [
+        {
+          "anchor": "assemble",
+          "title": "Compose Movie",
+          "text": "Renders and caches both scene_XXX.png and scene_XXX.mp4 inside movie_assembler.py, defaulting to director_camera_mode=True (zoom_ratio=0.0) and burn_subtitles=False.",
+          "caption": "I2V chain \u00b7 MuseTalk",
+          "via": "m4",
+          "code": {
+            "node": "assemble",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Director Loop (GPU OFF)",
+      "points": [
+        {
+          "anchor": "critic",
+          "title": "Director Critic",
+          "text": "Launches the 7-node CinemaReviewLoop to critique timing, realism, and continuity across the assembled cut.",
+          "caption": "Frames -> edit_notes",
+          "via": "m6",
+          "code": {
+            "node": "critic",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "patch",
+          "title": "CPU FFmpeg Fix",
+          "text": "Applies $0 local FFmpeg edits to scene_XXX_patched.mp4, preserving every original rendered shot untouched.",
+          "caption": "trim \u00b7 slip \u00b7 grade ($0)",
+          "via": "m7",
+          "code": {
+            "node": "patch",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Blocks / Gates",
+      "points": [
+        {
+          "anchor": "blocked",
+          "title": "Cap / I2V Pause",
+          "text": "Safety pause on budget cap breach or I2VRejectedError (HTTP 400 with allow_t2v_fallback=False) so you never pay for broken T2V fallbacks.",
+          "caption": "blocked_budget_cap",
+          "via": "m5",
+          "code": {
+            "node": "blocked",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "rep_gate",
+          "title": "Repair Gate",
+          "text": "Human Repair Gate (auto_reedit_gpu=False default) before spending GPU budget regenerating dirty_shots.",
+          "caption": "Approve dirty_shots",
+          "via": "m8",
+          "code": {
+            "node": "rep_gate",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

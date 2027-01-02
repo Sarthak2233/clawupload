@@ -1,0 +1,352 @@
+{
+  "title": "Frontend Architecture: Landing Page & 12-Screen Studio PWA Diagram",
+  "viewBox": "0 0 1061 648",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "landing",
+      "label": "Landing Page (/)",
+      "kind": "frontend",
+      "sublabel": "scroll-driven marketing HTML",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "Landing Page (/)",
+        "scroll-drivenmarketing HTML"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:0"
+      ],
+      "sources": [
+        {
+          "path": "client/src/landing/main.ts",
+          "line": 1,
+          "endLine": 18,
+          "label": "Landing script"
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "label": "AppShell (/app/*)",
+      "kind": "frontend",
+      "sublabel": "sidebar, topbar, RunPod pill",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "AppShell (/app/*)",
+        "sidebar, topbar,RunPod pill"
+      ],
+      "incoming": [
+        "edge:0",
+        "edge:1",
+        "edge:5"
+      ],
+      "outgoing": [
+        "edge:2",
+        "edge:3",
+        "edge:4"
+      ],
+      "sources": [
+        {
+          "path": "client/src/components/AppShell.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "AppShell"
+        }
+      ]
+    },
+    {
+      "id": "channel_ctx",
+      "label": "ChannelProvider",
+      "kind": "security",
+      "sublabel": "single active channel state",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "ChannelProvider",
+        "single activechannel state"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:1"
+      ],
+      "sources": [
+        {
+          "path": "client/src/state/channel.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "ChannelProvider"
+        }
+      ]
+    },
+    {
+      "id": "core_screens",
+      "label": "Workspace Screens",
+      "kind": "frontend",
+      "sublabel": "Dashboard, Queues, Create",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "Workspace Screens",
+        "Dashboard,Queues, Create"
+      ],
+      "incoming": [
+        "edge:2"
+      ],
+      "outgoing": [
+        "edge:6"
+      ],
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "Workspace routes"
+        }
+      ]
+    },
+    {
+      "id": "cinema_ui",
+      "label": "Cinema & Workflows",
+      "kind": "frontend",
+      "sublabel": "Cast, Editor, Release, Graphs",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "Cinema & Workflows",
+        "Cast, Editor,Release, Graphs"
+      ],
+      "incoming": [
+        "edge:3"
+      ],
+      "outgoing": [
+        "edge:7"
+      ],
+      "sources": [
+        {
+          "path": "client/src/screens/CinemaScreen.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "CinemaScreen"
+        }
+      ]
+    },
+    {
+      "id": "ops_screens",
+      "label": "Operate & Configure",
+      "kind": "frontend",
+      "sublabel": "Health, Settings, Secrets, Guide",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "Operate & Configure",
+        "Health, Settings,Secrets, Guide"
+      ],
+      "incoming": [
+        "edge:4"
+      ],
+      "outgoing": [
+        "edge:8"
+      ],
+      "sources": [
+        {
+          "path": "client/src/screens/SettingsScreen.tsx",
+          "line": 1,
+          "endLine": 18,
+          "label": "Ops screens"
+        }
+      ]
+    },
+    {
+      "id": "tokens",
+      "label": "Design Tokens CSS",
+      "kind": "database",
+      "sublabel": "Espresso, Parchment, Vermilion",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "Design Tokens CSS",
+        "Espresso,Parchment, Vermilion"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:5"
+      ],
+      "sources": [
+        {
+          "path": "client/src/styles/tokens.css",
+          "line": 1,
+          "endLine": 18,
+          "label": "Brand tokens"
+        }
+      ]
+    },
+    {
+      "id": "api_client",
+      "label": "api/client.ts",
+      "kind": "backend",
+      "sublabel": "Bearer auth + AbortController",
+      "context": "Vite Multi-Page Build (client/dist/)",
+      "details": [
+        "api/client.ts",
+        "Bearer auth +AbortController"
+      ],
+      "incoming": [
+        "edge:6",
+        "edge:7",
+        "edge:8"
+      ],
+      "outgoing": [
+        "edge:9"
+      ],
+      "sources": [
+        {
+          "path": "client/src/api/client.ts",
+          "line": 1,
+          "endLine": 18,
+          "label": "API client"
+        }
+      ]
+    },
+    {
+      "id": "fastapi",
+      "label": "FastAPI (/v1/*)",
+      "kind": "backend",
+      "sublabel": "serves landing, SPA, REST API",
+      "context": "Architecture component",
+      "details": [
+        "FastAPI (/v1/*)",
+        "serves landing,SPA, REST API"
+      ],
+      "incoming": [
+        "edge:9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "endLine": 42,
+          "label": "FastAPI server"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:0",
+      "key": "0",
+      "from": "landing",
+      "to": "shell",
+      "label": "Open Studio CTA",
+      "animated": true
+    },
+    {
+      "id": "edge:1",
+      "key": "1",
+      "from": "channel_ctx",
+      "to": "shell",
+      "label": "active channel",
+      "animated": true
+    },
+    {
+      "id": "edge:2",
+      "key": "2",
+      "from": "shell",
+      "to": "core_screens",
+      "label": "routes",
+      "animated": true
+    },
+    {
+      "id": "edge:3",
+      "key": "3",
+      "from": "shell",
+      "to": "cinema_ui",
+      "label": "routes",
+      "animated": true
+    },
+    {
+      "id": "edge:4",
+      "key": "4",
+      "from": "shell",
+      "to": "ops_screens",
+      "label": "routes",
+      "animated": true
+    },
+    {
+      "id": "edge:5",
+      "key": "5",
+      "from": "tokens",
+      "to": "shell",
+      "label": "CSS variables",
+      "animated": true
+    },
+    {
+      "id": "edge:6",
+      "key": "6",
+      "from": "core_screens",
+      "to": "api_client",
+      "label": "typed calls",
+      "animated": true
+    },
+    {
+      "id": "edge:7",
+      "key": "7",
+      "from": "cinema_ui",
+      "to": "api_client",
+      "label": "typed calls",
+      "animated": true
+    },
+    {
+      "id": "edge:8",
+      "key": "8",
+      "from": "ops_screens",
+      "to": "api_client",
+      "label": "typed calls",
+      "animated": true
+    },
+    {
+      "id": "edge:9",
+      "key": "9",
+      "from": "api_client",
+      "to": "fastapi",
+      "label": "JSON + ?channel=",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Vite Multi-Page Build (client/dist/)",
+      "x": 40,
+      "y": 38,
+      "width": 999,
+      "height": 400
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "Pages & UI"
+    },
+    {
+      "kind": "backend",
+      "label": "API Client & Server"
+    },
+    {
+      "kind": "database",
+      "label": "Brand & State"
+    },
+    {
+      "kind": "security",
+      "label": "Auth & Scope"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "0fdb7773-db51-471e-9d54-61508931de78",
+  "receiptId": "ca500cca-5fed-44e1-937e-9a0619253bd7",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/system_overview.architecture.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/system_overview.html",
   "specification": {
-    "sha256": "efd96223f2c661781d74426d553a24cb5dcadb7db8a8d774ffb055a789c3c783",
-    "bytes": 6919
+    "sha256": "c073595e5b49fc4e3649b41a13f8ac0011674c07016a72e028012db4a7472893",
+    "bytes": 17773
   },
   "artifact": {
-    "sha256": "4149e787e4e7a101432b6b7baa430da1da1acd272ffe79ed3b19a1a8517f7608",
-    "bytes": 898488
+    "sha256": "680b9a3711734c6e14d77f5846904a61516c9aa224b9285641869a8a0a7005ef",
+    "bytes": 916525
   }
 }

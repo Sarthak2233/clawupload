@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "0e04d181-a839-44f5-b32f-5a44027d5ff2",
+  "receiptId": "95714f27-b32f-4cfa-890b-ccf51a3d42b9",
   "status": "current",
   "command": "deliver",
   "type": "tree",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/assets_and_media_routing.tree.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/assets_and_media_routing.html",
   "specification": {
-    "sha256": "cd9762722ac671d3d7e1f9c9ce030b320cb8e5c7228ffd11fc5e9150c6ccf053",
-    "bytes": 3005
+    "sha256": "3644a08632c8979501c900242917cf5df827664901395d38d770b698d8624a0f",
+    "bytes": 5792
   },
   "artifact": {
-    "sha256": "b8f01be6f69547e08650a57dc1fb985a393517f9881f4ae1cbe883e5266ee4e6",
-    "bytes": 875546
+    "sha256": "a8221d27e2b92d54ed0f036342fc00f9dbee2a70bf210a74849ce64db0a10c32",
+    "bytes": 877361
   }
 }

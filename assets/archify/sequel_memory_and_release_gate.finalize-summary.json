@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/sequel_memory_and_release_gate.workflow.json",
+    "sha256": "f687e8a15fe6d3190edbd3489533f01dbf7d0a98903d6f0add56a507972f9247",
+    "bytes": 2742
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/sequel_memory_and_release_gate.html",
+    "sha256": "c6021f11a6049e19cf1c098737ec0a82ed6ad9a2e7af4f6719ec12364aebe012",
+    "bytes": 856804
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/sequel_memory_and_release_gate.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/sequel_memory_and_release_gate.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/sequel_memory_and_release_gate.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5219,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

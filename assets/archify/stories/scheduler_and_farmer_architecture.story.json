@@ -1,0 +1,133 @@
+{
+  "version": 2,
+  "title": "Autonomous Shorts Farmer (Scheduler, Redis & Celery) \u2014 Guided Walkthrough",
+  "intro": "Step through Autonomous Shorts Farmer (Scheduler, Redis & Celery) from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Docker Compose / Always-On CPU Host",
+      "points": [
+        {
+          "anchor": "ui",
+          "title": "Farmer Timer UI",
+          "text": "Control the autonomous Shorts Farmer timer, pause/resume toggle, and per-channel schedule right from the Health & Farmer screen.",
+          "caption": "HealthScreen per-channel",
+          "code": {
+            "node": "ui",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "state",
+          "title": "StudioState JSON",
+          "text": "Stores global farmer on/off state and schedule intervals in output/studio_state.json so restarts remember your toggle.",
+          "caption": "output/studio_state.json",
+          "via": "edge:0",
+          "code": {
+            "node": "state",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "sched",
+          "title": "StudioScheduler",
+          "text": "APScheduler process ticks periodically, reading channel policies and enqueueing Shorts jobs into Redis without blocking API requests.",
+          "caption": "APScheduler 15s sync loop",
+          "via": "edge:1",
+          "code": {
+            "node": "sched",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "policy",
+          "title": "Schedule Policy",
+          "text": "Calculates allowed posting windows, jitter, and per-channel daily caps so uploads never spam YouTube.",
+          "caption": "window, cap, keep-alive",
+          "code": {
+            "node": "policy",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "hb",
+          "title": "Heartbeat File",
+          "text": "Writes a lightweight heartbeat timestamp so the Health screen knows immediately if the scheduler daemon stopped.",
+          "caption": "scheduler_heartbeat.json",
+          "via": "edge:3",
+          "code": {
+            "node": "hb",
+            "source": 0,
+            "fromLine": 19,
+            "toLine": 35
+          }
+        },
+        {
+          "anchor": "redis",
+          "title": "Redis Broker",
+          "text": "Message broker decoupling scheduled ticks from slow FFmpeg video rendering jobs.",
+          "caption": "redis:7-alpine (:6379)",
+          "via": "edge:4",
+          "code": {
+            "node": "redis",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "worker",
+          "title": "Celery Worker",
+          "text": "Celery worker picks queued Shorts jobs and invokes the deterministic pipeline isolated per channel.",
+          "caption": "run_shorts_pipeline_task",
+          "via": "edge:5",
+          "code": {
+            "node": "worker",
+            "source": 0,
+            "fromLine": 20,
+            "toLine": 36
+          }
+        },
+        {
+          "anchor": "subproc",
+          "title": "Shorts Pipeline",
+          "text": "Runs the deterministic 9:16 Shorts pipeline using that channel's own topics, credentials, and playlist overrides.",
+          "caption": "isolated channel env",
+          "via": "edge:6",
+          "code": {
+            "node": "subproc",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "yt",
+          "title": "YouTube Data v3",
+          "text": "Publishes finished Shorts via YouTube Data API v3 using the target channel's isolated OAuth token.",
+          "caption": "OAuth upload + playlist",
+          "via": "edge:7",
+          "code": {
+            "node": "yt",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    }
+  ]
+}

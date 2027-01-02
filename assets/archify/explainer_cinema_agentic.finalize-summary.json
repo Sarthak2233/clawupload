@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+    "sha256": "c8b74df9cec0a5694a3540ac8740ea59b808bef4678e1539cf794842652103f1",
+    "bytes": 3932
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+    "sha256": "cc6b0e1f4c830a347723f45e2beafc9e980398658a297fb853771ca21b51630a",
+    "bytes": 2311340
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 639,
+        "component": "lg-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"POST /message\" is 9.18px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1000,
+        "component": "cast-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"POST /message\" is 9.18px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1000,
+        "component": "cast-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "cast-wf",
+          "minimum": 9.180288461538462,
+          "body": 14.5,
+          "ratio": 0.6331233421750663,
+          "smallest": {
+            "text": "POST /message",
+            "size": 9.180288461538462
+          },
+          "rect": {
+            "width": 1182,
+            "height": 417.703125
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "417.703px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1288,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "26 46 1030 364",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1249.65625,
+            "bottom": 1667.359375,
+            "width": 1182,
+            "height": 417.703125
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "chat",
+              "left": 74.26472473144531,
+              "right": 207.37890625,
+              "top": 1303.5904541015625,
+              "bottom": 1363.2623291015625,
+              "width": 133.1141815185547,
+              "height": 59.671875
+            },
+            {
+              "id": "review",
+              "left": 427.7058410644531,
+              "right": 570.0003051757812,
+              "top": 1303.5904541015625,
+              "bottom": 1363.2623291015625,
+              "width": 142.29446411132812,
+              "height": 59.671875
+            },
+            {
+              "id": "propose",
+              "left": 244.10006713867188,
+              "right": 390.98468017578125,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 146.88461303710938,
+              "height": 59.671875
+            },
+            {
+              "id": "lock",
+              "left": 606.721435546875,
+              "right": 749.0159301757812,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 142.29449462890625,
+              "height": 59.671875
+            },
+            {
+              "id": "reconcile",
+              "left": 1040.031005859375,
+              "right": 1205.2762451171875,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 165.2452392578125,
+              "height": 59.671875
+            },
+            {
+              "id": "yaml",
+              "left": 590.6559448242188,
+              "right": 765.0814208984375,
+              "top": 1588.179443359375,
+              "bottom": 1647.851318359375,
+              "width": 174.42547607421875,
+              "height": 59.671875
+            },
+            {
+              "id": "ledger",
+              "left": 851.8351440429688,
+              "right": 1003.3098754882812,
+              "top": 1588.179443359375,
+              "bottom": 1647.851318359375,
+              "width": 151.4747314453125,
+              "height": 59.671875
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1000,
+        "component": "cast-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "cast-wf",
+          "minimum": 9.180288461538462,
+          "body": 14.5,
+          "ratio": 0.6331233421750663,
+          "smallest": {
+            "text": "POST /message",
+            "size": 9.180288461538462
+          },
+          "rect": {
+            "width": 1182,
+            "height": 417.703125
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "417.703px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1288,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "26 46 1030 364",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1249.65625,
+            "bottom": 1667.359375,
+            "width": 1182,
+            "height": 417.703125
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "chat",
+              "left": 74.26472473144531,
+              "right": 207.37890625,
+              "top": 1303.5904541015625,
+              "bottom": 1363.2623291015625,
+              "width": 133.1141815185547,
+              "height": 59.671875
+            },
+            {
+              "id": "review",
+              "left": 427.7058410644531,
+              "right": 570.0003051757812,
+              "top": 1303.5904541015625,
+              "bottom": 1363.2623291015625,
+              "width": 142.29446411132812,
+              "height": 59.671875
+            },
+            {
+              "id": "propose",
+              "left": 244.10006713867188,
+              "right": 390.98468017578125,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 146.88461303710938,
+              "height": 59.671875
+            },
+            {
+              "id": "lock",
+              "left": 606.721435546875,
+              "right": 749.0159301757812,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 142.29449462890625,
+              "height": 59.671875
+            },
+            {
+              "id": "reconcile",
+              "left": 1040.031005859375,
+              "right": 1205.2762451171875,
+              "top": 1445.8848876953125,
+              "bottom": 1505.5567626953125,
+              "width": 165.2452392578125,
+              "height": 59.671875
+            },
+            {
+              "id": "yaml",
+              "left": 590.6559448242188,
+              "right": 765.0814208984375,
+              "top": 1588.179443359375,
+              "bottom": 1647.851318359375,
+              "width": 174.42547607421875,
+              "height": 59.671875
+            },
+            {
+              "id": "ledger",
+              "left": 851.8351440429688,
+              "right": 1003.3098754882812,
+              "top": 1588.179443359375,
+              "bottom": 1647.851318359375,
+              "width": 151.4747314453125,
+              "height": 59.671875
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1000,
+        "component": "cast-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1244,
+        "component": "critic-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1461,
+        "component": "seq-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"Propose -> Confirm\" is 9.18px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+        "line": 1000,
+        "component": "cast-wf",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"Propose -> Confirm\" is 9.18px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 192,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 12,
+      "explainer/browser-readability": 150,
+      "explainer/browser-diagram-fit": 11,
+      "explainer/browser-diagram-text": 11
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 19738,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

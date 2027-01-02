@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e0a65022-7376-46d9-833a-f0565d63ccdc",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_engines_and_persistence.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/storage_engines_and_persistence.html",
+  "specification": {
+    "sha256": "a72c0f0dd00f20c048ce87c0f19021a7e9577fc41b3e6f3a8ac85e21077efc0b",
+    "bytes": 18844
+  },
+  "artifact": {
+    "sha256": "03037a2753886263d934183e1ff31e2a739493401c03d8f4729764eb2e907913",
+    "bytes": 922742
+  }
+}

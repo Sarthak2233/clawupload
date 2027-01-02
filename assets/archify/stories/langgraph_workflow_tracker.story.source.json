@@ -1,0 +1,559 @@
+{
+  "title": "LangGraph Dual-Thread Execution & Human Interrupt Map Diagram",
+  "viewBox": "0 0 953 1840",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "screenwriter",
+      "label": "screenwriter",
+      "kind": "cloud",
+      "sublabel": "build_beat_sheet",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "screenwriter",
+        "build_beat_sheet"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "g1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "CinemaCrewGraph"
+        }
+      ]
+    },
+    {
+      "id": "cast_reconcile",
+      "label": "cast_reconcile",
+      "kind": "backend",
+      "sublabel": "auto_cast_policy",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "cast_reconcile",
+        "auto_cast_policy"
+      ],
+      "incoming": [
+        "g1"
+      ],
+      "outgoing": [
+        "g2",
+        "g3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Cast reconcile"
+        }
+      ]
+    },
+    {
+      "id": "director_dp",
+      "label": "director_dp",
+      "kind": "backend",
+      "sublabel": "build_shot_list",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "director_dp",
+        "build_shot_list"
+      ],
+      "incoming": [
+        "g3"
+      ],
+      "outgoing": [
+        "g4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "director_dp"
+        }
+      ]
+    },
+    {
+      "id": "script_supervisor",
+      "label": "script_supervisor",
+      "kind": "backend",
+      "sublabel": "audit_continuity",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "script_supervisor",
+        "audit_continuity"
+      ],
+      "incoming": [
+        "g4"
+      ],
+      "outgoing": [
+        "g5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/continuity_supervisor.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "ContinuitySupervisor"
+        }
+      ]
+    },
+    {
+      "id": "cost_gate",
+      "label": "cost_gate",
+      "kind": "backend",
+      "sublabel": "provider-aware cap",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "cost_gate",
+        "provider-aware cap"
+      ],
+      "incoming": [
+        "g5"
+      ],
+      "outgoing": [
+        "g6",
+        "g7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "human_story_approval",
+      "label": "human_story_approval",
+      "kind": "frontend",
+      "sublabel": "interrupt(Story)",
+      "context": "CinemaCrewGraph (thread: run_id)",
+      "details": [
+        "human_story_approval",
+        "interrupt(Story)"
+      ],
+      "incoming": [
+        "g7"
+      ],
+      "outgoing": [
+        "r1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/crew_graph.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Gate A interrupt"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "critic",
+      "kind": "cloud",
+      "sublabel": "edit_notes_vN.json",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "critic",
+        "edit_notes_vN.json"
+      ],
+      "incoming": [
+        "r1",
+        "r7"
+      ],
+      "outgoing": [
+        "r2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "CinemaReviewLoop"
+        }
+      ]
+    },
+    {
+      "id": "apply_cpu_patches",
+      "label": "apply_cpu_patches",
+      "kind": "backend",
+      "sublabel": "$0 FFmpeg edits",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "apply_cpu_patches",
+        "$0 FFmpeg edits"
+      ],
+      "incoming": [
+        "r2"
+      ],
+      "outgoing": [
+        "r3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "CPU patches"
+        }
+      ]
+    },
+    {
+      "id": "gpu_cost_gate",
+      "label": "gpu_cost_gate",
+      "kind": "backend",
+      "sublabel": "repair_jobs vs cap",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "gpu_cost_gate",
+        "repair_jobs vs cap"
+      ],
+      "incoming": [
+        "r3"
+      ],
+      "outgoing": [
+        "r4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "GPU cost gate"
+        }
+      ]
+    },
+    {
+      "id": "human_repair_approval",
+      "label": "human_repair_approval",
+      "kind": "frontend",
+      "sublabel": "interrupt(Repair)",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "human_repair_approval",
+        "interrupt(Repair)"
+      ],
+      "incoming": [
+        "r4"
+      ],
+      "outgoing": [
+        "r5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Repair interrupt"
+        }
+      ]
+    },
+    {
+      "id": "rerender_dirty_shots",
+      "label": "rerender_dirty_shots",
+      "kind": "cloud",
+      "sublabel": "dirty_shots only",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "rerender_dirty_shots",
+        "dirty_shots only"
+      ],
+      "incoming": [
+        "r5"
+      ],
+      "outgoing": [
+        "r6",
+        "r7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "dirty_shots"
+        }
+      ]
+    },
+    {
+      "id": "mark_done",
+      "label": "passed / max_passes",
+      "kind": "backend",
+      "sublabel": "max_review_passes=2",
+      "context": "CinemaReviewLoop (thread: run_id:review)",
+      "details": [
+        "passed / max_passes",
+        "max_review_passes=2"
+      ],
+      "incoming": [
+        "r6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 20,
+          "endLine": 36,
+          "label": "max_review_passes"
+        }
+      ]
+    },
+    {
+      "id": "cast_pause",
+      "label": "awaiting_casting",
+      "kind": "security",
+      "sublabel": "Casting Room lock",
+      "context": "Interrupt / Stop",
+      "details": [
+        "awaiting_casting",
+        "Casting Room lock"
+      ],
+      "incoming": [
+        "g2"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 40,
+          "endLine": 56,
+          "label": "awaiting_casting"
+        }
+      ]
+    },
+    {
+      "id": "cap_block",
+      "label": "blocked_budget_cap",
+      "kind": "security",
+      "sublabel": "Over provider cap",
+      "context": "Interrupt / Stop",
+      "details": [
+        "blocked_budget_cap",
+        "Over provider cap"
+      ],
+      "incoming": [
+        "g6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Budget cap block"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "g1",
+      "key": "0",
+      "from": "screenwriter",
+      "to": "cast_reconcile",
+      "label": "story_planned",
+      "animated": true
+    },
+    {
+      "id": "g2",
+      "key": "1",
+      "from": "cast_reconcile",
+      "to": "cast_pause",
+      "label": "paused",
+      "animated": true
+    },
+    {
+      "id": "g3",
+      "key": "2",
+      "from": "cast_reconcile",
+      "to": "director_dp",
+      "label": "reconciled",
+      "animated": true
+    },
+    {
+      "id": "g4",
+      "key": "3",
+      "from": "director_dp",
+      "to": "script_supervisor",
+      "label": "shot_list",
+      "animated": true
+    },
+    {
+      "id": "g5",
+      "key": "4",
+      "from": "script_supervisor",
+      "to": "cost_gate",
+      "label": "continuity",
+      "animated": true
+    },
+    {
+      "id": "g6",
+      "key": "5",
+      "from": "cost_gate",
+      "to": "cap_block",
+      "label": "over cap",
+      "animated": true
+    },
+    {
+      "id": "g7",
+      "key": "6",
+      "from": "cost_gate",
+      "to": "human_story_approval",
+      "label": "within cap",
+      "animated": true
+    },
+    {
+      "id": "r1",
+      "key": "7",
+      "from": "human_story_approval",
+      "to": "critic",
+      "label": "After render",
+      "animated": true
+    },
+    {
+      "id": "r2",
+      "key": "8",
+      "from": "critic",
+      "to": "apply_cpu_patches",
+      "label": "needs_reedit",
+      "animated": true
+    },
+    {
+      "id": "r3",
+      "key": "9",
+      "from": "apply_cpu_patches",
+      "to": "gpu_cost_gate",
+      "label": "gpu_notes",
+      "animated": true
+    },
+    {
+      "id": "r4",
+      "key": "10",
+      "from": "gpu_cost_gate",
+      "to": "human_repair_approval",
+      "label": "auto=false",
+      "animated": true
+    },
+    {
+      "id": "r5",
+      "key": "11",
+      "from": "human_repair_approval",
+      "to": "rerender_dirty_shots",
+      "label": "approved",
+      "animated": true
+    },
+    {
+      "id": "r6",
+      "key": "12",
+      "from": "rerender_dirty_shots",
+      "to": "mark_done",
+      "label": "pass >= max",
+      "animated": true
+    },
+    {
+      "id": "r7",
+      "key": "13",
+      "from": "rerender_dirty_shots",
+      "to": "critic",
+      "label": "loop",
+      "animated": true
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lane-0",
+      "label": "CinemaCrewGraph (thread: run_id)",
+      "x": 40,
+      "y": 52,
+      "width": 897,
+      "height": 690
+    },
+    {
+      "id": "lane-1",
+      "label": "CinemaReviewLoop (thread: run_id:review)",
+      "x": 40,
+      "y": 762,
+      "width": 897,
+      "height": 682
+    },
+    {
+      "id": "lane-2",
+      "label": "Interrupt / Stop",
+      "x": 40,
+      "y": 1464,
+      "width": 897,
+      "height": 252
+    }
+  ],
+  "frames": [
+    {
+      "id": "lane-0",
+      "kind": "lane",
+      "label": "CinemaCrewGraph (thread: run_id)",
+      "x": 40,
+      "y": 52,
+      "width": 897,
+      "height": 690
+    },
+    {
+      "id": "lane-1",
+      "kind": "lane",
+      "label": "CinemaReviewLoop (thread: run_id:review)",
+      "x": 40,
+      "y": 762,
+      "width": 897,
+      "height": 682
+    },
+    {
+      "id": "lane-2",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 1464,
+      "width": 897,
+      "height": 252
+    },
+    {
+      "id": "lane-2-exception",
+      "kind": "exception-lane",
+      "label": "Interrupt / Stop",
+      "x": 46,
+      "y": 1470,
+      "width": 885,
+      "height": 240
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "Human Interrupt Gates"
+    },
+    {
+      "kind": "backend",
+      "label": "Deterministic Nodes"
+    },
+    {
+      "kind": "security",
+      "label": "Hard Stop / Cap Exits"
+    },
+    {
+      "kind": "cloud",
+      "label": "AI / Critic Nodes"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

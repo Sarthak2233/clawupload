@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Cinema Services Internals (app/services/cinema/)",
+    "locale": "en",
+    "output": "assets/archify/cinema_services_internals.html",
+    "parentHref": "movie_pipeline_flow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Cinema Modules"
+        },
+        "database": {
+          "label": "State & Memory"
+        },
+        "security": {
+          "label": "Guards & Gates"
+        },
+        "cloud": {
+          "label": "GPU / API Backends"
+        },
+        "external": {
+          "label": "Export Metadata"
+        }
+      }
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 64,
+    "gapY": 64
+  },
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Story, Planning & Continuity (10 modules)",
+      "wraps": [
+        "llm_orch",
+        "shot_plan",
+        "prompt_comp",
+        "casting",
+        "scene_state",
+        "continuity",
+        "frame_chain",
+        "sequel"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Audio, Visual & Assembly (6 modules)",
+      "wraps": [
+        "dialogue",
+        "lipsync",
+        "visual_shims",
+        "assembler"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Budget Gate, Critic & Export (6 modules)",
+      "wraps": [
+        "cost_gate",
+        "critic",
+        "edit_patch",
+        "yt_meta"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "llm_orch",
+      "row": 0,
+      "col": 0,
+      "type": "backend",
+      "icon": "ai",
+      "label": "Beat Sheet Orchestrator",
+      "sublabel": "llm_orchestrator \u00b7 beat_sheet_schema",
+      "explanation": "Turns a creative premise and universe bible into a validated multi-scene beat sheet while falling back deterministically if no OpenRouter key is present. Technical modules: app/services/cinema/llm_orchestrator.py (build_beat_sheet, _request_llm_beat_sheet, _deterministic_beat_sheet) and beat_sheet_schema.py (validate_beat_sheet_payload, normalize_beat_sheet).",
+      "sources": [
+        {
+          "path": "app/services/cinema/llm_orchestrator.py",
+          "line": 277,
+          "end_line": 295,
+          "label": "build_beat_sheet"
+        },
+        {
+          "path": "app/services/cinema/beat_sheet_schema.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "Beat sheet schema"
+        }
+      ]
+    },
+    {
+      "id": "shot_plan",
+      "row": 0,
+      "col": 1,
+      "type": "backend",
+      "icon": "edit",
+      "label": "Shot & Duration Planner",
+      "sublabel": "shot_planner \u00b7 duration_budgeter",
+      "explanation": "Calculates total runtime budgets and expands each scene into concrete camera shots with framing, duration, and DoP metadata before any paid frames render. Technical modules: app/services/cinema/duration_budgeter.py (DurationBudget, compute_budget) and shot_planner.py (build_shot_list, expand_shots_with_dop).",
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 18,
+          "end_line": 36,
+          "label": "build_shot_list"
+        },
+        {
+          "path": "app/services/cinema/duration_budgeter.py",
+          "line": 1,
+          "end_line": 19,
+          "label": "DurationBudget"
+        }
+      ]
+    },
+    {
+      "id": "prompt_comp",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "doc",
+      "label": "Prompt Compiler",
+      "sublabel": "prompt_compiler.py ($0 Python)",
+      "explanation": "Compiles deterministic positive/negative prompts and FFmpeg color-grade hints locally in Python at $0 cost instead of calling an LLM per shot. Technical module: app/services/cinema/prompt_compiler.py (CompiledPrompt, compile_shot_prompt).",
+      "sources": [
+        {
+          "path": "app/services/cinema/prompt_compiler.py",
+          "line": 14,
+          "end_line": 32,
+          "label": "compile_shot_prompt"
+        }
+      ]
+    },
+    {
+      "id": "casting",
+      "row": 0,
+      "col": 3,
+      "type": "backend",
+      "icon": "person",
+      "label": "Casting Director",
+      "sublabel": "casting_director.py (M10)",
+      "explanation": "Powers the read-only Casting Room chat so creators can discuss cast and story ideas using a Propose -> Confirm -> Lock workflow without mutating canon mid-chat. Technical module: app/services/cinema/casting_director.py (send_casting_message, lock_proposal, list_casting_sessions); protects creator/pinned characters.",
+      "sources": [
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 207,
+          "end_line": 225,
+          "label": "send_casting_message"
+        },
+        {
+          "path": "app/services/cinema/casting_director.py",
+          "line": 263,
+          "end_line": 281,
+          "label": "lock_proposal"
+        }
+      ],
+      "href": "casting_room_and_plot_mandates.html"
+    },
+    {
+      "id": "scene_state",
+      "row": 1,
+      "col": 0,
+      "type": "database",
+      "icon": "database",
+      "label": "Scene State Ledger",
+      "sublabel": "scene_state.py (180\u00b0/props)",
+      "explanation": "Tracks weather, wardrobe, carried props, and 180-degree camera-axis sides across consecutive scenes so shots never randomly flip orientation or outfits. Technical module: app/services/cinema/scene_state.py (SceneState, build_scene_state_ledger).",
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 10,
+          "end_line": 28,
+          "label": "SceneState ledger"
+        }
+      ]
+    },
+    {
+      "id": "continuity",
+      "row": 1,
+      "col": 1,
+      "type": "security",
+      "icon": "search",
+      "label": "Continuity Supervisor",
+      "sublabel": "continuity_supervisor.py",
+      "explanation": "Audits the planned scenes, cast outfits, and state ledger for contradictions before any GPU credits are spent, surfacing structured warnings to Gate A. Technical module: app/services/cinema/continuity_supervisor.py (audit_continuity).",
+      "sources": [
+        {
+          "path": "app/services/cinema/continuity_supervisor.py",
+          "line": 6,
+          "end_line": 24,
+          "label": "audit_continuity"
+        }
+      ]
+    },
+    {
+      "id": "frame_chain",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "sync",
+      "label": "Frame Chaining",
+      "sublabel": "frame_chaining.py (FFmpeg)",
+      "explanation": "Extracts the final frame of a rendered shot via local FFmpeg so the next shot in the same location can chain seamlessly with image-to-video continuity. Technical module: app/services/cinema/frame_chaining.py (extract_last_frame); used strictly inside Cinema, never in Shorts/Long.",
+      "sources": [
+        {
+          "path": "app/services/cinema/frame_chaining.py",
+          "line": 13,
+          "end_line": 31,
+          "label": "extract_last_frame"
+        }
+      ]
+    },
+    {
+      "id": "sequel",
+      "row": 1,
+      "col": 3,
+      "type": "database",
+      "icon": "bookmark",
+      "label": "Sequel Memory",
+      "sublabel": "sequel_memory.py (episode_log)",
+      "explanation": "Distills completed episodes into structured sequel recaps and records them idempotently so future episodes remember prior plot twists and character state. Technical module: app/services/cinema/sequel_memory.py (build_episode_recap, record_completed_episode) writing episode_log.yaml.",
+      "sources": [
+        {
+          "path": "app/services/cinema/sequel_memory.py",
+          "line": 49,
+          "end_line": 60,
+          "label": "record_completed_episode"
+        }
+      ],
+      "href": "sequel_memory_and_release_gate.html"
+    },
+    {
+      "id": "dialogue",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "chart",
+      "label": "Dialogue Audio",
+      "sublabel": "dialogue_audio.py (M8)",
+      "explanation": "Stitches multi-speaker character dialogue turns into a single timed audio track per scene before lip-sync and final assembly. Technical module: app/services/cinema/dialogue_audio.py (_has_dialogue_turns, synthesize_dialogue_timeline).",
+      "sources": [
+        {
+          "path": "app/services/cinema/dialogue_audio.py",
+          "line": 25,
+          "end_line": 43,
+          "label": "synthesize_dialogue_timeline"
+        }
+      ]
+    },
+    {
+      "id": "lipsync",
+      "row": 2,
+      "col": 1,
+      "type": "cloud",
+      "icon": "filter",
+      "label": "Lip-Sync Router",
+      "sublabel": "lipsync_router.py (MuseTalk)",
+      "explanation": "Detects talking close-up/medium shots and routes lip-sync to free/batch MuseTalk first, failing over to OpenRouter native models only within the movie spend cap. Technical module: app/services/cinema/lipsync_router.py (LipsyncResult, is_talking_closeup, apply_lipsync_for_shot).",
+      "sources": [
+        {
+          "path": "app/services/cinema/lipsync_router.py",
+          "line": 59,
+          "end_line": 77,
+          "label": "apply_lipsync_for_shot"
+        }
+      ],
+      "href": "runpod_and_compute_hub_modules.html"
+    },
+    {
+      "id": "visual_shims",
+      "row": 2,
+      "col": 2,
+      "type": "cloud",
+      "icon": "globe",
+      "label": "Visual Backend Shims",
+      "sublabel": "visual_backend \u00b7 openrouter_visual_backend",
+      "explanation": "Preserves backward-compatible import paths for older callers while delegating actual still/video backend implementations to services.studio_media. Technical modules: app/services/cinema/visual_backend.py and openrouter_visual_backend.py (thin re-export shims).",
+      "sources": [
+        {
+          "path": "app/services/cinema/visual_backend.py",
+          "line": 1,
+          "end_line": 9,
+          "label": "visual_backend shim"
+        },
+        {
+          "path": "app/services/cinema/openrouter_visual_backend.py",
+          "line": 1,
+          "end_line": 7,
+          "label": "openrouter shim"
+        }
+      ]
+    },
+    {
+      "id": "assembler",
+      "row": 2,
+      "col": 3,
+      "type": "backend",
+      "icon": "server",
+      "label": "Movie Assembler",
+      "sublabel": "movie_assembler \u00b7 assembly_mode",
+      "explanation": "Assembles cached scene stills, motion clips, frame-chained transitions, multi-speaker dialogue, and catalog reuse hashes into the master MP4 while regenerating only dirty shots. Technical modules: app/services/cinema/movie_assembler.py (compose_movie_mp4) and assembly_mode.py (assembly_mode_for_voice_plan); defaults zoom_ratio=0.0, burn_subtitles=False.",
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 69,
+          "end_line": 87,
+          "label": "compose_movie_mp4"
+        },
+        {
+          "path": "app/services/cinema/assembly_mode.py",
+          "line": 1,
+          "end_line": 9,
+          "label": "assembly_mode"
+        }
+      ],
+      "href": "storage_engines_and_persistence.html"
+    },
+    {
+      "id": "cost_gate",
+      "row": 3,
+      "col": 0,
+      "type": "security",
+      "icon": "key",
+      "label": "Cost Estimator & Gate",
+      "sublabel": "cost_estimator \u00b7 provider_cost_gate",
+      "explanation": "Estimates per-clip and total movie spend deterministically, tracks atomic ledger totals, and blocks runs that exceed the active cap across RunPod, Colab Hub, or OpenRouter. Technical modules: app/services/cinema/cost_estimator.py (estimate_movie_cost, MovieSpendLedger) and provider_cost_gate.py (CostGateDecision, evaluate_movie_cost_gate).",
+      "sources": [
+        {
+          "path": "app/services/cinema/cost_estimator.py",
+          "line": 150,
+          "end_line": 168,
+          "label": "estimate_movie_cost"
+        },
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 92,
+          "end_line": 110,
+          "label": "evaluate_movie_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "row": 3,
+      "col": 1,
+      "type": "backend",
+      "icon": "eye",
+      "label": "Director Critic",
+      "sublabel": "director_critic.py (GPU OFF)",
+      "explanation": "Samples start, mid, and end JPEG frames per shot on CPU via FFmpeg and asks an OpenRouter multimodal LLM (with rule-based fallback) to critique quality while the GPU stays OFF ($0/hr). Technical module: app/services/cinema/director_critic.py (extract_review_frames, critique_movie_render).",
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 176,
+          "end_line": 194,
+          "label": "critique_movie_render"
+        }
+      ],
+      "href": "director_critic_and_reedit_loop.html"
+    },
+    {
+      "id": "edit_patch",
+      "row": 3,
+      "col": 2,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Edit Notes & CPU Patch",
+      "sublabel": "edit_notes \u00b7 ffmpeg_patcher",
+      "explanation": "Classifies frame-accurate critic notes into $0 CPU FFmpeg edits vs. GPU re-edits and writes patched clips to scene_XXX_patched.mp4 without ever overwriting original renders. Technical modules: app/services/cinema/edit_notes.py (EditNote, EditPlan, build_timeline_map) and ffmpeg_patcher.py (apply_cpu_edit_notes).",
+      "sources": [
+        {
+          "path": "app/services/cinema/edit_notes.py",
+          "line": 48,
+          "end_line": 66,
+          "label": "EditNote schema"
+        },
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 22,
+          "end_line": 40,
+          "label": "apply_cpu_edit_notes"
+        }
+      ],
+      "href": "director_critic_and_reedit_loop.html"
+    },
+    {
+      "id": "yt_meta",
+      "row": 3,
+      "col": 3,
+      "type": "external",
+      "icon": "upload",
+      "label": "YouTube Metadata",
+      "sublabel": "youtube_metadata.py",
+      "explanation": "Formats consistent episodic titles for cinema releases before handing the final video off to YouTube publishing. Technical module: app/services/cinema/youtube_metadata.py (episodic_title).",
+      "sources": [
+        {
+          "path": "app/services/cinema/youtube_metadata.py",
+          "line": 1,
+          "end_line": 8,
+          "label": "episodic_title"
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "All 22 Cinema Modules Mapped",
+      "items": [
+        "Story/Planning (7), State/Continuity (3), Audio/Visual (4), Assembly/Re-Edit (5), Cost/Export (3).",
+        "Prompt compilation, continuity checks, critic frame sampling, and trim/grade patches run on CPU ($0 GPU)."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Non-Destructive & Budget-Gated",
+      "items": [
+        "ffmpeg_patcher.py writes scene_XXX_patched.mp4 and never overwrites source scene renders.",
+        "provider_cost_gate.py and MovieSpendLedger enforce caps across RunPod, Colab Hub, and OpenRouter."
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "from": "casting",
+      "to": "llm_orch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c2",
+      "from": "llm_orch",
+      "to": "shot_plan",
+      "label": "Beat sheet",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c3",
+      "from": "shot_plan",
+      "to": "prompt_comp",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c4",
+      "from": "shot_plan",
+      "to": "scene_state",
+      "variant": "default"
+    },
+    {
+      "id": "c5",
+      "from": "scene_state",
+      "to": "continuity",
+      "variant": "security"
+    },
+    {
+      "id": "c6",
+      "from": "continuity",
+      "to": "cost_gate",
+      "variant": "security"
+    },
+    {
+      "id": "c7",
+      "from": "prompt_comp",
+      "to": "visual_shims",
+      "label": "Shot prompts",
+      "variant": "default"
+    },
+    {
+      "id": "c8",
+      "from": "frame_chain",
+      "to": "assembler",
+      "variant": "dashed"
+    },
+    {
+      "id": "c9",
+      "from": "dialogue",
+      "to": "lipsync",
+      "variant": "default"
+    },
+    {
+      "id": "c10",
+      "from": "lipsync",
+      "to": "assembler",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c11",
+      "from": "visual_shims",
+      "to": "assembler",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c12",
+      "from": "assembler",
+      "to": "critic",
+      "label": "Master MP4",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c13",
+      "from": "critic",
+      "to": "edit_patch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c14",
+      "from": "edit_patch",
+      "to": "assembler",
+      "label": "Patched/dirty",
+      "variant": "dashed"
+    },
+    {
+      "id": "c15",
+      "from": "cost_gate",
+      "to": "lipsync",
+      "label": "Failover cap",
+      "variant": "security"
+    },
+    {
+      "id": "c16",
+      "from": "assembler",
+      "to": "yt_meta",
+      "variant": "default"
+    },
+    {
+      "id": "c17",
+      "from": "assembler",
+      "to": "sequel",
+      "label": "Record recap",
+      "variant": "dashed"
+    },
+    {
+      "id": "c18",
+      "from": "sequel",
+      "to": "llm_orch",
+      "variant": "dashed"
+    }
+  ]
+}

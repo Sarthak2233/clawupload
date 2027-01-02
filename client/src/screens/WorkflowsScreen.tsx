@@ -287,7 +287,7 @@ export function WorkflowsScreen() {
           aria-selected={tab === "diagrams"}
           onClick={() => setQuery({ tab: "diagrams" })}
         >
-          Diagrams (12)
+          Diagrams (21)
         </button>
       </div>
 

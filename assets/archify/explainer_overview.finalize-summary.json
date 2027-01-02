@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+    "sha256": "ef7200acd2594d88dc7f26488983fba0fbfeceef6c89c79cfb538693451d17ef",
+    "bytes": 3958
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+    "sha256": "f8119166e73d818ac45cea588fc407ea124521bdf3efa3ff6702224b81c2745d",
+    "bytes": 2061631
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 639,
+        "component": "overview-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1171,
+        "component": "ctrl-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "ctrl-arch",
+          "minimum": 10.55924823633157,
+          "body": 14.5,
+          "ratio": 0.7282240162987289,
+          "smallest": {
+            "text": "Isolated Per-Channel Execution",
+            "size": 10.55924823633157
+          },
+          "rect": {
+            "width": 1246,
+            "height": 544.28125
+          },
+          "computed": {
+            "width": "1246px",
+            "height": "544.281px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1284,
+          "minimumText": 10.875,
+          "minWidth": "0px",
+          "viewBox": "16 11 1298 567",
+          "preview": {
+            "left": 97,
+            "right": 1343,
+            "top": 1273.5625,
+            "bottom": 1817.890625,
+            "width": 1246,
+            "height": 544.328125
+          },
+          "scrollWidth": 1246,
+          "clientWidth": 1246,
+          "nodes": [
+            {
+              "id": "pwa_cfg",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.8644256591797,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "routing_ui",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.86441040039062,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "secrets_ui",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.86444091796875,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "api_cfg",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.8643798828125,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "env",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.8644256591797,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "presets",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.86441040039062,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "eff",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.86444091796875,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "state",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.8643798828125,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "sched",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.8644256591797,
+              "height": 74.874755859375
+            },
+            {
+              "id": "worker",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.86441040039062,
+              "height": 74.874755859375
+            },
+            {
+              "id": "proc_env",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.86444091796875,
+              "height": 74.874755859375
+            },
+            {
+              "id": "ch_creds",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.8643798828125,
+              "height": 74.874755859375
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1171,
+        "component": "ctrl-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "ctrl-arch",
+          "minimum": 10.55924823633157,
+          "body": 14.5,
+          "ratio": 0.7282240162987289,
+          "smallest": {
+            "text": "Isolated Per-Channel Execution",
+            "size": 10.55924823633157
+          },
+          "rect": {
+            "width": 1246,
+            "height": 544.28125
+          },
+          "computed": {
+            "width": "1246px",
+            "height": "544.281px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1284,
+          "minimumText": 10.875,
+          "minWidth": "0px",
+          "viewBox": "16 11 1298 567",
+          "preview": {
+            "left": 97,
+            "right": 1343,
+            "top": 1273.5625,
+            "bottom": 1817.890625,
+            "width": 1246,
+            "height": 544.328125
+          },
+          "scrollWidth": 1246,
+          "clientWidth": 1246,
+          "nodes": [
+            {
+              "id": "pwa_cfg",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.8644256591797,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "routing_ui",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.86441040039062,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "secrets_ui",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.86444091796875,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "api_cfg",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1289.88134765625,
+              "bottom": 1364.7559814453125,
+              "width": 218.8643798828125,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "env",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.8644256591797,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "presets",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.86441040039062,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "eff",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.86444091796875,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "state",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1491.467041015625,
+              "bottom": 1566.3416748046875,
+              "width": 218.8643798828125,
+              "height": 74.8746337890625
+            },
+            {
+              "id": "sched",
+              "left": 120.04270935058594,
+              "right": 338.9071350097656,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.8644256591797,
+              "height": 74.874755859375
+            },
+            {
+              "id": "worker",
+              "left": 442.5797424316406,
+              "right": 661.4441528320312,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.86441040039062,
+              "height": 74.874755859375
+            },
+            {
+              "id": "proc_env",
+              "left": 765.1167602539062,
+              "right": 983.981201171875,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.86444091796875,
+              "height": 74.874755859375
+            },
+            {
+              "id": "ch_creds",
+              "left": 1101.0928955078125,
+              "right": 1319.957275390625,
+              "top": 1708.4114990234375,
+              "bottom": 1783.2862548828125,
+              "width": 218.8643798828125,
+              "height": 74.874755859375
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1171,
+        "component": "ctrl-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1610,
+        "component": "req-flow",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 639,
+        "component": "overview-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1171,
+        "component": "ctrl-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.archify.md",
+        "line": 1610,
+        "component": "req-flow",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.html",
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 16,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 6,
+      "explainer/browser-diagram-fit": 1,
+      "explainer/browser-diagram-text": 1
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_overview.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 20568,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

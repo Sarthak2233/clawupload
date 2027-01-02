@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+    "sha256": "7e9a0f05d59afc7fe9fafdbe81565d14d96de8a1dc987efe805804c84137ab16",
+    "bytes": 3085
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+    "sha256": "45453c8105d026010294b4f5f58f2b058b2a2bab747f3dee6f7693d53e70999d",
+    "bytes": 2408590
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 639,
+        "component": "topo-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"$0/hr\" is 9.43px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1037,
+        "component": "rp-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"$0/hr\" is 9.43px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1037,
+        "component": "rp-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "rp-lc",
+          "minimum": 9.43287037037037,
+          "body": 14.5,
+          "ratio": 0.6505427841634738,
+          "smallest": {
+            "text": "$0/hr",
+            "size": 9.43287037037037
+          },
+          "rect": {
+            "width": 1182,
+            "height": 254.6875
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "254.688px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1254,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "20 26 1253 270",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1949.65625,
+            "bottom": 2205.265625,
+            "width": 1182,
+            "height": 255.609375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "idle",
+              "left": 54.21875,
+              "right": 215.0491943359375,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 160.8304443359375,
+              "height": 60.370361328125
+            },
+            {
+              "id": "queued",
+              "left": 290.51214599609375,
+              "right": 422.57232666015625,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "planned",
+              "left": 490.489013671875,
+              "right": 622.5491943359375,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "booting",
+              "left": 692.3524169921875,
+              "right": 824.41259765625,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "running",
+              "left": 892.3292846679688,
+              "right": 1024.389404296875,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.06011962890625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "synced",
+              "left": 1092.30615234375,
+              "right": 1224.3663330078125,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "terminated",
+              "left": 992.3176879882812,
+              "right": 1124.3779296875,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.06024169921875,
+              "height": 60.370361328125
+            },
+            {
+              "id": "preempted",
+              "left": 691.4091186523438,
+              "right": 823.4692993164062,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "blocked",
+              "left": 286.739013671875,
+              "right": 418.7991943359375,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1037,
+        "component": "rp-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "rp-lc",
+          "minimum": 9.43287037037037,
+          "body": 14.5,
+          "ratio": 0.6505427841634738,
+          "smallest": {
+            "text": "$0/hr",
+            "size": 9.43287037037037
+          },
+          "rect": {
+            "width": 1182,
+            "height": 254.6875
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "254.688px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1254,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "20 26 1253 270",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1949.65625,
+            "bottom": 2205.265625,
+            "width": 1182,
+            "height": 255.609375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "idle",
+              "left": 54.21875,
+              "right": 215.0491943359375,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 160.8304443359375,
+              "height": 60.370361328125
+            },
+            {
+              "id": "queued",
+              "left": 290.51214599609375,
+              "right": 422.57232666015625,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "planned",
+              "left": 490.489013671875,
+              "right": 622.5491943359375,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "booting",
+              "left": 692.3524169921875,
+              "right": 824.41259765625,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "running",
+              "left": 892.3292846679688,
+              "right": 1024.389404296875,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.06011962890625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "synced",
+              "left": 1092.30615234375,
+              "right": 1224.3663330078125,
+              "top": 1991.160888671875,
+              "bottom": 2051.53125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "terminated",
+              "left": 992.3176879882812,
+              "right": 1124.3779296875,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.06024169921875,
+              "height": 60.370361328125
+            },
+            {
+              "id": "preempted",
+              "left": 691.4091186523438,
+              "right": 823.4692993164062,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            },
+            {
+              "id": "blocked",
+              "left": 286.739013671875,
+              "right": 418.7991943359375,
+              "top": 2138.313720703125,
+              "bottom": 2198.68408203125,
+              "width": 132.0601806640625,
+              "height": 60.370361328125
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1037,
+        "component": "rp-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1344,
+        "component": "story-df",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1601,
+        "component": "voice-df",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"idle\" is 9.43px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.archify.md",
+        "line": 1037,
+        "component": "rp-lc",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"idle\" is 9.43px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 332,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 12,
+      "explainer/browser-readability": 290,
+      "explainer/browser-diagram-fit": 11,
+      "explainer/browser-diagram-text": 11
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_compute_and_models.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 19835,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

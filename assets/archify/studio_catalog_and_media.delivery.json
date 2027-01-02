@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "6385eb73-d915-4bc0-8f49-b0d5c1077d0f",
+  "receiptId": "6e310592-adb6-4e1e-9cd8-3e3ff15ea0f7",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/studio_catalog_and_media.html",
   "specification": {
-    "sha256": "52751a2bfceca2bec2d289e66904fc3e190956a8cb65a2d250c435459bf209e9",
-    "bytes": 5486
+    "sha256": "3854bc04a43b77545fe61489b0ced9276e9ebe6d014edac6baaea9f0f47ebcf6",
+    "bytes": 10331
   },
   "artifact": {
-    "sha256": "26be177b0a4d5c70ffbc1fbecc33ebaeef20ae07b424bcffa6627913f0d5bd3c",
-    "bytes": 885586
+    "sha256": "091f2345065bf9fa1aede5eebd832d059b225055d9f43ba91641c00956eeb966",
+    "bytes": 896882
   }
 }

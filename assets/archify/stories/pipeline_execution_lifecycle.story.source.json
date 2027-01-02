@@ -1,0 +1,339 @@
+{
+  "title": "Pipeline Execution, Tracing & Cleanup Lifecycle Diagram",
+  "viewBox": "0 0 1333 344",
+  "sequence": false,
+  "choreography": "walk",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "queued",
+      "label": "Queued",
+      "kind": "start",
+      "sublabel": "run_registry / CLI",
+      "tag": "pending",
+      "context": "Lifecycle state",
+      "details": [
+        "01",
+        "Queued",
+        "run_registry / CLI",
+        "pending"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "p1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/run_registry.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "RunRecord"
+        }
+      ]
+    },
+    {
+      "id": "started",
+      "label": "bind_run_trace",
+      "kind": "waiting",
+      "sublabel": "run_start JSONL",
+      "tag": "trace",
+      "context": "Lifecycle state",
+      "details": [
+        "02",
+        "bind_run_trace",
+        "run_start JSONL",
+        "trace"
+      ],
+      "incoming": [
+        "p1"
+      ],
+      "outgoing": [
+        "p2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "endLine": 218,
+          "label": "run_trace"
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "label": "Executing",
+      "kind": "active",
+      "sublabel": "route · model_io",
+      "tag": "active",
+      "context": "Lifecycle state",
+      "details": [
+        "03",
+        "Executing",
+        "route · model_io",
+        "active"
+      ],
+      "incoming": [
+        "p2",
+        "p6",
+        "p8"
+      ],
+      "outgoing": [
+        "p3",
+        "p5",
+        "p7",
+        "p9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 213,
+          "endLine": 231,
+          "label": "Trace events"
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "label": "Uploaded / Done",
+      "kind": "success",
+      "sublabel": "run_end completed",
+      "tag": "done",
+      "context": "Lifecycle state",
+      "details": [
+        "04",
+        "Uploaded / Done",
+        "run_end completed",
+        "done"
+      ],
+      "incoming": [
+        "p3"
+      ],
+      "outgoing": [
+        "p4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 232,
+          "endLine": 249,
+          "label": "run_end"
+        }
+      ]
+    },
+    {
+      "id": "cleaned",
+      "label": "Temps Cleared",
+      "kind": "neutral",
+      "sublabel": "voice_cache · temp/",
+      "tag": "tidy",
+      "context": "Lifecycle state",
+      "details": [
+        "05",
+        "Temps Cleared",
+        "voice_cache · temp/",
+        "tidy"
+      ],
+      "incoming": [
+        "p4"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/utils/run_cleanup.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "run_cleanup"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "label": "Paused / Gate",
+      "kind": "waiting",
+      "sublabel": "cinema_graph.db",
+      "tag": "pause",
+      "context": "Lifecycle state",
+      "details": [
+        "Paused / Gate",
+        "cinema_graph.db",
+        "pause"
+      ],
+      "incoming": [
+        "p5"
+      ],
+      "outgoing": [
+        "p6"
+      ],
+      "sources": [
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "PipelineCheckpoint"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "label": "Failover",
+      "kind": "active",
+      "sublabel": "Hub -> API -> gTTS",
+      "tag": "retry",
+      "context": "Lifecycle state",
+      "details": [
+        "Failover",
+        "Hub -> API -> gTTS",
+        "retry"
+      ],
+      "incoming": [
+        "p7"
+      ],
+      "outgoing": [
+        "p8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Failover router"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "label": "Aborted",
+      "kind": "failure",
+      "sublabel": "I2V400 · >180s · cap",
+      "tag": "stop",
+      "context": "Lifecycle state",
+      "details": [
+        "Aborted",
+        "I2V400 · >180s · cap",
+        "stop"
+      ],
+      "incoming": [
+        "p9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "endLine": 218,
+          "label": "Failure trace"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "p1",
+      "key": "0",
+      "from": "queued",
+      "to": "started",
+      "label": "spawn worker",
+      "animated": true
+    },
+    {
+      "id": "p2",
+      "key": "1",
+      "from": "started",
+      "to": "running",
+      "label": "scoped env",
+      "animated": true
+    },
+    {
+      "id": "p3",
+      "key": "2",
+      "from": "running",
+      "to": "completed",
+      "label": "success",
+      "animated": true
+    },
+    {
+      "id": "p4",
+      "key": "3",
+      "from": "completed",
+      "to": "cleaned",
+      "label": "finalize_successful_run",
+      "animated": true
+    },
+    {
+      "id": "p5",
+      "key": "4",
+      "from": "running",
+      "to": "checkpoint",
+      "label": "Gate A / Repair",
+      "animated": true
+    },
+    {
+      "id": "p6",
+      "key": "5",
+      "from": "checkpoint",
+      "to": "running",
+      "label": "resume",
+      "animated": true
+    },
+    {
+      "id": "p7",
+      "key": "6",
+      "from": "running",
+      "to": "retry",
+      "label": "offline",
+      "animated": true
+    },
+    {
+      "id": "p8",
+      "key": "7",
+      "from": "retry",
+      "to": "running",
+      "label": "fallback ok",
+      "animated": true
+    },
+    {
+      "id": "p9",
+      "key": "8",
+      "from": "running",
+      "to": "failed",
+      "label": "hard guard",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "start",
+      "label": "initial state"
+    },
+    {
+      "kind": "active",
+      "label": "active"
+    },
+    {
+      "kind": "waiting",
+      "label": "waiting"
+    },
+    {
+      "kind": "success",
+      "label": "success"
+    },
+    {
+      "kind": "failure",
+      "label": "failure / exit"
+    },
+    {
+      "kind": "neutral",
+      "label": "neutral"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

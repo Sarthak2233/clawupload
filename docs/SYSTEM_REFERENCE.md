@@ -2,7 +2,7 @@
 
 Single authoritative reference covering every directory, module, CLI command, REST endpoint, configuration file, credential path, fitness sensor, and run mode on branch **`runpod-compute-plane`**.
 
-> **Interactive companions:** [`docs/architecture_viewer.html`](architecture_viewer.html) (all 12 Archify-rendered diagrams) · [`docs/workflow_tracker.html`](workflow_tracker.html) (live & simulated LangGraph / pipeline node tracker) · [`docs/LANGGRAPH_AND_WORKFLOW_TRACKING.md`](LANGGRAPH_AND_WORKFLOW_TRACKING.md)
+> **Interactive companions:** [`docs/architecture_viewer.html`](architecture_viewer.html) (offline branded Atlas hub: **30 interactive Archify diagrams · 30 guided Stories · 9 Domain Explainers**) · [`docs/workflow_tracker.html`](workflow_tracker.html) (live & simulated LangGraph / pipeline node tracker) · [`docs/LANGGRAPH_AND_WORKFLOW_TRACKING.md`](LANGGRAPH_AND_WORKFLOW_TRACKING.md) · Auto-Doc-Sync rule: [`.agents/rules/07-clawupload-documentation.mdc`](../.agents/rules/07-clawupload-documentation.mdc) · Full plain-English AI model catalog in [`README.md`](../README.md#5-every-ai-model-we-use-and-what-it-does)
 
 ---
 
@@ -57,7 +57,8 @@ Single authoritative reference covering every directory, module, CLI command, RE
 | `scripts/` | `rclone_hub_sync.sh`, `rclone_hub_daemon.sh`, `youtube_oauth_setup.py`, `start_xtts_api.py`, `sync_diagrams.py` |
 | `universes/` | Serialized cinema universe YAML (`universe.yaml`, `characters/`, `locations/`, `series/`, `casting_ledger.yaml`, `casting_sessions/`) |
 | `topics/` | Channel-keyed Shorts queues (`shorts_<CHANNEL>.txt`) and niche-keyed Long queues (`long_<NICHE>.txt`) |
-| `assets/` | Music beds (`assets/music/<mood>/`), SVG architecture suite (`assets/svg_files/` — 12 Archify-rendered SVGs), interactive Archify HTML bundles & JSON IR sources (`assets/archify/`) |
+| `assets/` | Music beds (`assets/music/<mood>/`), SVG fallback suite (`assets/svg_files/` — 30 Archify-rendered SVGs), interactive Archify HTML bundles, 30 Story briefs, 9 Domain Explainers, & JSON IR sources (`assets/archify/`) |
+| `.agents/` | Single universal agent directory (`rules/`, `skills/`, `plans/`, `hooks.json`) — `.cursor/` removed |
 | `docs/` | All operator/system docs, brand-tokenized `architecture_viewer.html`, and `workflow_tracker.html` |
 | `harness/` | `verify.sh`, 9 fitness sensors, `state/phases.json`, `state/CONTROL_PLANE_UI.md`, `state/CAPABILITY_PAIRING.md` |
 | `output/` *(gitignored)* | `channels/<CH>/`, `clawupload_studio.db`, `cinema_graph.db`, `studio_state.json`, `runpod_sessions.json`, `movies/`, `traces/`, `archive/blobs/` |
@@ -72,10 +73,10 @@ Single authoritative reference covering every directory, module, CLI command, RE
 | `scheduler/` | `main.py`, `scheduler.py`, `schedule_policy.py` | 15s APScheduler sync loop, heartbeat writer, active-window & keep-alive policy |
 | `pipelines/` | `base_pipeline.py`, `shorts_pipeline.py`, `long_video_pipeline.py`, `movie_pipeline.py` | Vertical orchestrators (Shorts & Long deterministic; Movie delegates to `ProductionDirector`) |
 | `services/audio/` | `voice_generator.py`, `openrouter_tts.py`, `voice_cache.py`, `audio_shaper.py` | Single-engine voice router (`colab_hub:*`, `openrouter:*`, `gtts`), content-hash cache, emotion shaping |
-| `services/cinema/` | `beat_sheet_schema.py`, `llm_orchestrator.py`, `casting_director.py`, `scene_state.py`, `shot_planner.py`, `prompt_compiler.py`, `continuity_supervisor.py`, `duration_budgeter.py`, `cost_estimator.py`, `provider_cost_gate.py`, `dialogue_audio.py`, `frame_chaining.py`, `lipsync_router.py`, `assembly_mode.py`, `movie_assembler.py`, `edit_notes.py`, `director_critic.py`, `ffmpeg_patcher.py`, `youtube_metadata.py` | Full Cinema stack: Look Bible, Casting Room (`M10`), Scene State Ledger, DoP coverage, Prompt Compiler, Continuity Supervisor, Provider-Aware Cost Gate, I2V chaining, MuseTalk lip-sync, `dirty_shots` caching, Director Critic, `$0` FFmpeg patcher |
+| `services/cinema/` | `beat_sheet_schema.py`, `llm_orchestrator.py`, `casting_director.py`, `sequel_memory.py`, `scene_state.py`, `shot_planner.py`, `prompt_compiler.py`, `continuity_supervisor.py`, `duration_budgeter.py`, `cost_estimator.py`, `provider_cost_gate.py`, `dialogue_audio.py`, `frame_chaining.py`, `lipsync_router.py`, `assembly_mode.py`, `movie_assembler.py`, `edit_notes.py`, `director_critic.py`, `ffmpeg_patcher.py`, `youtube_metadata.py` | Full Cinema stack: Look Bible, Casting Room (`M10`), Sequel Memory (`episode_log.yaml`), Scene State Ledger, DoP coverage, Prompt Compiler, Continuity Supervisor, Provider-Aware Cost Gate, I2V chaining, MuseTalk lip-sync, `dirty_shots` caching, Director Critic, `$0` FFmpeg patcher |
 | `services/compute_hub/` | `client.py`, `llm_hook.py`, `models.py` | Zero-tunnel Colab Drive mailbox client (`enqueue_if_offline=False`, `TPU_ALLOWED_TASKS`) |
 | `services/content/` | `topic_store.py`, `topic_curator.py`, `script_writer.py`, `script_store.py`, `scene_builder.py`, `youtube_title.py` | Shorts/Long topic queues + audit/CRUD, optional upstream Long Curator (`P10`), LLM scripting & scene splitting |
-| `services/control_plane/` | `routing_presets.py`, `effective_config.py`, `setup_status.py`, `studio_status.py`, `channel_discovery.py`, `run_registry.py`, `vertical_cost_estimator.py` | Unified 4-preset / 8-task routing compiler, allowlist + provenance, 4-tab Settings schema, live pricing estimator |
+| `services/control_plane/` | `routing_presets.py`, `effective_config.py`, `channel_playlists.py`, `graph_inspector.py`, `setup_status.py`, `studio_status.py`, `channel_discovery.py`, `run_registry.py`, `vertical_cost_estimator.py` | Unified 4-preset / 8-task routing compiler, per-channel playlist overrides, read-only LangGraph inspector (`mode=ro`), allowlist + provenance, 4-tab Settings schema, live pricing estimator |
 | `services/media/` | `audio_generator.py`, `image_generator.py`, `image_prompts.py`, `music_selector.py` | Music bed overlay, scene still generation with hub/catalog hooks, mood classifier |
 | `services/observability/` | `run_trace.py` | Secret-free JSONL event writer (`output/traces/<pipeline>/<run_id>/events.jsonl`) + optional OTel mirror |
 | `services/production_harness/` | `director.py`, `crew_graph.py`, `review_loop.py`, `approvals.py`, `brief_compiler.py`, `capability_resolver.py`, `continuity_profile.py`, `infra_health.py`, `manifest.py`, `screenplay.py`, `qc/{repair,runtime_qc,shot_reviewer,vision_critic}.py` | Movie orchestration, `CinemaCrewGraph` (6 nodes), `CinemaReviewLoop` (7 nodes), human gates, VCE pairing, QC |
@@ -109,12 +110,12 @@ Single authoritative reference covering every directory, module, CLI command, RE
 
 - **Top-level:** `list <playlists|channels|niches>`, `run`, `produce --brief`, `worker`, `setup`, `status`
 - **`config`:** `get [key]`, `set <key> <value>`, `reset`
-- **`channels`:** `list`, `activate <CH>`
+- **`channels`:** `list`, `activate <CH>`, `claim --channel <CH> [--universe <U>] [--movie-run <U/ID>] [--long-niche <N>]`
 - **`topics`:** `list`, `audit`, `add`, `edit`, `delete`, `unmark`, `long-list`, `long-add`, `long-curate`
 - **`scheduler`:** `status`, `enable`, `disable`, `configure`
 - **`movie`:** `estimate`, `approve`, `resume`, `review`, `approve-repair`
 - **`runs`:** `list`, `trace --run-id <id>`
-- **`universe`:** `list`, `show`, `init`, `series add`, `character <add|canon-pack|voice-generate>`, `location <list|add|plate>`, `cast <list|policy|retire|chat|lock>`, `plot <list|add|resolve>`
+- **`universe`:** `list`, `show`, `init [--channel] [--story-mode] [--planned-episodes]`, `series add`, `character <add|canon-pack|voice-generate>`, `location <list|add|plate>`, `cast <list|policy|retire|chat|lock>`, `plot <list|add|resolve>`
 - **`catalog`:** `publish-stats`, `cinema-stats`
 - **`hub`:** `status`, `clean`, `stop`, `resume`, `export`, `ingest`
 - **`runpod`:** `status`, `plan`, `launch`, `stop`, `enqueue [--dirty-only]`, `sync [--keep-remote]`
@@ -131,7 +132,8 @@ All `/v1/*` routes require `Authorization: Bearer <CONTROL_API_BEARER_TOKEN>` ex
 - **Channels & Secrets:** `GET/POST /v1/channels`, `PUT /v1/channels/active`, `GET /v1/channels/{ch}/credentials`, `PUT/DELETE /v1/channels/{ch}/env[/{key}]`, `PUT /v1/channels/{ch}/oauth-client`, `PUT /v1/channels/{ch}/openrouter`, `PUT/DELETE /v1/channels/{ch}/runpod`, `PUT/DELETE /v1/channels/{ch}/r2`, `POST /v1/channels/{ch}/youtube/connect`, `POST /v1/channels/{ch}/youtube/complete`
 - **Catalog & Topics:** `GET /v1/catalog/{channels,niches,playlists,music}`, `PUT /v1/catalog/playlists/{kind}/{key}`, `GET /v1/{publish,cinema}/catalog/stats`, `GET/POST /v1/topics`, `PATCH/DELETE /v1/topics/{hash}`, `POST /v1/topics/{hash}/unmark`, `GET/POST /v1/topics/long`, `POST /v1/topics/long/curate`
 - **Runs & Traces:** `GET/POST /v1/runs`, `GET /v1/runs/{run_id}`, `GET /v1/runs/{run_id}/trace`
-- **Cinema, Casting & Review:** `GET/POST /v1/cinema/universes`, `GET /v1/cinema/universes/{u}`, `POST .../{series,characters,locations}`, character `portrait`/`canon-pack`/`voice-seed`/`model/approve`/`status`/`assets/{file}`, location `plate`, `casting/{ledger,policy,sessions,sessions/{sid},sessions/{sid}/message,lock}`, `plot-mandates[/{id}]`, `GET /v1/movie/estimate`, `GET/POST /v1/movie/runs`, `GET /v1/movie/runs/{u}/{id}`, `GET .../edit-notes`, `POST .../{approve,resume,review,approve-repair}`
+- **Cinema, Casting & Review:** `GET/POST /v1/cinema/universes`, `GET /v1/cinema/universes/{u}`, `GET /v1/cinema/universes/{u}/episodes`, `POST /v1/cinema/universes/{u}/extend`, `POST .../{series,characters,locations}`, character `portrait`/`canon-pack`/`voice-seed`/`model/approve`/`status`/`assets/{file}`, location `plate`, `casting/{ledger,policy,sessions,sessions/{sid},sessions/{sid}/message,lock}`, `plot-mandates[/{id}]`, `GET /v1/movie/estimate`, `GET/POST /v1/movie/runs`, `GET /v1/movie/runs/{u}/{id}`, `PUT .../script`, `POST .../release`, `GET .../edit-notes`, `POST .../{approve,resume,review,approve-repair}`
+- **Workflows & Diagrams:** `GET /v1/workflows/runs`, `GET /v1/workflows/{run_id}/graph`, `GET /v1/diagrams`, `GET /v1/diagrams/{filename}` (bearer-gated)
 - **RunPod:** `GET /v1/runpod/{status,plan,history}`, `POST /v1/runpod/{launch,stop,sync,enqueue}`
 
 ---
@@ -162,7 +164,7 @@ All `/v1/*` routes require `Authorization: Bearer <CONTROL_API_BEARER_TOKEN>` ex
    - `compute_hub_fitness.py` (no tunnels/secrets, `enqueue_if_offline=False`, `zoom_ratio=0.0`, tracing invariants)
    - `runpod_safety_fitness.py` (REST v2 only, `volumeInGb=0`, secret blocklist, Dead-Man Switch, `DELETE` trap, safe defaults)
    - `client_fitness.py` (required PWA files, nav layout, no `JSON.stringify` in primary screens)
-2. **Layer 2:** Full `pytest` suite (`347 passed`, isolated temp catalog DBs).
+2. **Layer 2:** Full `pytest` suite (`372 passed`, isolated temp catalog DBs & temp `CLAWUPLOAD_TOPICS_DIR`).
 3. **Layer 3:** CLI `status` and `list playlists` smoke checks.
 
 ---

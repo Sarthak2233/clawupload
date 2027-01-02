@@ -1,0 +1,234 @@
+{
+  "version": 2,
+  "title": "Content, Media, Audio & Video Service Modules \u2014 Guided Walkthrough",
+  "intro": "Step through Content, Media, Audio & Video Service Modules from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Content Services (app/services/content/)",
+      "points": [
+        {
+          "anchor": "topic_store",
+          "title": "Topic Store",
+          "text": "Tracks queued and already-used video ideas per YouTube channel so the same topic is never produced twice. Technical module: app/services/content/topic_store.py provides canonicalize_channel(), topic_hash(), parse_topics_file(), load_topics(), next_unprocessed_topic(), and mark_topic_processed(). Invariant: preserves deterministic processed-hash semantics across Shorts and Long ",
+          "caption": "topic_store.py",
+          "via": "c1",
+          "code": {
+            "node": "topic_store",
+            "source": 0,
+            "fromLine": 109,
+            "toLine": 124
+          }
+        },
+        {
+          "anchor": "topic_curator",
+          "title": "Topic Curator",
+          "text": "Optional helper that brainstorms fresh Long-form video ideas and drops them into the draft queue for human review without auto-rendering. Technical module: app/services/content/topic_curator.py defines curate_long_topics(), deduplicating via topic_hash() and writing to topics/long_<NICHE>.txt only. Invariant: never triggers video rendering or publishing automatically.",
+          "caption": "topic_curator.py",
+          "code": {
+            "node": "topic_curator",
+            "source": 0,
+            "fromLine": 18,
+            "toLine": 34
+          }
+        },
+        {
+          "anchor": "script_writer",
+          "title": "Script Writer & Store",
+          "text": "Writes spoken narration scripts for Shorts and Long videos and saves a readable copy on disk for debugging and resume checks. Technical modules: app/services/content/script_writer.py (write_short_script, write_long_script, generate_topics, select_topic) and app/services/content/script_store.py (save_script_to_temp writes temp/scripts/{pipeline}_script.txt).",
+          "caption": "script_writer \u00b7 script_store",
+          "via": "c2",
+          "code": {
+            "node": "script_writer",
+            "source": 0,
+            "fromLine": 59,
+            "toLine": 75
+          }
+        },
+        {
+          "anchor": "scene_and_title",
+          "title": "Scene Builder & Title",
+          "text": "Breaks a finished Long script into timed visual scenes and generates a clean, upload-ready YouTube title. Technical modules: app/services/content/scene_builder.py (Scene dataclass, build_scenes) plans hybrid image/video beats; app/services/content/youtube_title.py (clean_youtube_title, finalize_long_title, generate_long_youtube_title) enforces title formatting.",
+          "caption": "scene_builder \u00b7 youtube_title",
+          "via": "c3",
+          "code": {
+            "node": "scene_and_title",
+            "source": 0,
+            "fromLine": 20,
+            "toLine": 30
+          }
+        }
+      ]
+    },
+    {
+      "title": "Media Services (app/services/media/)",
+      "points": [
+        {
+          "anchor": "image_prompts",
+          "title": "Image Prompts",
+          "text": "Splits spoken narration into sentence-aligned chunks so each still image matches what the narrator is actually saying. Technical module: app/services/media/image_prompts.py exposes chunk_script_for_images() and build_scene_image_prompt(). Keeps prompt generation pure and deterministic before calling any model API.",
+          "caption": "image_prompts.py",
+          "via": "c4",
+          "code": {
+            "node": "image_prompts",
+            "source": 0,
+            "fromLine": 8,
+            "toLine": 24
+          }
+        },
+        {
+          "anchor": "image_generator",
+          "title": "Image Generator",
+          "text": "Produces still frames for Shorts, Long scenes, and fallback images when an image model is unavailable or offline. Technical module: app/services/media/image_generator.py provides resolve_image_model(), images_ready(), save_base64_image(), create_fallback_images(), generate_single_image(), generate_images(), and generate_scene_images().",
+          "caption": "image_generator.py",
+          "via": "c5",
+          "code": {
+            "node": "image_generator",
+            "source": 0,
+            "fromLine": 21,
+            "toLine": 30
+          }
+        },
+        {
+          "anchor": "audio_generator",
+          "title": "Audio Generator",
+          "text": "Coordinates narration voice generation and mood-matched background music for deterministic Shorts and Long runs. Technical module: app/services/media/audio_generator.py calls services.audio.voice_generator.generate_scene_voice() via utils.parallel.run_parallel() and mixes tracks using music_selector.classify_script_mood() and pydub.AudioSegment.",
+          "caption": "audio_generator.py",
+          "via": "c6",
+          "code": {
+            "node": "audio_generator",
+            "source": 0,
+            "fromLine": 7,
+            "toLine": 14
+          }
+        },
+        {
+          "anchor": "music_selector",
+          "title": "Music Selector",
+          "text": "Reads the mood of the script and picks a fitting local background music track from the repo music library. Technical module: app/services/media/music_selector.py defines classify_script_mood() and get_music_path() reading MUSIC_BASE_DIR with utils.retry.retry() guarding optional OpenRouter mood classification.",
+          "caption": "music_selector.py",
+          "via": "c7",
+          "code": {
+            "node": "music_selector",
+            "source": 0,
+            "fromLine": 124,
+            "toLine": 140
+          }
+        }
+      ]
+    },
+    {
+      "title": "Audio Services (app/services/audio/)",
+      "points": [
+        {
+          "anchor": "voice_generator",
+          "title": "Voice Generator",
+          "text": "Single unified voice router for Shorts, Long, and Cinema dialogue so every pipeline honors one voice configuration. Technical module: app/services/audio/voice_generator.py defines VoiceConfig, normalize_voice_engine(), parse_voice_engine(), generate_scene_voice(), and generate_all_scene_voices(). Normalizes legacy tags to colab_hub:*, openrouter:*, or gtts (default commercial-s",
+          "caption": "voice_generator.py",
+          "via": "c8",
+          "code": {
+            "node": "voice_generator",
+            "source": 0,
+            "fromLine": 53,
+            "toLine": 69
+          }
+        },
+        {
+          "anchor": "openrouter_tts",
+          "title": "OpenRouter TTS",
+          "text": "Cloud text-to-speech client used when voice routing selects an OpenRouter model or when Colab Hub is offline. Technical module: app/services/audio/openrouter_tts.py calls POST /api/v1/audio/speech via normalize_openrouter_slug(), list_openrouter_tts_models(), and synthesize_openrouter_tts(), converting streams to canonical WAV for cache and composer consistency.",
+          "caption": "openrouter_tts.py",
+          "via": "c10",
+          "code": {
+            "node": "openrouter_tts",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 8
+          }
+        },
+        {
+          "anchor": "voice_cache",
+          "title": "Voice Cache",
+          "text": "Saves generated voice clips by content hash inside a channel-scoped cache folder so unchanged narration lines cost $0 on re-runs. Technical module: app/services/audio/voice_cache.py exposes ensure_cache_dir() and clear_voice_cache(), partitioning output/voice_cache by CLAWUPLOAD_CHANNEL_SCOPE.",
+          "caption": "voice_cache.py",
+          "via": "c9",
+          "code": {
+            "node": "voice_cache",
+            "source": 0,
+            "fromLine": 11,
+            "toLine": 23
+          }
+        },
+        {
+          "anchor": "audio_shaper",
+          "title": "Audio Shaper",
+          "text": "Polishes stitched voiceover with natural pauses, subtle emotion-based pacing, loudness leveling, and ducked background music. Technical module: app/services/audio/audio_shaper.py defines AudioShapingConfig, shape_scene_audio(), stitch_scene_audios(), mix_with_background_music(), create_final_audio(), and get_shaping_config_from_pipeline().",
+          "caption": "audio_shaper.py",
+          "via": "c11",
+          "code": {
+            "node": "audio_shaper",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 10
+          }
+        }
+      ]
+    },
+    {
+      "title": "Video Services (app/services/video/)",
+      "points": [
+        {
+          "anchor": "video_models_probe",
+          "title": "Video Models Probe",
+          "text": "Checks which OpenRouter video models actually support first-frame image input, reference stills, or native audio before submitting a paid job. Technical module: app/services/video/video_models_probe.py caches /api/v1/videos/models for 15 minutes and exposes get_model_capabilities(), supports_first_frame(), supports_input_references(), supports_audio_ref(), and supports_generate",
+          "caption": "video_models_probe.py",
+          "code": {
+            "node": "video_models_probe",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 14
+          }
+        },
+        {
+          "anchor": "openrouter_video",
+          "title": "OpenRouter Video Gen",
+          "text": "Submits, polls, and downloads silent AI video clips with image-to-video frame chaining, pausing immediately if a model rejects the reference frame. Technical module: app/services/video/openrouter_video_generator.py defines I2VRejectedError (HTTP 400 when require_i2v is active, allow_t2v_fallback=False), resolve_video_model() (default bytedance/seedance-2.5-flash), submit_video_",
+          "caption": "openrouter_video_generator.py",
+          "via": "c13",
+          "code": {
+            "node": "openrouter_video",
+            "source": 0,
+            "fromLine": 27,
+            "toLine": 43
+          }
+        },
+        {
+          "anchor": "frame_fx_subs",
+          "title": "Geometry, FX & Subs",
+          "text": "Pure frame math, optional Ken Burns camera motion, and bottom-safe burned-in caption layout helpers. Technical modules: app/services/video/frame_geometry.py (resolve_frame_size, should_burn_subtitles default False, cover_scale), app/services/video/effects.py (zoom_in_effect, zoom_out_effect, pan_effect), and app/services/video/subtitles.py (split_caption_sentences, build_timed_",
+          "caption": "frame_geometry \u00b7 effects \u00b7 subtitles",
+          "via": "c16",
+          "code": {
+            "node": "frame_fx_subs",
+            "source": 0,
+            "fromLine": 8,
+            "toLine": 24
+          }
+        },
+        {
+          "anchor": "composer",
+          "title": "Hybrid Composer",
+          "text": "Assembles the final MP4 locally on CPU with FFmpeg/MoviePy by combining silent video clips, Ken Burns stills, shaped narration, and optional music. Technical module: app/services/video/composer.py defines fit_clip_to_frame() and create_video(), keeping audio generate_audio=false at video source so app-stitched voiceover stays authoritative. Invariant: zero-touch core flow with ",
+          "caption": "composer.py",
+          "via": "c15",
+          "code": {
+            "node": "composer",
+            "source": 0,
+            "fromLine": 122,
+            "toLine": 138
+          }
+        }
+      ]
+    }
+  ]
+}

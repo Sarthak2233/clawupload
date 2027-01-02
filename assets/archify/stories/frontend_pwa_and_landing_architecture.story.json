@@ -1,0 +1,132 @@
+{
+  "version": 2,
+  "title": "Frontend Architecture: Landing Page & 12-Screen Studio PWA \u2014 Guided Walkthrough",
+  "intro": "Step through Frontend Architecture: Landing Page & 12-Screen Studio PWA from entry to guards and outputs. Click any node afterward to inspect its Semantic Passport and pinned HEAD source lines.",
+  "outro": "Every highlighted node links to verified source code and related subsystem diagrams inside the offline Atlas.",
+  "scenes": [
+    {
+      "title": "Vite Multi-Page Build (client/dist/)",
+      "points": [
+        {
+          "anchor": "landing",
+          "title": "Landing Page (/)",
+          "text": "Public-facing animated landing page served at / using scroll-driven choreography and ClawUpload's espresso/parchment/vermilion design tokens.",
+          "caption": "scroll-driven marketing HTML",
+          "code": {
+            "node": "landing",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "shell",
+          "title": "AppShell (/app/*)",
+          "text": "Responsive AppShell hosts the desktop sidebar, mobile bottom nav, top channel switcher, GPU cost pill, command palette, and Guide modal.",
+          "caption": "sidebar, topbar, RunPod pill",
+          "via": "edge:0",
+          "code": {
+            "node": "shell",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "channel_ctx",
+          "title": "ChannelProvider",
+          "text": "React context holding the active channel scope so every screen automatically reloads data, queues, universes, and secrets when you switch channels.",
+          "caption": "single active channel state",
+          "code": {
+            "node": "channel_ctx",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "core_screens",
+          "title": "Workspace Screens",
+          "text": "Dashboard, Content & Queues, and Create screens let you monitor readiness, manage topic queues, and launch Shorts/Long/Cinema jobs in one click.",
+          "caption": "Dashboard, Queues, Create",
+          "via": "edge:2",
+          "code": {
+            "node": "core_screens",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "cinema_ui",
+          "title": "Cinema & Workflows",
+          "text": "Cinema Studio (Cast Models, Launch Episode, Movie Runs, Casting Room chat) and live Workflows & LangGraph tracker showing active node states and interrupt gates.",
+          "caption": "Cast, Editor, Release, Graphs",
+          "via": "edge:3",
+          "code": {
+            "node": "cinema_ui",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "ops_screens",
+          "title": "Operate & Configure",
+          "text": "Health & Farmer, Setup, Guide, unified Settings, Secrets, and Connection screens keep operations, RunPod batch controls, and OAuth setup under one roof.",
+          "caption": "Health, Settings, Secrets, Guide",
+          "via": "edge:4",
+          "code": {
+            "node": "ops_screens",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "tokens",
+          "title": "Design Tokens CSS",
+          "text": "Canonical CSS variables (espresso charcoal, parchment ink, vermilion signal, 4px spacing scale). token_fitness.py enforces zero raw colors across client/ and docs/*.html.",
+          "caption": "Espresso, Parchment, Vermilion",
+          "code": {
+            "node": "tokens",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        },
+        {
+          "anchor": "api_client",
+          "title": "api/client.ts",
+          "text": "Typed fetch wrapper attaching Bearer tokens, channel scope headers, and clean error handling across every /v1/* endpoint.",
+          "caption": "Bearer auth + AbortController",
+          "via": "edge:6",
+          "code": {
+            "node": "api_client",
+            "source": 0,
+            "fromLine": 1,
+            "toLine": 17
+          }
+        }
+      ]
+    },
+    {
+      "title": "Architecture component",
+      "points": [
+        {
+          "anchor": "fastapi",
+          "title": "FastAPI (/v1/*)",
+          "text": "Backend FastAPI server serving both the built SPA static assets and authenticated /v1/* JSON/WebSocket endpoints.",
+          "caption": "serves landing, SPA, REST API",
+          "via": "edge:9",
+          "code": {
+            "node": "fastapi",
+            "source": 0,
+            "fromLine": 25,
+            "toLine": 41
+          }
+        }
+      ]
+    }
+  ]
+}

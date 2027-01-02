@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "c9770fd8-957b-4d54-98ef-5fd8034e2b1e",
+  "receiptId": "a4c5dc8e-23c0-4fdf-b723-3068d9dd654a",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/distributed_gpu_topology.architecture.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/distributed_gpu_topology.html",
   "specification": {
-    "sha256": "eb392d2f45beb60059698ecc2cd75a3434dbf677e54d07428f7152bf75fa6052",
-    "bytes": 5511
+    "sha256": "1ca72db0bf5ae96b8b6728ccd59639716ac2d40f2a6163155ee6189e27b92402",
+    "bytes": 9940
   },
   "artifact": {
-    "sha256": "00c6750fd7c2608cfb0de314512116ee88dec7cbabb4c8f4b5fe6284c431b74d",
-    "bytes": 885119
+    "sha256": "864d9d34c267455e8d9c8c3935d11a778e38433f05d28258ba1f808c7b26b41d",
+    "bytes": 895226
   }
 }

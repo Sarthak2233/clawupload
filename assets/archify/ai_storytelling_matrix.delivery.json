@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "15f7e81a-298a-4a2a-b5bd-e102645a75eb",
+  "receiptId": "6194d517-eda1-4098-adc1-ab8d3cc103b4",
   "status": "current",
   "command": "deliver",
   "type": "dataflow",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/ai_storytelling_matrix.dataflow.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/ai_storytelling_matrix.html",
   "specification": {
-    "sha256": "a2a9676ec83580ed14af28f58cce562d7bb67687689d1da421dc173de4166304",
-    "bytes": 3573
+    "sha256": "6d92ba4819603385b8db1723f277c52935ad05f9a77de4f4f4d9cfe2d55079d5",
+    "bytes": 7844
   },
   "artifact": {
-    "sha256": "89717e29d0669f73f5086f55ce11b391bfb218c66682d29f2962073ff8c62848",
-    "bytes": 856598
+    "sha256": "633c86e7909dfc50729c08eb6ccaa57261e40cb25cff3e8ef35ff7617dbe9604",
+    "bytes": 862598
   }
 }

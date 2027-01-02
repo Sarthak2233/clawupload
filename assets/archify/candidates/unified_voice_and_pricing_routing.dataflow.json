@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Unified Voice Engine, Routing Presets & Live Pricing Flow",
+    "locale": "en",
+    "output": "assets/archify/unified_voice_and_pricing_routing.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "control_plane_and_state.html"
+  },
+  "stages": [
+    {
+      "label": "Settings"
+    },
+    {
+      "label": "Compiler"
+    },
+    {
+      "label": "Cost Gate"
+    },
+    {
+      "label": "Execute"
+    },
+    {
+      "label": "Fallback"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "preset",
+      "type": "frontend",
+      "label": "4 Routing Presets",
+      "sublabel": "RunPod/API/Colab",
+      "stage": 0,
+      "row": 0,
+      "tag": "UI",
+      "explanation": "4 unified routing presets assign all 8 task types at once so you never mix incompatible backends by accident (default: budget_batch_runpod).",
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "end_line": 139,
+          "label": "Routing presets"
+        }
+      ]
+    },
+    {
+      "id": "voice_sel",
+      "type": "frontend",
+      "label": "Voice Selector",
+      "sublabel": "one engine for all verticals",
+      "stage": 0,
+      "row": 2,
+      "tag": "TTS",
+      "explanation": "Lets you pick one primary voice engine (Qwen3-TTS Apache 2.0, Kokoro, Zonos, OpenRouter TTS, or Colab XTTS v2) plus gTTS safety floor.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Voice engine flag"
+        }
+      ]
+    },
+    {
+      "id": "eff_cfg",
+      "type": "backend",
+      "label": "effective_config.py",
+      "sublabel": "maps 8 tasks to flags",
+      "stage": 1,
+      "row": 1,
+      "tag": "compile",
+      "explanation": "Merges env > channel profile > active preset > YAML defaults into a single consistent runtime configuration.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 19,
+          "end_line": 36,
+          "label": "effective_config"
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "type": "external",
+      "label": "OpenRouter Pricing",
+      "sublabel": "live catalog (30m cache)",
+      "stage": 1,
+      "row": 2,
+      "tag": "USD",
+      "explanation": "Fetches live OpenRouter model pricing (with deposit fee %) so you see real Shorts/Long/Cinema cost estimates before running.",
+      "sources": [
+        {
+          "path": "app/utils/openrouter_pricing.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "openrouter_pricing"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Provider Cost Gate",
+      "sublabel": "checks budget cap pre-run",
+      "stage": 2,
+      "row": 1,
+      "tag": "guard",
+      "explanation": "Provider-aware cost gate compares projected spend against your budget cap before executing paid image, video, or GPU calls.",
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "runpod",
+      "type": "cloud",
+      "label": "RunPod Spot GPU",
+      "sublabel": "ComfyUI, Qwen3-TTS, MuseTalk",
+      "stage": 3,
+      "row": 0,
+      "tag": "batch",
+      "explanation": "Default heavy media lane (image, video, voice, lipsync, transcribe, repair) on Spot GPUs with volumeInGb=0 and auto-DELETE.",
+      "href": "runpod_batch_lifecycle.html",
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 158,
+          "end_line": 176,
+          "label": "RunPod pod spec"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "type": "cloud",
+      "label": "OpenRouter API",
+      "sublabel": "LLM, Seedance, TTS failover",
+      "stage": 3,
+      "row": 1,
+      "tag": "API",
+      "explanation": "Default llm/critic lane plus fast pay-per-use failover for stills, video (Seedance/Wan), and TTS (Inworld/Gemini).",
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "OpenRouter media"
+        }
+      ]
+    },
+    {
+      "id": "colab",
+      "type": "cloud",
+      "label": "Colab Drive Hub",
+      "sublabel": "free T4 / TPU mailbox",
+      "stage": 3,
+      "row": 2,
+      "tag": "free",
+      "explanation": "Optional free/Pro notebook lane via zero-tunnel Google Drive mailbox (enqueue_if_offline=False default).",
+      "sources": [
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Colab Drive hub"
+        }
+      ]
+    },
+    {
+      "id": "gtts",
+      "type": "backend",
+      "label": "gTTS Floor",
+      "sublabel": "always-on free narration",
+      "stage": 4,
+      "row": 2,
+      "tag": "safety",
+      "explanation": "Zero-cost emergency voice floor so a pipeline never crashes completely if both GPU TTS and OpenRouter TTS are offline.",
+      "sources": [
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "gTTS fallback floor"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "f1",
+      "from": "preset",
+      "to": "eff_cfg",
+      "label": "8 task routes",
+      "classification": "config",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f2",
+      "from": "voice_sel",
+      "to": "eff_cfg",
+      "label": "engine:model",
+      "classification": "config",
+      "variant": "default"
+    },
+    {
+      "id": "f3",
+      "from": "pricing",
+      "to": "gate",
+      "label": "unit prices",
+      "classification": "pricing",
+      "variant": "dashed"
+    },
+    {
+      "id": "f4",
+      "from": "eff_cfg",
+      "to": "gate",
+      "label": "active backends",
+      "classification": "route",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f5",
+      "from": "gate",
+      "to": "runpod",
+      "label": "media batch",
+      "classification": "gpu jobs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f6",
+      "from": "gate",
+      "to": "openrouter",
+      "label": "LLM + critic",
+      "classification": "api calls",
+      "variant": "default"
+    },
+    {
+      "id": "f7",
+      "from": "gate",
+      "to": "colab",
+      "label": "if hub online",
+      "classification": "mailbox",
+      "variant": "dashed"
+    },
+    {
+      "id": "f8",
+      "from": "openrouter",
+      "to": "gtts",
+      "label": "if TTS off",
+      "classification": "fallback",
+      "variant": "security"
+    },
+    {
+      "id": "f9",
+      "from": "colab",
+      "to": "gtts",
+      "label": "if offline",
+      "classification": "fallback",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Single Source of Truth",
+      "items": [
+        "Every vertical (Shorts, Long, Cinema) reads the same voice and compute settings compiled by effective_config.py.",
+        "Default preset is budget_batch_runpod: LLM & critic on OpenRouter; image/video/voice/lipsync on RunPod; FFmpeg local."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Safe Failover Order",
+      "items": [
+        "Selected voice engine runs first; if unavailable, falls back to cheap OpenRouter TTS, then gTTS.",
+        "Local laptop XTTS is removed \u2014 xtts_v2 is Colab-only; default commercial-safe TTS is qwen3_tts (Apache 2.0)."
+      ]
+    }
+  ]
+}

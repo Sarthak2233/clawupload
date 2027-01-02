@@ -1,0 +1,371 @@
+{
+  "title": "Shorts Pipeline Flow (9:16 Deterministic) Diagram",
+  "viewBox": "0 0 1556 550",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "topic",
+      "label": "Select Topic",
+      "kind": "frontend",
+      "sublabel": "shorts_<CH>.txt",
+      "context": "Trigger",
+      "details": [
+        "Select Topic",
+        "shorts_<CH>.txt"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "s1",
+        "s7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "next_unprocessed_topic"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "label": "Mark & Clean",
+      "kind": "frontend",
+      "sublabel": "CSV · clear temps",
+      "context": "Trigger",
+      "details": [
+        "Mark & Clean",
+        "CSV · cleartemps"
+      ],
+      "incoming": [
+        "s6"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Mark & clean"
+        }
+      ]
+    },
+    {
+      "id": "script",
+      "label": "Write Script",
+      "kind": "backend",
+      "sublabel": "OpenRouter / Hub",
+      "context": "ShortsPipeline",
+      "details": [
+        "Write Script",
+        "OpenRouter / Hub"
+      ],
+      "incoming": [
+        "s1"
+      ],
+      "outgoing": [
+        "s2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/script_writer.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "script_writer"
+        }
+      ]
+    },
+    {
+      "id": "scenes",
+      "label": "Build Scenes",
+      "kind": "backend",
+      "sublabel": "6 scenes · 4 stills",
+      "context": "ShortsPipeline",
+      "details": [
+        "Build Scenes",
+        "6 scenes ·4 stills"
+      ],
+      "incoming": [
+        "s2"
+      ],
+      "outgoing": [
+        "s3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/scene_builder.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "scene_builder"
+        }
+      ]
+    },
+    {
+      "id": "compose",
+      "label": "Compose 9:16",
+      "kind": "backend",
+      "sublabel": "9:16 · voice · subs",
+      "context": "ShortsPipeline",
+      "details": [
+        "Compose 9:16",
+        "9:16 ·voice · subs"
+      ],
+      "incoming": [
+        "s3"
+      ],
+      "outgoing": [
+        "s4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "endLine": 140,
+          "label": "create_video"
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "label": "ffprobe Check",
+      "kind": "backend",
+      "sublabel": "duration <= 180s",
+      "context": "ShortsPipeline",
+      "details": [
+        "ffprobe Check",
+        "duration <= 180s"
+      ],
+      "incoming": [
+        "s4"
+      ],
+      "outgoing": [
+        "s5",
+        "s8"
+      ],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Shorts duration cap"
+        }
+      ]
+    },
+    {
+      "id": "upload",
+      "label": "YouTube Upload",
+      "kind": "backend",
+      "sublabel": "Playlist by channel",
+      "context": "ShortsPipeline",
+      "details": [
+        "YouTube Upload",
+        "Playlistby channel"
+      ],
+      "incoming": [
+        "s5"
+      ],
+      "outgoing": [
+        "s6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "uploader"
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "label": "No Topic",
+      "kind": "security",
+      "sublabel": "Exit cleanly",
+      "context": "Guards / Exits",
+      "details": [
+        "No Topic",
+        "Exit cleanly"
+      ],
+      "incoming": [
+        "s7"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Empty queue exit"
+        }
+      ]
+    },
+    {
+      "id": "overcap",
+      "label": "Over 180s",
+      "kind": "security",
+      "sublabel": "Abort upload",
+      "context": "Guards / Exits",
+      "details": [
+        "Over 180s",
+        "Abort upload"
+      ],
+      "incoming": [
+        "s8"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Overcap guard"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "s1",
+      "key": "0",
+      "from": "topic",
+      "to": "script",
+      "label": "Next pending",
+      "animated": true
+    },
+    {
+      "id": "s2",
+      "key": "1",
+      "from": "script",
+      "to": "scenes",
+      "label": "Saved",
+      "animated": true
+    },
+    {
+      "id": "s3",
+      "key": "2",
+      "from": "scenes",
+      "to": "compose",
+      "label": "Publish reuse",
+      "animated": true
+    },
+    {
+      "id": "s4",
+      "key": "3",
+      "from": "compose",
+      "to": "cap",
+      "label": "short.mp4",
+      "animated": true
+    },
+    {
+      "id": "s5",
+      "key": "4",
+      "from": "cap",
+      "to": "upload",
+      "label": "<= 180s",
+      "animated": true
+    },
+    {
+      "id": "s6",
+      "key": "5",
+      "from": "upload",
+      "to": "cleanup",
+      "label": "video_id",
+      "animated": true
+    },
+    {
+      "id": "s7",
+      "key": "6",
+      "from": "topic",
+      "to": "empty",
+      "label": "Exhausted",
+      "animated": true
+    },
+    {
+      "id": "s8",
+      "key": "7",
+      "from": "cap",
+      "to": "overcap",
+      "label": "> 180s",
+      "animated": true
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lane-0",
+      "label": "Trigger",
+      "x": 40,
+      "y": 16,
+      "width": 1500,
+      "height": 120
+    },
+    {
+      "id": "lane-1",
+      "label": "ShortsPipeline",
+      "x": 40,
+      "y": 172,
+      "width": 1500,
+      "height": 120
+    },
+    {
+      "id": "lane-2",
+      "label": "Guards / Exits",
+      "x": 40,
+      "y": 328,
+      "width": 1500,
+      "height": 120
+    }
+  ],
+  "frames": [
+    {
+      "id": "lane-0",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 16,
+      "width": 1500,
+      "height": 120
+    },
+    {
+      "id": "lane-1",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 172,
+      "width": 1500,
+      "height": 120
+    },
+    {
+      "id": "lane-2",
+      "kind": "lane",
+      "label": "",
+      "x": 40,
+      "y": 328,
+      "width": 1500,
+      "height": 120
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "frontend",
+      "label": "Trigger / Queue"
+    },
+    {
+      "kind": "backend",
+      "label": "Deterministic Stages"
+    },
+    {
+      "kind": "security",
+      "label": "Guards & Aborts"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

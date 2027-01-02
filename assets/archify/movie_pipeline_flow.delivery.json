@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "28f2fb03-1486-4eb1-8c70-50bc9679e4cd",
+  "receiptId": "c4e67f87-0dc6-4ed7-adb7-6b8e9e1543ec",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/movie_pipeline_flow.workflow.json",
   "output": "/home/sarakb/projects/clawupload/assets/archify/movie_pipeline_flow.html",
   "specification": {
-    "sha256": "1418847b8c13b862b73e8525353d0123156c07af8aa7474cf4aa100e0fa7bd80",
-    "bytes": 3788
+    "sha256": "37d541d81b9f83bceb787840842da56d6a53742e2c6c7c6595a047f301132fbe",
+    "bytes": 8215
   },
   "artifact": {
-    "sha256": "20bb807d4acf7025a63e2ab4ec1851c732ec5494d60afb3226cff139d320e1d3",
-    "bytes": 876239
+    "sha256": "8489df053e2ae78a54ab118532be7ab37cbbdd9384ec31d5d0834d69cc317433",
+    "bytes": 881230
   }
 }

@@ -1,0 +1,694 @@
+{
+  "title": "Content, Media, Audio & Video Service Modules Diagram",
+  "viewBox": "0 0 1274 692",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "topic_store",
+      "label": "Topic Store",
+      "kind": "database",
+      "sublabel": "topic_store.py",
+      "context": "Content Services (app/services/content/)",
+      "details": [
+        "Topic Store",
+        "topic_store.py"
+      ],
+      "incoming": [
+        "c1"
+      ],
+      "outgoing": [
+        "c2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 109,
+          "endLine": 124,
+          "label": "next_unprocessed_topic"
+        },
+        {
+          "path": "app/services/content/topic_store.py",
+          "line": 127,
+          "endLine": 144,
+          "label": "mark_topic_processed"
+        }
+      ]
+    },
+    {
+      "id": "topic_curator",
+      "label": "Topic Curator",
+      "kind": "backend",
+      "sublabel": "topic_curator.py",
+      "context": "Content Services (app/services/content/)",
+      "details": [
+        "Topic Curator",
+        "topic_curator.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/topic_curator.py",
+          "line": 18,
+          "endLine": 36,
+          "label": "curate_long_topics"
+        }
+      ]
+    },
+    {
+      "id": "script_writer",
+      "label": "Script Writer & Store",
+      "kind": "cloud",
+      "sublabel": "script_writer · script_store",
+      "context": "Content Services (app/services/content/)",
+      "details": [
+        "Script Writer & Store",
+        "script_writer ·script_store"
+      ],
+      "incoming": [
+        "c2"
+      ],
+      "outgoing": [
+        "c3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/script_writer.py",
+          "line": 59,
+          "endLine": 76,
+          "label": "write_short_script"
+        },
+        {
+          "path": "app/services/content/script_store.py",
+          "line": 13,
+          "endLine": 21,
+          "label": "save_script_to_temp"
+        }
+      ]
+    },
+    {
+      "id": "scene_and_title",
+      "label": "Scene Builder & Title",
+      "kind": "backend",
+      "sublabel": "scene_builder · youtube_title",
+      "context": "Content Services (app/services/content/)",
+      "details": [
+        "Scene Builder & Title",
+        "scene_builder ·youtube_title"
+      ],
+      "incoming": [
+        "c3"
+      ],
+      "outgoing": [
+        "c4",
+        "c6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/content/scene_builder.py",
+          "line": 20,
+          "endLine": 30,
+          "label": "Scene dataclass"
+        },
+        {
+          "path": "app/services/content/youtube_title.py",
+          "line": 28,
+          "endLine": 38,
+          "label": "clean_youtube_title"
+        }
+      ]
+    },
+    {
+      "id": "image_prompts",
+      "label": "Image Prompts",
+      "kind": "backend",
+      "sublabel": "image_prompts.py",
+      "context": "Media Services (app/services/media/)",
+      "details": [
+        "Image Prompts",
+        "image_prompts.py"
+      ],
+      "incoming": [
+        "c4"
+      ],
+      "outgoing": [
+        "c5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/media/image_prompts.py",
+          "line": 8,
+          "endLine": 26,
+          "label": "chunk_script_for_images"
+        }
+      ]
+    },
+    {
+      "id": "image_generator",
+      "label": "Image Generator",
+      "kind": "cloud",
+      "sublabel": "image_generator.py",
+      "context": "Media Services (app/services/media/)",
+      "details": [
+        "Image Generator",
+        "image_generator.py"
+      ],
+      "incoming": [
+        "c5"
+      ],
+      "outgoing": [
+        "c14",
+        "c16"
+      ],
+      "sources": [
+        {
+          "path": "app/services/media/image_generator.py",
+          "line": 21,
+          "endLine": 30,
+          "label": "resolve_image_model"
+        },
+        {
+          "path": "app/services/media/image_generator.py",
+          "line": 60,
+          "endLine": 78,
+          "label": "create_fallback_images"
+        }
+      ]
+    },
+    {
+      "id": "audio_generator",
+      "label": "Audio Generator",
+      "kind": "backend",
+      "sublabel": "audio_generator.py",
+      "context": "Media Services (app/services/media/)",
+      "details": [
+        "Audio Generator",
+        "audio_generator.py"
+      ],
+      "incoming": [
+        "c6"
+      ],
+      "outgoing": [
+        "c7",
+        "c8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/media/audio_generator.py",
+          "line": 7,
+          "endLine": 14,
+          "label": "Voice & music imports"
+        },
+        {
+          "path": "app/services/media/audio_generator.py",
+          "line": 63,
+          "endLine": 80,
+          "label": "generate_audio"
+        }
+      ]
+    },
+    {
+      "id": "music_selector",
+      "label": "Music Selector",
+      "kind": "backend",
+      "sublabel": "music_selector.py",
+      "context": "Media Services (app/services/media/)",
+      "details": [
+        "Music Selector",
+        "music_selector.py"
+      ],
+      "incoming": [
+        "c7"
+      ],
+      "outgoing": [
+        "c12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/media/music_selector.py",
+          "line": 124,
+          "endLine": 142,
+          "label": "classify_script_mood"
+        },
+        {
+          "path": "app/services/media/music_selector.py",
+          "line": 171,
+          "endLine": 189,
+          "label": "get_music_path"
+        }
+      ]
+    },
+    {
+      "id": "voice_generator",
+      "label": "Voice Generator",
+      "kind": "backend",
+      "sublabel": "voice_generator.py",
+      "context": "Audio Services (app/services/audio/)",
+      "details": [
+        "Voice Generator",
+        "voice_generator.py"
+      ],
+      "incoming": [
+        "c8"
+      ],
+      "outgoing": [
+        "c9",
+        "c10",
+        "c11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 53,
+          "endLine": 71,
+          "label": "normalize_voice_engine"
+        },
+        {
+          "path": "app/services/audio/voice_generator.py",
+          "line": 94,
+          "endLine": 112,
+          "label": "VoiceConfig"
+        }
+      ]
+    },
+    {
+      "id": "openrouter_tts",
+      "label": "OpenRouter TTS",
+      "kind": "cloud",
+      "sublabel": "openrouter_tts.py",
+      "context": "Audio Services (app/services/audio/)",
+      "details": [
+        "OpenRouter TTS",
+        "openrouter_tts.py"
+      ],
+      "incoming": [
+        "c10"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/audio/openrouter_tts.py",
+          "line": 1,
+          "endLine": 8,
+          "label": "TTS module contract"
+        },
+        {
+          "path": "app/services/audio/openrouter_tts.py",
+          "line": 121,
+          "endLine": 139,
+          "label": "synthesize_openrouter_tts"
+        }
+      ]
+    },
+    {
+      "id": "voice_cache",
+      "label": "Voice Cache",
+      "kind": "database",
+      "sublabel": "voice_cache.py",
+      "context": "Audio Services (app/services/audio/)",
+      "details": [
+        "Voice Cache",
+        "voice_cache.py"
+      ],
+      "incoming": [
+        "c9"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/audio/voice_cache.py",
+          "line": 11,
+          "endLine": 23,
+          "label": "Channel-scoped cache"
+        },
+        {
+          "path": "app/services/audio/voice_cache.py",
+          "line": 26,
+          "endLine": 39,
+          "label": "clear_voice_cache"
+        }
+      ]
+    },
+    {
+      "id": "audio_shaper",
+      "label": "Audio Shaper",
+      "kind": "backend",
+      "sublabel": "audio_shaper.py",
+      "context": "Audio Services (app/services/audio/)",
+      "details": [
+        "Audio Shaper",
+        "audio_shaper.py"
+      ],
+      "incoming": [
+        "c11",
+        "c12"
+      ],
+      "outgoing": [
+        "c18"
+      ],
+      "sources": [
+        {
+          "path": "app/services/audio/audio_shaper.py",
+          "line": 1,
+          "endLine": 10,
+          "label": "Audio shaping scope"
+        },
+        {
+          "path": "app/services/audio/audio_shaper.py",
+          "line": 277,
+          "endLine": 295,
+          "label": "create_final_audio"
+        }
+      ]
+    },
+    {
+      "id": "video_models_probe",
+      "label": "Video Models Probe",
+      "kind": "security",
+      "sublabel": "video_models_probe.py",
+      "context": "Video Services (app/services/video/)",
+      "details": [
+        "Video Models Probe",
+        "video_models_probe.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "c13"
+      ],
+      "sources": [
+        {
+          "path": "app/services/video/video_models_probe.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "15-min capability cache"
+        },
+        {
+          "path": "app/services/video/video_models_probe.py",
+          "line": 102,
+          "endLine": 119,
+          "label": "Capability predicates"
+        }
+      ]
+    },
+    {
+      "id": "openrouter_video",
+      "label": "OpenRouter Video Gen",
+      "kind": "cloud",
+      "sublabel": "openrouter_video_generator.py",
+      "context": "Video Services (app/services/video/)",
+      "details": [
+        "OpenRouter Video Gen",
+        "openrouter_video_generator.py"
+      ],
+      "incoming": [
+        "c13",
+        "c14"
+      ],
+      "outgoing": [
+        "c15"
+      ],
+      "sources": [
+        {
+          "path": "app/services/video/openrouter_video_generator.py",
+          "line": 27,
+          "endLine": 45,
+          "label": "I2VRejectedError & default"
+        }
+      ]
+    },
+    {
+      "id": "frame_fx_subs",
+      "label": "Geometry, FX & Subs",
+      "kind": "backend",
+      "sublabel": "frame_geometry · effects · subtitles",
+      "context": "Video Services (app/services/video/)",
+      "details": [
+        "Geometry, FX & Subs",
+        "frame_geometry ·effects · subtitles"
+      ],
+      "incoming": [
+        "c16"
+      ],
+      "outgoing": [
+        "c17"
+      ],
+      "sources": [
+        {
+          "path": "app/services/video/frame_geometry.py",
+          "line": 8,
+          "endLine": 25,
+          "label": "Frame size & burn default"
+        },
+        {
+          "path": "app/services/video/effects.py",
+          "line": 5,
+          "endLine": 22,
+          "label": "zoom_in_effect"
+        },
+        {
+          "path": "app/services/video/subtitles.py",
+          "line": 11,
+          "endLine": 20,
+          "label": "Caption height & split"
+        }
+      ]
+    },
+    {
+      "id": "composer",
+      "label": "Hybrid Composer",
+      "kind": "backend",
+      "sublabel": "composer.py",
+      "context": "Video Services (app/services/video/)",
+      "details": [
+        "Hybrid Composer",
+        "composer.py"
+      ],
+      "incoming": [
+        "c15",
+        "c17",
+        "c18"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "endLine": 140,
+          "label": "create_video signature"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "c1",
+      "key": "0",
+      "from": "topic_curator",
+      "to": "topic_store",
+      "label": "Draft ideas only",
+      "animated": true
+    },
+    {
+      "id": "c2",
+      "key": "1",
+      "from": "topic_store",
+      "to": "script_writer",
+      "label": "Topic",
+      "animated": true
+    },
+    {
+      "id": "c3",
+      "key": "2",
+      "from": "script_writer",
+      "to": "scene_and_title",
+      "label": "Timed script",
+      "animated": true
+    },
+    {
+      "id": "c4",
+      "key": "3",
+      "from": "scene_and_title",
+      "to": "image_prompts",
+      "label": "Scenes",
+      "animated": true
+    },
+    {
+      "id": "c5",
+      "key": "4",
+      "from": "image_prompts",
+      "to": "image_generator",
+      "label": "Grounded prompts",
+      "animated": true
+    },
+    {
+      "id": "c6",
+      "key": "5",
+      "from": "scene_and_title",
+      "to": "audio_generator",
+      "label": "Narration scenes",
+      "animated": true
+    },
+    {
+      "id": "c7",
+      "key": "6",
+      "from": "audio_generator",
+      "to": "music_selector",
+      "label": "Mood track",
+      "animated": true
+    },
+    {
+      "id": "c8",
+      "key": "7",
+      "from": "audio_generator",
+      "to": "voice_generator",
+      "label": "Voice",
+      "animated": true
+    },
+    {
+      "id": "c9",
+      "key": "8",
+      "from": "voice_generator",
+      "to": "voice_cache",
+      "label": "Cache",
+      "animated": true
+    },
+    {
+      "id": "c10",
+      "key": "9",
+      "from": "voice_generator",
+      "to": "openrouter_tts",
+      "label": "API TTS miss",
+      "animated": true
+    },
+    {
+      "id": "c11",
+      "key": "10",
+      "from": "voice_generator",
+      "to": "audio_shaper",
+      "label": "WAV",
+      "animated": true
+    },
+    {
+      "id": "c12",
+      "key": "11",
+      "from": "music_selector",
+      "to": "audio_shaper",
+      "label": "BGM path",
+      "animated": true
+    },
+    {
+      "id": "c13",
+      "key": "12",
+      "from": "video_models_probe",
+      "to": "openrouter_video",
+      "animated": true
+    },
+    {
+      "id": "c14",
+      "key": "13",
+      "from": "image_generator",
+      "to": "openrouter_video",
+      "label": "Frame 1",
+      "animated": true
+    },
+    {
+      "id": "c15",
+      "key": "14",
+      "from": "openrouter_video",
+      "to": "composer",
+      "label": "Silent MP4 clips",
+      "animated": true
+    },
+    {
+      "id": "c16",
+      "key": "15",
+      "from": "image_generator",
+      "to": "frame_fx_subs",
+      "label": "Still PNGs",
+      "animated": true
+    },
+    {
+      "id": "c17",
+      "key": "16",
+      "from": "frame_fx_subs",
+      "to": "composer",
+      "animated": true
+    },
+    {
+      "id": "c18",
+      "key": "17",
+      "from": "audio_shaper",
+      "to": "composer",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "Content Services (app/services/content/)",
+      "x": 22,
+      "y": 38,
+      "width": 264,
+      "height": 596
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Media Services (app/services/media/)",
+      "x": 344,
+      "y": 38,
+      "width": 264,
+      "height": 596
+    },
+    {
+      "id": "2",
+      "kind": "region",
+      "label": "Audio Services (app/services/audio/)",
+      "x": 666,
+      "y": 38,
+      "width": 264,
+      "height": 596
+    },
+    {
+      "id": "3",
+      "kind": "region",
+      "label": "Video Services (app/services/video/)",
+      "x": 988,
+      "y": 38,
+      "width": 264,
+      "height": 596
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Deterministic Service"
+    },
+    {
+      "kind": "database",
+      "label": "Store & Cache"
+    },
+    {
+      "kind": "cloud",
+      "label": "OpenRouter / AI API"
+    },
+    {
+      "kind": "security",
+      "label": "Guard & Validation"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

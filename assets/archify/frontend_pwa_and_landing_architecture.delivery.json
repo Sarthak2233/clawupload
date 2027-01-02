@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "44134f40-bdf1-4da0-b1df-2419ea418d9c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/candidates/frontend_pwa_and_landing_architecture.architecture.json",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/frontend_pwa_and_landing_architecture.html",
+  "specification": {
+    "sha256": "23a5b7610942da1fbb29a056409da4b4b4964fb3a9c473c20a10084bbca16052",
+    "bytes": 7806
+  },
+  "artifact": {
+    "sha256": "1826598ae797e283b5c61a7d96bcb629c1694b1d85ff735333ecfc730536a3b8",
+    "bytes": 890364
+  }
+}

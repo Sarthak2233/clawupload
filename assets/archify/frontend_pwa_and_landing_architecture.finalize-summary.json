@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/frontend_pwa_and_landing_architecture.architecture.json",
+    "sha256": "e18ab1f671b72c4e14e931a46e72b08ddf01aca45b53e0306b73352209b432f7",
+    "bytes": 3510
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/frontend_pwa_and_landing_architecture.html",
+    "sha256": "cf0d25e988ac5691190b73f0af42dd5280b94e936f0cbd971b86729c56672e44",
+    "bytes": 879866
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/frontend_pwa_and_landing_architecture.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/frontend_pwa_and_landing_architecture.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/frontend_pwa_and_landing_architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5060,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "from": "tokens",
+            "to": "shell",
+            "label": "CSS variables",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "from": "core_screens",
+            "to": "api_client",
+            "label": "typed calls",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "point": [
+            356,
+            318
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "from": "tokens",
+            "to": "shell",
+            "label": "CSS variables",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "tokens → shell crosses core_screens → api_client. If the arrows are hard to follow, try moving a branch or return to an open lane across the main path.",
+      "tokens → shell needs 3 bends. If the detour is confusing, move node tokens or shell to align their centers on one row or column."
+    ],
+    "repair": "Trace each path to its arrowhead at desktop size. Keep clear paths and user-fixed geometry. Only if a path is hard to follow in an editable draft, try one placement repair from references/architecture-layout-repair.md and rerun finalize."
+  }
+}

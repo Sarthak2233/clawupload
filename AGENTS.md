@@ -7,7 +7,8 @@ Governs AI coding agents in ClawUpload. Read this file once; reach out to the di
 | Reach when… | Document |
 |---|---|
 | Picking the next phase or checking `acceptance_remaining` | [`harness/state/phases.json`](harness/state/phases.json) (priority 1) |
-| Reading `.cursor/plans/*` or resolving doc conflicts | [`harness/state/PLAN_INDEX.md`](harness/state/PLAN_INDEX.md) · [`harness/state/AGENT_ROUTING.md`](harness/state/AGENT_ROUTING.md) |
+| Reading `.agents/plans/*` or resolving doc conflicts | [`harness/state/PLAN_INDEX.md`](harness/state/PLAN_INDEX.md) · [`harness/state/AGENT_ROUTING.md`](harness/state/AGENT_ROUTING.md) |
+| Adding/changing modules, DB tables, storage, models, routes, or screens | [`.agents/rules/07-clawupload-documentation.mdc`](.agents/rules/07-clawupload-documentation.mdc) (Auto-Doc-Sync rule) |
 | Looking up any module, CLI command, API route, config key, or run mode | [`docs/SYSTEM_REFERENCE.md`](docs/SYSTEM_REFERENCE.md) |
 | Tracing or changing `CinemaCrewGraph`, `CinemaReviewLoop`, `events.jsonl`, or OTel | [`docs/LANGGRAPH_AND_WORKFLOW_TRACKING.md`](docs/LANGGRAPH_AND_WORKFLOW_TRACKING.md) |
 | Changing UI screens, tokens, or navigation in `client/` | [`harness/state/CONTROL_PLANE_UI.md`](harness/state/CONTROL_PLANE_UI.md) |
@@ -19,8 +20,8 @@ Governs AI coding agents in ClawUpload. Read this file once; reach out to the di
 ---
 
 ## 1. Scope & Zero-Touch Policy
-- **Zero-touch core:** Keep existing content generators, video assemblers, renderers, and `shorts_pipeline.py` / `long_video_pipeline.py` control flow unchanged unless the user explicitly asks to modify them. Put verification scripts, sensors, and audit state in `harness/` and `.cursor/`.
-- **Custom studio:** Keep third-party marketplace skill packs out of `app/`. User-level skills belong under `~/.agents/skills/`; repo-local workflows belong in `.cursor/skills/`.
+- **Zero-touch core:** Keep existing content generators, video assemblers, renderers, and `shorts_pipeline.py` / `long_video_pipeline.py` control flow unchanged unless the user explicitly asks to modify them. Put verification scripts, sensors, and audit state in `harness/` and `.agents/`.
+- **Custom studio:** Keep third-party marketplace skill packs out of `app/`. User-level skills belong under `~/.agents/skills/`; repo-local rules, skills, plans, and hooks belong in `.agents/` (single universal agent directory).
 
 ### 1.1 Cinema / Movie carve-out (explicit allow-list)
 When working on Cinema, Compute, Control Plane, or RunPod features, agents may add or extend:
@@ -62,4 +63,4 @@ When editing `client/` or `docs/*.html` dashboards:
 ---
 
 ## 5. Pre-Commit Verification Gate
-Run `bash harness/verify.sh` before finishing any coding task (Ruff, MyPy, client `tsc`, all **9** fitness sensors, full PyTest suite, and Layer 3 CLI smoke checks). Fix every failure before wrapping up. Also run `npm --prefix client run build` whenever `client/` changes.
+Run `bash harness/verify.sh` before finishing any coding task (Ruff, MyPy, client `tsc`, all **9** fitness sensors, full PyTest suite, and Layer 3 CLI smoke checks). Fix every failure before wrapping up. Also run `npm --prefix client run build` whenever `client/` changes. Whenever system structure or behavior changes, sync affected Archify diagrams, Stories, Domain Explainers, `docs/architecture_viewer.html`, and `README.md` per [`.agents/rules/07-clawupload-documentation.mdc`](.agents/rules/07-clawupload-documentation.mdc).

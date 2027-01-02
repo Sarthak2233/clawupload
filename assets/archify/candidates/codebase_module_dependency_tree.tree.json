@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "ClawUpload Codebase Module Dependency Tree",
+    "subtitle": "Full repository hierarchy from root across Python backend layers (16 service packages), React PWA, infra, harness, docs, and agent rules.",
+    "output": "assets/archify/codebase_module_dependency_tree.html",
+    "parentHref": "system_overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    }
+  },
+  "layout": {
+    "direction": "right",
+    "gapX": 48,
+    "gapY": 24
+  },
+  "nodes": [
+    { "id": "root", "label": "clawupload/", "sublabel": "Repository root" },
+
+    { "id": "app", "label": "app/", "parent": "root", "sublabel": "Layered Python backend", "sources": [{ "path": "app/main.py", "line": 1, "end_line": 18, "label": "app/main.py" }] },
+    { "id": "app_cli", "label": "cli/", "parent": "app", "sublabel": "main.py (./run.sh)", "sources": [{ "path": "app/cli/main.py", "line": 1, "end_line": 18, "label": "CLI entry" }] },
+    { "id": "app_api", "label": "control_api/", "parent": "app", "sublabel": "main.py · run_worker.py", "sources": [{ "path": "app/control_api/main.py", "line": 25, "end_line": 42, "label": "FastAPI app" }] },
+    { "id": "app_sched", "label": "scheduler/", "parent": "app", "sublabel": "main · scheduler · policy", "sources": [{ "path": "app/scheduler/main.py", "line": 1, "end_line": 18, "label": "Scheduler entry" }] },
+    { "id": "app_pipes", "label": "pipelines/", "parent": "app", "sublabel": "shorts · long · movie", "sources": [{ "path": "app/pipelines/movie_pipeline.py", "line": 1, "end_line": 18, "label": "movie_pipeline.py" }] },
+
+    { "id": "app_services", "label": "services/ (16)", "parent": "app", "sublabel": "Domain & adapter packages" },
+    { "id": "svc_audio", "label": "audio/", "parent": "app_services", "sublabel": "voice_gen · cache · tts", "sources": [{ "path": "app/services/audio/voice_generator.py", "line": 1, "end_line": 18, "label": "voice_generator.py" }] },
+    { "id": "svc_cinema", "label": "cinema/", "parent": "app_services", "sublabel": "22 modules · assembler", "sources": [{ "path": "app/services/cinema/movie_assembler.py", "line": 270, "end_line": 286, "label": "movie_assembler.py" }] },
+    { "id": "svc_compute_hub", "label": "compute_hub/", "parent": "app_services", "sublabel": "Colab Drive client", "sources": [{ "path": "app/services/compute_hub/client.py", "line": 312, "end_line": 324, "label": "compute_hub client" }] },
+    { "id": "svc_content", "label": "content/", "parent": "app_services", "sublabel": "scripts · topics · curator", "sources": [{ "path": "app/services/content/topic_store.py", "line": 84, "end_line": 99, "label": "topic_store.py" }] },
+    { "id": "svc_control_plane", "label": "control_plane/", "parent": "app_services", "sublabel": "presets · graph_inspector", "sources": [{ "path": "app/services/control_plane/effective_config.py", "line": 1, "end_line": 18, "label": "effective_config.py" }] },
+    { "id": "svc_media", "label": "media/", "parent": "app_services", "sublabel": "image_gen · music · prompts", "sources": [{ "path": "app/services/media/image_generator.py", "line": 1, "end_line": 18, "label": "image_generator.py" }] },
+    { "id": "svc_observability", "label": "observability/", "parent": "app_services", "sublabel": "run_trace.py (JSONL/OTel)", "sources": [{ "path": "app/services/observability/run_trace.py", "line": 201, "end_line": 218, "label": "run_trace.py" }] },
+    { "id": "svc_harness", "label": "production_harness/", "parent": "app_services", "sublabel": "CrewGraph · ReviewLoop", "sources": [{ "path": "app/services/production_harness/crew_graph.py", "line": 1, "end_line": 18, "label": "crew_graph.py" }] },
+    { "id": "svc_queue", "label": "queue/", "parent": "app_services", "sublabel": "tasks.py (Celery)", "sources": [{ "path": "app/services/queue/tasks.py", "line": 1, "end_line": 18, "label": "Celery tasks" }] },
+    { "id": "svc_runpod", "label": "runpod/", "parent": "app_services", "sublabel": "api_client · r2 · watchdog", "sources": [{ "path": "app/services/runpod/api_client.py", "line": 158, "end_line": 175, "label": "api_client.py" }] },
+    { "id": "svc_storage", "label": "storage/", "parent": "app_services", "sublabel": "channel_credentials (0600)", "sources": [{ "path": "app/services/storage/channel_credentials.py", "line": 231, "end_line": 248, "label": "channel_credentials.py" }] },
+    { "id": "svc_catalog", "label": "studio_catalog/", "parent": "app_services", "sublabel": "api.py boundary · 9 repos", "sources": [{ "path": "app/services/studio_catalog/api.py", "line": 37, "end_line": 55, "label": "studio_catalog api.py" }] },
+    { "id": "svc_studio_media", "label": "studio_media/", "parent": "app_services", "sublabel": "router · OR · Colab · Comfy", "sources": [{ "path": "app/services/studio_media/router.py", "line": 1, "end_line": 18, "label": "studio_media router" }] },
+    { "id": "svc_universe", "label": "universe/", "parent": "app_services", "sublabel": "registry · series · memory", "sources": [{ "path": "app/services/universe/registry.py", "line": 1, "end_line": 18, "label": "universe registry" }] },
+    { "id": "svc_video", "label": "video/", "parent": "app_services", "sublabel": "composer · effects · subs", "sources": [{ "path": "app/services/video/composer.py", "line": 122, "end_line": 139, "label": "video composer" }] },
+    { "id": "svc_youtube", "label": "youtube/", "parent": "app_services", "sublabel": "auth · oauth · uploader", "sources": [{ "path": "app/services/youtube/uploader.py", "line": 1, "end_line": 18, "label": "youtube uploader" }] },
+
+    { "id": "app_core", "label": "core/", "parent": "app", "sublabel": "config · state · logger", "sources": [{ "path": "app/core/state.py", "line": 12, "end_line": 28, "label": "core/state.py" }] },
+    { "id": "app_utils", "label": "utils/", "parent": "app", "sublabel": "checkpoint · pricing · retry", "sources": [{ "path": "app/utils/checkpoint.py", "line": 8, "end_line": 25, "label": "utils/checkpoint.py" }] },
+    { "id": "app_configs", "label": "configs/", "parent": "app", "sublabel": "pipelines · prompts · models", "sources": [{ "path": "app/configs/pipelines.yaml", "line": 1, "end_line": 18, "label": "pipelines.yaml" }] },
+
+    { "id": "client_src", "label": "client/src/", "parent": "root", "sublabel": "Vite React PWA (/app/)", "sources": [{ "path": "client/src/App.tsx", "line": 1, "end_line": 18, "label": "App.tsx" }] },
+    { "id": "client_api", "label": "api/ · state/", "parent": "client_src", "sublabel": "HTTP client · channel ctx" },
+    { "id": "client_screens", "label": "screens/ (16 files)", "parent": "client_src", "sublabel": "Cinema · Workflows · Health" },
+    { "id": "client_ui", "label": "components/ · styles/ · landing/", "parent": "client_src", "sublabel": "tokens.css · landing/main.ts", "sources": [{ "path": "client/src/landing/main.ts", "line": 1, "end_line": 18, "label": "landing/main.ts" }] },
+
+    { "id": "config", "label": "config/", "parent": "root", "sublabel": "colab_hub/ · runpod/", "sources": [{ "path": "config/runpod/profiles.yaml", "line": 1, "end_line": 18, "label": "runpod profiles" }] },
+    { "id": "docker", "label": "docker/", "parent": "root", "sublabel": "runpod_worker/ + bootstrap", "sources": [{ "path": "docker/runpod_worker/bootstrap.sh", "line": 1, "end_line": 18, "label": "bootstrap.sh" }] },
+    { "id": "notebooks", "label": "notebooks/", "parent": "root", "sublabel": "gpu_hub_worker.ipynb", "sources": [{ "path": "notebooks/gpu_hub_worker.ipynb", "line": 1, "end_line": 18, "label": "gpu_hub_worker.ipynb" }] },
+    { "id": "scripts", "label": "scripts/", "parent": "root", "sublabel": "rclone · oauth · sync_diagrams", "sources": [{ "path": "scripts/rclone_hub_sync.sh", "line": 1, "end_line": 18, "label": "rclone_hub_sync.sh" }] },
+
+    { "id": "harness", "label": "harness/", "parent": "root", "sublabel": "verify.sh · 9 sensors · state", "sources": [{ "path": "harness/verify.sh", "line": 1, "end_line": 18, "label": "verify.sh" }] },
+    { "id": "harness_sensors", "label": "sensors/ (9)", "parent": "harness", "sublabel": "architecture · token · runpod", "sources": [{ "path": "harness/sensors/architecture_fitness.py", "line": 1, "end_line": 18, "label": "architecture_fitness.py" }] },
+    { "id": "harness_state", "label": "state/ · hooks/", "parent": "harness", "sublabel": "phases.json · PLAN_INDEX" },
+
+    { "id": "assets_archify", "label": "assets/archify/", "parent": "root", "sublabel": "candidates/ · HTML diagrams", "sources": [{ "path": "assets/archify/system_overview.html", "line": 1, "end_line": 18, "label": "system_overview.html" }] },
+    { "id": "docs", "label": "docs/", "parent": "root", "sublabel": "SYSTEM_REFERENCE · viewer", "sources": [{ "path": "docs/SYSTEM_REFERENCE.md", "line": 1, "end_line": 18, "label": "SYSTEM_REFERENCE.md" }] },
+
+    { "id": "agents", "label": ".agents/", "parent": "root", "sublabel": "rules · skills · plans · hooks" },
+    { "id": "agents_rules", "label": "rules/ (18 .mdc)", "parent": "agents", "sublabel": "core · layering · visual · doc" },
+    { "id": "agents_skills", "label": "skills/ (50)", "parent": "agents", "sublabel": "TDD · cinema · verify" },
+    { "id": "agents_plans", "label": "plans/ · hooks.json", "parent": "agents", "sublabel": "14 plans · agent hooks" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Downward Layering Invariant",
+      "items": [
+        "Imports flow strictly cli / control_api / scheduler -> pipelines -> services -> core / utils.",
+        "Enforced automatically in Layer 1 by harness/sensors/architecture_fitness.py."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Isolated Boundaries",
+      "items": [
+        "All 16 services/* packages stay cohesive; external access to studio_catalog goes via api.py only.",
+        "Containment edges show directory ownership rather than runtime call direction."
+      ]
+    }
+  ]
+}

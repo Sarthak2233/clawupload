@@ -1,0 +1,2321 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "standard",
+  "startedAt": "2027-01-02T08:02:41.283Z",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+    "sha256": "5a57af89f476ce3dba52605e8668f4b66e1cb4be5e8ed6f7c994f2f62fed7e56",
+    "bytes": 3296
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+    "sha256": "7aac22d51950cfe05df64f2b8aa949f627dd5e288082192513a56609280ac2f1",
+    "bytes": 3057151
+  },
+  "stages": {
+    "browser-check": {
+      "status": "not-run",
+      "execution": "not-requested"
+    },
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "explainer",
+        "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+        "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "/home/sarakb/projects/clawupload",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "5a57af89f476ce3dba52605e8668f4b66e1cb4be5e8ed6f7c994f2f62fed7e56",
+          "bytes": 3296
+        },
+        "validation": {
+          "checksPassed": 4,
+          "checkCount": 4,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1766,
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "explainer",
+        "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+        "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+        "--quality",
+        "standard",
+        "--repo-root",
+        "/home/sarakb/projects/clawupload",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "a3d87dbd-bf5f-4711-8f33-ed312aaa66a1",
+        "ok": true,
+        "command": "deliver",
+        "type": "explainer",
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.archify.md",
+        "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+        "explainer": {
+          "preparedSha256": "f043330e16f7a0722f181dd75563425dff8e709cdd62df7e85b9d4c1e3524b87",
+          "dependencies": [
+            {
+              "kind": "repository",
+              "id": "conn_src",
+              "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+              "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+              "sha256": "db4d4609d2806ea9fd664ef36c5bd72667b38b380a1466f972cddc6747dc93e1",
+              "bytes": 492
+            },
+            {
+              "kind": "repository",
+              "id": "facade_src",
+              "path": "app/services/studio_catalog/api.py",
+              "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+              "sha256": "e82c18411226fc5f0f180bf3f7f8c12e63044b9df37a753d256233c4074ff8ce",
+              "bytes": 676
+            },
+            {
+              "kind": "repository",
+              "id": "ckpt_src",
+              "path": "app/utils/checkpoint.py",
+              "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+              "sha256": "72b811767fa631701a96689b6f1222dd3596f891443d1055052874a100535e8b",
+              "bytes": 461
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "eng-arch",
+              "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_engines_and_persistence.architecture.json",
+              "relativePath": "candidates/storage_engines_and_persistence.architecture.json",
+              "sha256": "a72c0f0dd00f20c048ce87c0f19021a7e9577fc41b3e6f3a8ac85e21077efc0b",
+              "bytes": 18844
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "cat-erd",
+              "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/storage_and_database_schema.erd.json",
+              "relativePath": "candidates/storage_and_database_schema.erd.json",
+              "sha256": "7a8bf4f16f32a452782482736f3e67078814424163056bca388d45feaaee46d5",
+              "bytes": 20133
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "catmod-arch",
+              "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_modules.architecture.json",
+              "relativePath": "candidates/studio_catalog_modules.architecture.json",
+              "sha256": "5a44604fc3a01439f92ab8e58897ac5183fc6374755b5a383b708f038dc525c3",
+              "bytes": 23399
+            },
+            {
+              "kind": "diagram-spec",
+              "id": "catspine-arch",
+              "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/studio_catalog_and_media.architecture.json",
+              "relativePath": "candidates/studio_catalog_and_media.architecture.json",
+              "sha256": "3854bc04a43b77545fe61489b0ced9276e9ebe6d014edac6baaea9f0f47ebcf6",
+              "bytes": 10331
+            }
+          ]
+        },
+        "specification": {
+          "sha256": "5a57af89f476ce3dba52605e8668f4b66e1cb4be5e8ed6f7c994f2f62fed7e56",
+          "bytes": 3296
+        },
+        "artifact": {
+          "sha256": "7aac22d51950cfe05df64f2b8aa949f627dd5e288082192513a56609280ac2f1",
+          "bytes": 3057151
+        },
+        "validation": {
+          "checksPassed": 4,
+          "checkCount": 4,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 867,
+      "command": [
+        "/home/sarakb/.nvm/versions/node/v26.13.1/bin/node",
+        "/home/sarakb/.agents/skills/archify/bin/archify.mjs",
+        "check",
+        "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.html",
+        "family": "explainer",
+        "artifact": {
+          "sha256": "7aac22d51950cfe05df64f2b8aa949f627dd5e288082192513a56609280ac2f1",
+          "bytes": 3057151
+        },
+        "checks": [
+          {
+            "name": "explainer_structure",
+            "ok": true,
+            "details": [
+              "154 unique DOM IDs"
+            ]
+          },
+          {
+            "name": "explainer_payload_identity",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "explainer_dependencies",
+            "ok": true,
+            "details": [
+              "7 frozen dependencies"
+            ]
+          },
+          {
+            "name": "explainer_native_diagrams",
+            "ok": true,
+            "details": [
+              "eng-arch: pass",
+              "cat-erd: pass",
+              "catmod-arch: pass",
+              "catspine-arch: pass"
+            ]
+          }
+        ],
+        "diagnostics": [],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "issues": [],
+          "nativeDiagrams": [
+            {
+              "id": "eng-arch",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:eng-arch>",
+                "artifact": {
+                  "sha256": "65a399fc128d83c43344650edfc10dd9a0123e66ff4fd7c433f64a959e794e29",
+                  "bytes": 922780
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": [
+                      "[composition/label-route-clearance] standard label \"Index runs\" on relationship id \"se2\" (\"control_api\" -> \"run_registry\") is 0px from relationship id \"se3\" (\"control_api\" -> \"channel_creds\") segment 1 [165, 316] -> [292, 316] with 16px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"via api.py\" on relationship id \"se4\" (\"pipelines\" -> \"studio_db\") is 0px from relationship id \"se10\" (\"graph_runtime\" -> \"cinema_graph_db\") segment 0 [472, 220] -> [472, 136] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"Claim &amp; log\" on relationship id \"se6\" (\"pipelines\" -> \"scripts_topics\") is 0px from relationship id \"se8\" (\"pipelines\" -> \"checkpoint_state\") segment 2 [907, 316] -> [907, 508] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"Claim &amp; log\" on relationship id \"se6\" (\"pipelines\" -> \"scripts_topics\") is 0px from relationship id \"se9\" (\"pipelines\" -> \"movie_artifacts\") segment 1 [928, 270] -> [928, 579] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"Cache\" on relationship id \"se7\" (\"pipelines\" -> \"voice_cache\") is 0px from relationship id \"se11\" (\"graph_runtime\" -> \"run_traces\") segment 1 [631, 245] -> [631, 412] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"SqliteSaver / RO\" on relationship id \"se10\" (\"graph_runtime\" -> \"cinema_graph_db\") is 0px from relationship id \"se4\" (\"pipelines\" -> \"studio_db\") segment 1 [779, 196] -> [154, 196] with 108px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"trace_fallback\" on relationship id \"se11\" (\"graph_runtime\" -> \"run_traces\") is 0px from relationship id \"se7\" (\"pipelines\" -> \"voice_cache\") segment 1 [630, 256] -> [630, 568] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"trace_fallback\" on relationship id \"se11\" (\"graph_runtime\" -> \"run_traces\") is 0px from relationship id \"se12\" (\"graph_runtime\" -> \"movie_artifacts\") segment 1 [666, 267] -> [666, 514] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"Enqueue / sync\" on relationship id \"se13\" (\"pipelines\" -> \"r2_bucket\") is 0px from relationship id \"se4\" (\"pipelines\" -> \"studio_db\") segment 0 [779, 220] -> [779, 196] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+                    ]
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "standard",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 9
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 9,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 9,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 0,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 10,
+                    "maxBends": 4,
+                    "routesOverSuggestedBends": 4,
+                    "maxStretch": 1.845,
+                    "routesOverSuggestedStretch": 1,
+                    "minSegmentPx": 24,
+                    "minInteriorSegmentPx": 43,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [
+                      {
+                        "left": {
+                          "id": "se4",
+                          "from": "pipelines",
+                          "to": "studio_db",
+                          "label": "via api.py",
+                          "collectionIndex": 3,
+                          "artifactIndex": 4
+                        },
+                        "right": {
+                          "id": "se10",
+                          "from": "graph_runtime",
+                          "to": "cinema_graph_db",
+                          "label": "SqliteSaver / RO",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "point": [
+                          472,
+                          196
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "se6",
+                          "from": "pipelines",
+                          "to": "scripts_topics",
+                          "label": "Claim &amp; log",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "right": {
+                          "id": "se8",
+                          "from": "pipelines",
+                          "to": "checkpoint_state",
+                          "label": "Resume",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "point": [
+                          823,
+                          316
+                        ],
+                        "sharedNode": "pipelines"
+                      },
+                      {
+                        "left": {
+                          "id": "se6",
+                          "from": "pipelines",
+                          "to": "scripts_topics",
+                          "label": "Claim &amp; log",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "right": {
+                          "id": "se9",
+                          "from": "pipelines",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 8,
+                          "artifactIndex": 9
+                        },
+                        "point": [
+                          928,
+                          366
+                        ],
+                        "sharedNode": "pipelines"
+                      },
+                      {
+                        "left": {
+                          "id": "se7",
+                          "from": "pipelines",
+                          "to": "voice_cache",
+                          "label": "Cache",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "right": {
+                          "id": "se11",
+                          "from": "graph_runtime",
+                          "to": "run_traces",
+                          "label": "trace_fallback",
+                          "collectionIndex": 10,
+                          "artifactIndex": 11
+                        },
+                        "point": [
+                          631,
+                          262.07179676972453
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "se7",
+                          "from": "pipelines",
+                          "to": "voice_cache",
+                          "label": "Cache",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "right": {
+                          "id": "se12",
+                          "from": "graph_runtime",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 11,
+                          "artifactIndex": 12
+                        },
+                        "point": [
+                          630.0217494138478,
+                          267.00000000000006
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "se8",
+                          "from": "pipelines",
+                          "to": "checkpoint_state",
+                          "label": "Resume",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "right": {
+                          "id": "se12",
+                          "from": "graph_runtime",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 11,
+                          "artifactIndex": 12
+                        },
+                        "point": [
+                          790,
+                          514
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "se9",
+                          "from": "pipelines",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 8,
+                          "artifactIndex": 9
+                        },
+                        "right": {
+                          "id": "se12",
+                          "from": "graph_runtime",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 11,
+                          "artifactIndex": 12
+                        },
+                        "point": [
+                          928,
+                          514
+                        ],
+                        "sharedNode": "movie_artifacts"
+                      },
+                      {
+                        "left": {
+                          "id": "se11",
+                          "from": "graph_runtime",
+                          "to": "run_traces",
+                          "label": "trace_fallback",
+                          "collectionIndex": 10,
+                          "artifactIndex": 11
+                        },
+                        "right": {
+                          "id": "se12",
+                          "from": "graph_runtime",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 11,
+                          "artifactIndex": 12
+                        },
+                        "point": [
+                          631,
+                          267
+                        ],
+                        "sharedNode": "graph_runtime"
+                      },
+                      {
+                        "left": {
+                          "id": "se14",
+                          "from": "pipelines",
+                          "to": "local_mailbox",
+                          "label": "Opt Drive job",
+                          "collectionIndex": 13,
+                          "artifactIndex": 14
+                        },
+                        "right": {
+                          "id": "se15",
+                          "from": "r2_bucket",
+                          "to": "gpu_workers",
+                          "label": "No secrets",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "point": [
+                          949,
+                          178
+                        ]
+                      }
+                    ],
+                    "detours": [
+                      {
+                        "relationship": {
+                          "id": "se3",
+                          "from": "control_api",
+                          "to": "channel_creds",
+                          "label": "0600 keys",
+                          "collectionIndex": 2,
+                          "artifactIndex": 3
+                        },
+                        "bends": 3,
+                        "stretch": 1.127,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "studio_state",
+                            "label": "studio_state.json",
+                            "box": [
+                              40,
+                              376,
+                              228,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "se6",
+                          "from": "pipelines",
+                          "to": "scripts_topics",
+                          "label": "Claim &amp; log",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "bends": 3,
+                        "stretch": 1
+                      },
+                      {
+                        "relationship": {
+                          "id": "se8",
+                          "from": "pipelines",
+                          "to": "checkpoint_state",
+                          "label": "Resume",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "bends": 4,
+                        "stretch": 1.845,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "run_traces",
+                            "label": "Trace JSONL Logs",
+                            "box": [
+                              676,
+                              376,
+                              228,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "se12",
+                          "from": "graph_runtime",
+                          "to": "movie_artifacts",
+                          "label": "",
+                          "collectionIndex": 11,
+                          "artifactIndex": 12
+                        },
+                        "bends": 4,
+                        "stretch": 1
+                      }
+                    ]
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "recognized-declared-wide",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 1147.2727272727273,
+                    "actualBudgetPx": 1147.2727272727273,
+                    "actualReaderWidth": 1177.2727272727273,
+                    "desiredReaderWidth": 1177.2727272727273,
+                    "viewportCap": 1376,
+                    "limit": "source-size",
+                    "requestedTargetPx": 10,
+                    "requestedTargetMet": true,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "boundary",
+                      "id": null
+                    },
+                    "minimumSourceTextPx": 11,
+                    "minimumProjectedTextPx": 10,
+                    "semanticTextCount": 50
+                  },
+                  "issues": [
+                    {
+                      "severity": "info",
+                      "code": "composition/label-route-ownership",
+                      "label": "via api.py",
+                      "labelRelationship": {
+                        "id": "se4",
+                        "from": "pipelines",
+                        "to": "studio_db",
+                        "label": "via api.py",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "otherRelationship": {
+                        "id": "se10",
+                        "from": "graph_runtime",
+                        "to": "cinema_graph_db",
+                        "label": "SqliteSaver / RO",
+                        "collectionIndex": 9,
+                        "artifactIndex": 10
+                      },
+                      "ownClearance": 2,
+                      "otherClearance": 0,
+                      "labelRect": {
+                        "x": 429.5,
+                        "y": 172,
+                        "width": 74,
+                        "height": 22
+                      },
+                      "detail": "Label \"via api.py\" is closer to relationship id \"se10\" (\"graph_runtime\" -> \"cinema_graph_db\") than to its own route."
+                    },
+                    {
+                      "severity": "info",
+                      "code": "composition/label-route-ownership",
+                      "label": "Claim &amp; log",
+                      "labelRelationship": {
+                        "id": "se6",
+                        "from": "pipelines",
+                        "to": "scripts_topics",
+                        "label": "Claim &amp; log",
+                        "collectionIndex": 5,
+                        "artifactIndex": 6
+                      },
+                      "otherRelationship": {
+                        "id": "se8",
+                        "from": "pipelines",
+                        "to": "checkpoint_state",
+                        "label": "Resume",
+                        "collectionIndex": 7,
+                        "artifactIndex": 8
+                      },
+                      "ownClearance": 2,
+                      "otherClearance": 0,
+                      "labelRect": {
+                        "x": 856.5,
+                        "y": 342,
+                        "width": 80,
+                        "height": 22
+                      },
+                      "detail": "Label \"Claim &amp; log\" is closer to relationship id \"se8\" (\"pipelines\" -> \"checkpoint_state\") than to its own route."
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Index runs",
+                      "labelRelationship": {
+                        "id": "se2",
+                        "from": "control_api",
+                        "to": "run_registry",
+                        "label": "Index runs",
+                        "collectionIndex": 1,
+                        "artifactIndex": 2
+                      },
+                      "otherRelationship": {
+                        "id": "se3",
+                        "from": "control_api",
+                        "to": "channel_creds",
+                        "label": "0600 keys",
+                        "collectionIndex": 2,
+                        "artifactIndex": 3
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 276,
+                        "y": 310,
+                        "width": 74,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 16,
+                      "threshold": 2,
+                      "from": [
+                        165,
+                        316
+                      ],
+                      "to": [
+                        292,
+                        316
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "via api.py",
+                      "labelRelationship": {
+                        "id": "se4",
+                        "from": "pipelines",
+                        "to": "studio_db",
+                        "label": "via api.py",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "otherRelationship": {
+                        "id": "se10",
+                        "from": "graph_runtime",
+                        "to": "cinema_graph_db",
+                        "label": "SqliteSaver / RO",
+                        "collectionIndex": 9,
+                        "artifactIndex": 10
+                      },
+                      "segmentIndex": 0,
+                      "labelRect": {
+                        "x": 429.5,
+                        "y": 172,
+                        "width": 74,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        472,
+                        220
+                      ],
+                      "to": [
+                        472,
+                        136
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Claim &amp; log",
+                      "labelRelationship": {
+                        "id": "se6",
+                        "from": "pipelines",
+                        "to": "scripts_topics",
+                        "label": "Claim &amp; log",
+                        "collectionIndex": 5,
+                        "artifactIndex": 6
+                      },
+                      "otherRelationship": {
+                        "id": "se8",
+                        "from": "pipelines",
+                        "to": "checkpoint_state",
+                        "label": "Resume",
+                        "collectionIndex": 7,
+                        "artifactIndex": 8
+                      },
+                      "segmentIndex": 2,
+                      "labelRect": {
+                        "x": 856.5,
+                        "y": 342,
+                        "width": 80,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        907,
+                        316
+                      ],
+                      "to": [
+                        907,
+                        508
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Claim &amp; log",
+                      "labelRelationship": {
+                        "id": "se6",
+                        "from": "pipelines",
+                        "to": "scripts_topics",
+                        "label": "Claim &amp; log",
+                        "collectionIndex": 5,
+                        "artifactIndex": 6
+                      },
+                      "otherRelationship": {
+                        "id": "se9",
+                        "from": "pipelines",
+                        "to": "movie_artifacts",
+                        "label": "",
+                        "collectionIndex": 8,
+                        "artifactIndex": 9
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 856.5,
+                        "y": 342,
+                        "width": 80,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        928,
+                        270
+                      ],
+                      "to": [
+                        928,
+                        579
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Cache",
+                      "labelRelationship": {
+                        "id": "se7",
+                        "from": "pipelines",
+                        "to": "voice_cache",
+                        "label": "Cache",
+                        "collectionIndex": 6,
+                        "artifactIndex": 7
+                      },
+                      "otherRelationship": {
+                        "id": "se11",
+                        "from": "graph_runtime",
+                        "to": "run_traces",
+                        "label": "trace_fallback",
+                        "collectionIndex": 10,
+                        "artifactIndex": 11
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 607,
+                        "y": 388,
+                        "width": 46,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        631,
+                        245
+                      ],
+                      "to": [
+                        631,
+                        412
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "SqliteSaver / RO",
+                      "labelRelationship": {
+                        "id": "se10",
+                        "from": "graph_runtime",
+                        "to": "cinema_graph_db",
+                        "label": "SqliteSaver / RO",
+                        "collectionIndex": 9,
+                        "artifactIndex": 10
+                      },
+                      "otherRelationship": {
+                        "id": "se4",
+                        "from": "pipelines",
+                        "to": "studio_db",
+                        "label": "via api.py",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 418,
+                        "y": 196,
+                        "width": 108,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 108,
+                      "threshold": 2,
+                      "from": [
+                        779,
+                        196
+                      ],
+                      "to": [
+                        154,
+                        196
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "trace_fallback",
+                      "labelRelationship": {
+                        "id": "se11",
+                        "from": "graph_runtime",
+                        "to": "run_traces",
+                        "label": "trace_fallback",
+                        "collectionIndex": 10,
+                        "artifactIndex": 11
+                      },
+                      "otherRelationship": {
+                        "id": "se7",
+                        "from": "pipelines",
+                        "to": "voice_cache",
+                        "label": "Cache",
+                        "collectionIndex": 6,
+                        "artifactIndex": 7
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 582.5,
+                        "y": 304.5,
+                        "width": 97,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        630,
+                        256
+                      ],
+                      "to": [
+                        630,
+                        568
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "trace_fallback",
+                      "labelRelationship": {
+                        "id": "se11",
+                        "from": "graph_runtime",
+                        "to": "run_traces",
+                        "label": "trace_fallback",
+                        "collectionIndex": 10,
+                        "artifactIndex": 11
+                      },
+                      "otherRelationship": {
+                        "id": "se12",
+                        "from": "graph_runtime",
+                        "to": "movie_artifacts",
+                        "label": "",
+                        "collectionIndex": 11,
+                        "artifactIndex": 12
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 582.5,
+                        "y": 304.5,
+                        "width": 97,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        666,
+                        267
+                      ],
+                      "to": [
+                        666,
+                        514
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Enqueue / sync",
+                      "labelRelationship": {
+                        "id": "se13",
+                        "from": "pipelines",
+                        "to": "r2_bucket",
+                        "label": "Enqueue / sync",
+                        "collectionIndex": 12,
+                        "artifactIndex": 13
+                      },
+                      "otherRelationship": {
+                        "id": "se4",
+                        "from": "pipelines",
+                        "to": "studio_db",
+                        "label": "via api.py",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "segmentIndex": 0,
+                      "labelRect": {
+                        "x": 752.5,
+                        "y": 196,
+                        "width": 97,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        779,
+                        220
+                      ],
+                      "to": [
+                        779,
+                        196
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "cat-erd",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:cat-erd>",
+                "artifact": {
+                  "sha256": "a58b6ad3c6229d609b44960f059c68e7869c64cfa602b7405e9f3e0607d594ba",
+                  "bytes": 935527
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": [
+                      "[composition/label-route-clearance] standard label \"links\" on relationship \"publish_generations\" -> \"publish_generation_blobs\" is 0px from relationship \"publish_generations\" -> \"publish_reuse_events\" segment 0 [170.5, 756] -> [170.5, 780] with 14px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+                    ]
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": [
+                      "[composition/proper-crossing] standard relationship \"cinema_universes\" -> \"cinema_series\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [830, 387]",
+                      "[composition/proper-crossing] standard relationship \"cinema_universes\" -> \"cinema_runs\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [962, 387]",
+                      "[composition/proper-crossing] standard relationship \"cinema_runs\" -> \"cinema_generations\" crosses relationship \"media_blobs\" -> \"cinema_generation_blobs\" at [991, 387]"
+                    ]
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "standard",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 4
+                  },
+                  "metrics": {
+                    "properCrossings": 3,
+                    "resolvedCrossovers": 0,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 1,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 0,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 6.336109008327025,
+                    "maxBends": 4,
+                    "routesOverSuggestedBends": 2,
+                    "maxStretch": 1.707,
+                    "routesOverSuggestedStretch": 1,
+                    "minSegmentPx": 24,
+                    "minInteriorSegmentPx": 61,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [],
+                    "detours": [
+                      {
+                        "relationship": {
+                          "from": "publish_generations",
+                          "to": "publish_reuse_events",
+                          "label": "logical ref",
+                          "collectionIndex": 3,
+                          "artifactIndex": 4
+                        },
+                        "bends": 4,
+                        "stretch": 1.707,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "publish_generation_blobs",
+                            "label": "publish_generation_blobs",
+                            "box": [
+                              38.5,
+                              800,
+                              240,
+                              96
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "from": "media_blobs",
+                          "to": "cinema_generation_blobs",
+                          "label": "stored as",
+                          "collectionIndex": 12,
+                          "artifactIndex": 13
+                        },
+                        "bends": 4,
+                        "stretch": 1
+                      }
+                    ]
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": 7.5,
+                    "requestedTargetMet": false,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "node",
+                      "id": "publish_runs"
+                    },
+                    "minimumSourceTextPx": 9,
+                    "minimumProjectedTextPx": 6.336109008327025,
+                    "semanticTextCount": 282
+                  },
+                  "issues": [
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "links",
+                      "labelRelationship": {
+                        "from": "publish_generations",
+                        "to": "publish_generation_blobs",
+                        "label": "links",
+                        "collectionIndex": 1,
+                        "artifactIndex": 2
+                      },
+                      "otherRelationship": {
+                        "from": "publish_generations",
+                        "to": "publish_reuse_events",
+                        "label": "logical ref",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "segmentIndex": 0,
+                      "labelRect": {
+                        "x": 163.6,
+                        "y": 766,
+                        "width": 37.9,
+                        "height": 14
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 14,
+                      "threshold": 2,
+                      "from": [
+                        170.5,
+                        756
+                      ],
+                      "to": [
+                        170.5,
+                        780
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/proper-crossing",
+                      "relationship": {
+                        "from": "cinema_universes",
+                        "to": "cinema_series",
+                        "label": "has arcs",
+                        "collectionIndex": 6,
+                        "artifactIndex": 7
+                      },
+                      "otherRelationship": {
+                        "from": "media_blobs",
+                        "to": "cinema_generation_blobs",
+                        "label": "stored as",
+                        "collectionIndex": 12,
+                        "artifactIndex": 13
+                      },
+                      "point": [
+                        830,
+                        387
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/proper-crossing",
+                      "relationship": {
+                        "from": "cinema_universes",
+                        "to": "cinema_runs",
+                        "label": "contains",
+                        "collectionIndex": 7,
+                        "artifactIndex": 8
+                      },
+                      "otherRelationship": {
+                        "from": "media_blobs",
+                        "to": "cinema_generation_blobs",
+                        "label": "stored as",
+                        "collectionIndex": 12,
+                        "artifactIndex": 13
+                      },
+                      "point": [
+                        962,
+                        387
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/proper-crossing",
+                      "relationship": {
+                        "from": "cinema_runs",
+                        "to": "cinema_generations",
+                        "label": "records",
+                        "collectionIndex": 10,
+                        "artifactIndex": 11
+                      },
+                      "otherRelationship": {
+                        "from": "media_blobs",
+                        "to": "cinema_generation_blobs",
+                        "label": "stored as",
+                        "collectionIndex": 12,
+                        "artifactIndex": 13
+                      },
+                      "point": [
+                        991,
+                        387
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "catmod-arch",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:catmod-arch>",
+                "artifact": {
+                  "sha256": "fb4d466eb014c8f6566c7875029850c293542e9fd6e5b49262a0a4fc93dc093e",
+                  "bytes": 940083
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": [
+                      "[composition/label-route-clearance] standard label \"resolve\" on relationship id \"sc15\" (\"catalog_py\" -> \"from_dsn\") is 0px from relationship id \"sc4\" (\"api_py\" -> \"pub_reuse\") segment 1 [675, 111] -> [675, 385] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel.",
+                      "[composition/label-route-clearance] standard label \"resolve\" on relationship id \"sc15\" (\"catalog_py\" -> \"from_dsn\") is 0px from relationship id \"sc13\" (\"cin_canon_reuse\" -> \"domain_models\") segment 2 [658, 308] -> [658, 544] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+                    ]
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "standard",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 2
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 10,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 2,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 0,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 6.33590047393365,
+                    "maxBends": 4,
+                    "routesOverSuggestedBends": 7,
+                    "maxStretch": 1.333,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 16,
+                    "minInteriorSegmentPx": 45.5,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [
+                      {
+                        "left": {
+                          "id": "sc4",
+                          "from": "api_py",
+                          "to": "pub_reuse",
+                          "label": "",
+                          "collectionIndex": 3,
+                          "artifactIndex": 4
+                        },
+                        "right": {
+                          "id": "sc6",
+                          "from": "cin_canon_reuse",
+                          "to": "cin_shot_hash",
+                          "label": "",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "point": [
+                          675,
+                          237
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc4",
+                          "from": "api_py",
+                          "to": "pub_reuse",
+                          "label": "",
+                          "collectionIndex": 3,
+                          "artifactIndex": 4
+                        },
+                        "right": {
+                          "id": "sc7",
+                          "from": "cin_canon_reuse",
+                          "to": "cin_reuse_match",
+                          "label": "",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "point": [
+                          675,
+                          259
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc4",
+                          "from": "api_py",
+                          "to": "pub_reuse",
+                          "label": "",
+                          "collectionIndex": 3,
+                          "artifactIndex": 4
+                        },
+                        "right": {
+                          "id": "sc15",
+                          "from": "catalog_py",
+                          "to": "from_dsn",
+                          "label": "resolve",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "point": [
+                          684,
+                          384.7846096908265
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc6",
+                          "from": "cin_canon_reuse",
+                          "to": "cin_shot_hash",
+                          "label": "",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "right": {
+                          "id": "sc15",
+                          "from": "catalog_py",
+                          "to": "from_dsn",
+                          "label": "resolve",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "point": [
+                          684,
+                          237
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc7",
+                          "from": "cin_canon_reuse",
+                          "to": "cin_reuse_match",
+                          "label": "",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "right": {
+                          "id": "sc15",
+                          "from": "catalog_py",
+                          "to": "from_dsn",
+                          "label": "resolve",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "point": [
+                          684,
+                          259
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc10",
+                          "from": "pub_session",
+                          "to": "pub_reuse",
+                          "label": "opens",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "right": {
+                          "id": "sc13",
+                          "from": "cin_canon_reuse",
+                          "to": "domain_models",
+                          "label": "uses",
+                          "collectionIndex": 12,
+                          "artifactIndex": 13
+                        },
+                        "point": [
+                          658,
+                          456
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc10",
+                          "from": "pub_session",
+                          "to": "pub_reuse",
+                          "label": "opens",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "right": {
+                          "id": "sc15",
+                          "from": "catalog_py",
+                          "to": "from_dsn",
+                          "label": "resolve",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "point": [
+                          684,
+                          456
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc18",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_conn",
+                          "label": "connect",
+                          "collectionIndex": 17,
+                          "artifactIndex": 18
+                        },
+                        "right": {
+                          "id": "sc19",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_migrate",
+                          "label": "001..003",
+                          "collectionIndex": 18,
+                          "artifactIndex": 19
+                        },
+                        "point": [
+                          1014,
+                          752
+                        ],
+                        "sharedNode": "sqlite_catalog"
+                      },
+                      {
+                        "left": {
+                          "id": "sc18",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_conn",
+                          "label": "connect",
+                          "collectionIndex": 17,
+                          "artifactIndex": 18
+                        },
+                        "right": {
+                          "id": "sc22",
+                          "from": "sqlite_catalog",
+                          "to": "repo_cin_gens",
+                          "label": "cinema repos",
+                          "collectionIndex": 21,
+                          "artifactIndex": 22
+                        },
+                        "point": [
+                          1022,
+                          751.5959179422654
+                        ],
+                        "sharedNode": "sqlite_catalog"
+                      },
+                      {
+                        "left": {
+                          "id": "sc19",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_migrate",
+                          "label": "001..003",
+                          "collectionIndex": 18,
+                          "artifactIndex": 19
+                        },
+                        "right": {
+                          "id": "sc22",
+                          "from": "sqlite_catalog",
+                          "to": "repo_cin_gens",
+                          "label": "cinema repos",
+                          "collectionIndex": 21,
+                          "artifactIndex": 22
+                        },
+                        "point": [
+                          1022,
+                          781.5959179422654
+                        ],
+                        "sharedNode": "sqlite_catalog"
+                      }
+                    ],
+                    "detours": [
+                      {
+                        "relationship": {
+                          "id": "sc7",
+                          "from": "cin_canon_reuse",
+                          "to": "cin_reuse_match",
+                          "label": "",
+                          "collectionIndex": 6,
+                          "artifactIndex": 7
+                        },
+                        "bends": 4,
+                        "stretch": 1.211,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "cin_shot_hash",
+                            "label": "cinema/cinema_shot_hash.py",
+                            "box": [
+                              716,
+                              212,
+                              256,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc13",
+                          "from": "cin_canon_reuse",
+                          "to": "domain_models",
+                          "label": "uses",
+                          "collectionIndex": 12,
+                          "artifactIndex": 13
+                        },
+                        "bends": 3,
+                        "stretch": 1.124,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "pub_context",
+                            "label": "publish/context.py",
+                            "box": [
+                              378,
+                              360,
+                              256,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc15",
+                          "from": "catalog_py",
+                          "to": "from_dsn",
+                          "label": "resolve",
+                          "collectionIndex": 14,
+                          "artifactIndex": 15
+                        },
+                        "bends": 4,
+                        "stretch": 1
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc17",
+                          "from": "from_dsn",
+                          "to": "sqlite_catalog",
+                          "label": "",
+                          "collectionIndex": 16,
+                          "artifactIndex": 17
+                        },
+                        "bends": 4,
+                        "stretch": 1.323,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "fake_catalog",
+                            "label": "memory/fake_catalog.py",
+                            "box": [
+                              378,
+                              656,
+                              256,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc18",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_conn",
+                          "label": "connect",
+                          "collectionIndex": 17,
+                          "artifactIndex": 18
+                        },
+                        "bends": 3,
+                        "stretch": 1.225
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc19",
+                          "from": "sqlite_catalog",
+                          "to": "sqlite_migrate",
+                          "label": "001..003",
+                          "collectionIndex": 18,
+                          "artifactIndex": 19
+                        },
+                        "bends": 4,
+                        "stretch": 1.333,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "sqlite_conn",
+                            "label": "sqlite/connection.py",
+                            "box": [
+                              1054,
+                              656,
+                              256,
+                              72
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc22",
+                          "from": "sqlite_catalog",
+                          "to": "repo_cin_gens",
+                          "label": "cinema repos",
+                          "collectionIndex": 21,
+                          "artifactIndex": 22
+                        },
+                        "bends": 3,
+                        "stretch": 1.14
+                      }
+                    ]
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "legacy-930",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 930,
+                    "actualBudgetPx": 930,
+                    "limit": "legacy",
+                    "requestedTargetPx": 10,
+                    "requestedTargetMet": false,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "edge",
+                      "id": "sc1",
+                      "from": "api_py",
+                      "to": "catalog_py"
+                    },
+                    "minimumSourceTextPx": 11.5,
+                    "minimumProjectedTextPx": 6.33590047393365,
+                    "semanticTextCount": 79
+                  },
+                  "issues": [
+                    {
+                      "severity": "info",
+                      "code": "composition/label-arrowhead-mask",
+                      "label": "re-exports",
+                      "labelRelationship": {
+                        "id": "sc1",
+                        "from": "api_py",
+                        "to": "catalog_py",
+                        "label": "re-exports",
+                        "collectionIndex": 0,
+                        "artifactIndex": 1
+                      },
+                      "otherRelationship": {
+                        "id": "sc1",
+                        "from": "api_py",
+                        "to": "catalog_py",
+                        "label": "re-exports",
+                        "collectionIndex": 0,
+                        "artifactIndex": 1
+                      },
+                      "labelRect": {
+                        "x": 638,
+                        "y": 65,
+                        "width": 74,
+                        "height": 22
+                      },
+                      "detail": "Label \"re-exports\" covers an arrowhead of relationship id \"sc1\" (\"api_py\" -> \"catalog_py\")."
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "resolve",
+                      "labelRelationship": {
+                        "id": "sc15",
+                        "from": "catalog_py",
+                        "to": "from_dsn",
+                        "label": "resolve",
+                        "collectionIndex": 14,
+                        "artifactIndex": 15
+                      },
+                      "otherRelationship": {
+                        "id": "sc4",
+                        "from": "api_py",
+                        "to": "pub_reuse",
+                        "label": "",
+                        "collectionIndex": 3,
+                        "artifactIndex": 4
+                      },
+                      "segmentIndex": 1,
+                      "labelRect": {
+                        "x": 655,
+                        "y": 334.5,
+                        "width": 58,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        675,
+                        111
+                      ],
+                      "to": [
+                        675,
+                        385
+                      ]
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "resolve",
+                      "labelRelationship": {
+                        "id": "sc15",
+                        "from": "catalog_py",
+                        "to": "from_dsn",
+                        "label": "resolve",
+                        "collectionIndex": 14,
+                        "artifactIndex": 15
+                      },
+                      "otherRelationship": {
+                        "id": "sc13",
+                        "from": "cin_canon_reuse",
+                        "to": "domain_models",
+                        "label": "uses",
+                        "collectionIndex": 12,
+                        "artifactIndex": 13
+                      },
+                      "segmentIndex": 2,
+                      "labelRect": {
+                        "x": 655,
+                        "y": 334.5,
+                        "width": 58,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        658,
+                        308
+                      ],
+                      "to": [
+                        658,
+                        544
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "catspine-arch",
+              "receipt": {
+                "ok": true,
+                "file": "<explainer:catspine-arch>",
+                "artifact": {
+                  "sha256": "92c7918c0621693fbc5d5f5ddd78a4be5a7671f8c6892c549d76b18afa8c4491",
+                  "bytes": 896994
+                },
+                "checks": [
+                  {
+                    "name": "single_svg",
+                    "ok": true,
+                    "details": [
+                      "found 1 <svg> block(s)"
+                    ]
+                  },
+                  {
+                    "name": "finite_svg",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "orthogonal_arrows",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "label_route_clearance",
+                    "ok": true,
+                    "details": [
+                      "[composition/label-route-clearance] standard label \"Enforce\" on relationship id \"sc6\" (\"api_gate\" -> \"pub_svc\") is 0px from relationship id \"sc2\" (\"movie\" -> \"cin_svc\") segment 0 [469, 106] -> [469, 238] with 22px hidden by the mask (minimum 2px) — use renderer-supported label controls (message y for sequence; otherwise labelAt, labelDx, labelDy, or labelSegment), or adjust the other relationship route/via/channel."
+                    ]
+                  },
+                  {
+                    "name": "relationship_crossings",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "relationship_corridors",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "container_border_runs",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "route_rhythm",
+                    "ok": true,
+                    "details": []
+                  },
+                  {
+                    "name": "legend_clearance",
+                    "ok": true,
+                    "details": []
+                  }
+                ],
+                "composition": {
+                  "schemaVersion": 1,
+                  "profile": "standard",
+                  "status": "pass",
+                  "summary": {
+                    "errors": 0,
+                    "warnings": 1
+                  },
+                  "metrics": {
+                    "properCrossings": 0,
+                    "resolvedCrossovers": 3,
+                    "ambiguousCorridors": 0,
+                    "arrowheadCollisions": 0,
+                    "containerBorderRuns": 0,
+                    "labelRouteClearanceIssues": 1,
+                    "labelCanvasOverflowIssues": 0,
+                    "minLabelRouteClearance": 0,
+                    "desktopReadabilityIssues": 0,
+                    "viewportHeightIssues": 0,
+                    "minProjectedNodeTextPx": 10,
+                    "maxBends": 4,
+                    "routesOverSuggestedBends": 3,
+                    "maxStretch": 1.161,
+                    "routesOverSuggestedStretch": 0,
+                    "minSegmentPx": 24,
+                    "minInteriorSegmentPx": 35,
+                    "shortSegmentCount": 0,
+                    "shortEndpointSegmentCount": 0,
+                    "shortInteriorSegmentCount": 0,
+                    "microSegmentCount": 0
+                  },
+                  "suggestedLimits": {
+                    "bendsPerRelationship": 2,
+                    "stretch": 1.35,
+                    "segmentPx": 16,
+                    "microSegmentPx": 8
+                  },
+                  "routeReview": {
+                    "crossings": [
+                      {
+                        "left": {
+                          "id": "sc2",
+                          "from": "movie",
+                          "to": "cin_svc",
+                          "label": "cinema_only",
+                          "collectionIndex": 1,
+                          "artifactIndex": 2
+                        },
+                        "right": {
+                          "id": "sc6",
+                          "from": "api_gate",
+                          "to": "pub_svc",
+                          "label": "Enforce",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "point": [
+                          469,
+                          147
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc3",
+                          "from": "pub_svc",
+                          "to": "db",
+                          "label": "publish_*",
+                          "collectionIndex": 2,
+                          "artifactIndex": 3
+                        },
+                        "right": {
+                          "id": "sc8",
+                          "from": "movie",
+                          "to": "router",
+                          "label": "Visual gen",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "point": [
+                          298,
+                          346
+                        ]
+                      },
+                      {
+                        "left": {
+                          "id": "sc6",
+                          "from": "api_gate",
+                          "to": "pub_svc",
+                          "label": "Enforce",
+                          "collectionIndex": 5,
+                          "artifactIndex": 6
+                        },
+                        "right": {
+                          "id": "sc8",
+                          "from": "movie",
+                          "to": "router",
+                          "label": "Visual gen",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "point": [
+                          446.7846096908265,
+                          147
+                        ]
+                      }
+                    ],
+                    "detours": [
+                      {
+                        "relationship": {
+                          "id": "sc8",
+                          "from": "movie",
+                          "to": "router",
+                          "label": "Visual gen",
+                          "collectionIndex": 7,
+                          "artifactIndex": 8
+                        },
+                        "bends": 4,
+                        "stretch": 1
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc10",
+                          "from": "router",
+                          "to": "hub_b",
+                          "label": "Colab",
+                          "collectionIndex": 9,
+                          "artifactIndex": 10
+                        },
+                        "bends": 4,
+                        "stretch": 1.161,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "or_b",
+                            "label": "OpenRouter Backend",
+                            "box": [
+                              344,
+                              464,
+                              228,
+                              78
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "relationship": {
+                          "id": "sc11",
+                          "from": "router",
+                          "to": "comfy_b",
+                          "label": "ComfyUI",
+                          "collectionIndex": 10,
+                          "artifactIndex": 11
+                        },
+                        "bends": 3,
+                        "stretch": 1.078,
+                        "directCorridorBlockers": [
+                          {
+                            "id": "or_b",
+                            "label": "OpenRouter Backend",
+                            "box": [
+                              344,
+                              464,
+                              228,
+                              78
+                            ]
+                          },
+                          {
+                            "id": "hub_b",
+                            "label": "Colab Hub Backend",
+                            "box": [
+                              680,
+                              464,
+                              228,
+                              78
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "leadingSpace": {
+                    "measured": false,
+                    "reviewSuggested": false
+                  },
+                  "desktopReadability": {
+                    "budgetBasis": "recognized-declared-wide",
+                    "readerContract": "declared-wide-v1",
+                    "availableDiagramWidth": 1165.4545454545455,
+                    "actualBudgetPx": 1165.4545454545455,
+                    "actualReaderWidth": 1195.4545454545455,
+                    "desiredReaderWidth": 1195.4545454545455,
+                    "viewportCap": 1376,
+                    "limit": "source-size",
+                    "requestedTargetPx": 10,
+                    "requestedTargetMet": true,
+                    "hardFloorPx": 6,
+                    "hardFloorMet": true,
+                    "minimumOwner": {
+                      "kind": "boundary",
+                      "id": null
+                    },
+                    "minimumSourceTextPx": 11,
+                    "minimumProjectedTextPx": 10,
+                    "semanticTextCount": 37
+                  },
+                  "issues": [
+                    {
+                      "severity": "info",
+                      "code": "composition/label-arrowhead-mask",
+                      "label": "Dedup SHA-256",
+                      "labelRelationship": {
+                        "id": "sc5",
+                        "from": "db",
+                        "to": "blobs",
+                        "label": "Dedup SHA-256",
+                        "collectionIndex": 4,
+                        "artifactIndex": 5
+                      },
+                      "otherRelationship": {
+                        "id": "sc5",
+                        "from": "db",
+                        "to": "blobs",
+                        "label": "Dedup SHA-256",
+                        "collectionIndex": 4,
+                        "artifactIndex": 5
+                      },
+                      "labelRect": {
+                        "x": 915.5,
+                        "y": 253,
+                        "width": 91,
+                        "height": 22
+                      },
+                      "detail": "Label \"Dedup SHA-256\" covers an arrowhead of relationship id \"sc5\" (\"db\" -> \"blobs\")."
+                    },
+                    {
+                      "severity": "info",
+                      "code": "composition/label-route-ownership",
+                      "label": "Enforce",
+                      "labelRelationship": {
+                        "id": "sc6",
+                        "from": "api_gate",
+                        "to": "pub_svc",
+                        "label": "Enforce",
+                        "collectionIndex": 5,
+                        "artifactIndex": 6
+                      },
+                      "otherRelationship": {
+                        "id": "sc2",
+                        "from": "movie",
+                        "to": "cin_svc",
+                        "label": "cinema_only",
+                        "collectionIndex": 1,
+                        "artifactIndex": 2
+                      },
+                      "ownClearance": 2,
+                      "otherClearance": 0,
+                      "labelRect": {
+                        "x": 450.5,
+                        "y": 123,
+                        "width": 58,
+                        "height": 22
+                      },
+                      "detail": "Label \"Enforce\" is closer to relationship id \"sc2\" (\"movie\" -> \"cin_svc\") than to its own route."
+                    },
+                    {
+                      "severity": "warning",
+                      "code": "composition/label-route-clearance",
+                      "label": "Enforce",
+                      "labelRelationship": {
+                        "id": "sc6",
+                        "from": "api_gate",
+                        "to": "pub_svc",
+                        "label": "Enforce",
+                        "collectionIndex": 5,
+                        "artifactIndex": 6
+                      },
+                      "otherRelationship": {
+                        "id": "sc2",
+                        "from": "movie",
+                        "to": "cin_svc",
+                        "label": "cinema_only",
+                        "collectionIndex": 1,
+                        "artifactIndex": 2
+                      },
+                      "segmentIndex": 0,
+                      "labelRect": {
+                        "x": 450.5,
+                        "y": 123,
+                        "width": 58,
+                        "height": 22
+                      },
+                      "clearance": 0,
+                      "intersectionLength": 22,
+                      "threshold": 2,
+                      "from": [
+                        469,
+                        106
+                      ],
+                      "to": [
+                        469,
+                        238
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "a3d87dbd-bf5f-4711-8f33-ed312aaa66a1"
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_storage_and_ui.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2027-01-02T08:02:47.093Z",
+  "durationMs": 5810,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

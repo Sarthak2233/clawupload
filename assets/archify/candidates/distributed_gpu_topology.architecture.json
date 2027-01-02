@@ -4,7 +4,7 @@
   "meta": {
     "title": "Distributed Compute Topology (RunPod + R2 + Colab + OpenRouter)",
     "locale": "en",
-    "output": "docs/archify/distributed_gpu_topology.html",
+    "output": "assets/archify/distributed_gpu_topology.html",
     "quality_profile": "showcase",
     "legend": {
       "entries": {
@@ -24,7 +24,13 @@
           "label": "Wallet Guards"
         }
       }
-    }
+    },
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "parentHref": "system_overview.html"
   },
   "layout": {
     "mode": "grid"
@@ -58,7 +64,16 @@
       "type": "frontend",
       "icon": "mobile",
       "label": "Phone / Laptop",
-      "sublabel": "PWA over Tailscale"
+      "sublabel": "PWA over Tailscale",
+      "explanation": "Control plane works from your phone or laptop over private Tailscale. You never install heavy GPU libraries locally.",
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "end_line": 18,
+          "label": "Mobile PWA"
+        }
+      ]
     },
     {
       "id": "vps",
@@ -67,7 +82,16 @@
       "type": "backend",
       "icon": "server",
       "label": "CPU VPS Studio",
-      "sublabel": "Control API \u00b7 FFmpeg \u00b7 SQLite"
+      "sublabel": "Control API \u00b7 FFmpeg \u00b7 SQLite",
+      "explanation": "Cheap CPU-only host runs FastAPI, React PWA, SQLite, Redis/Celery, FFmpeg assembly, and all planning/critique calls at $0/hr GPU spend.",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "end_line": 42,
+          "label": "VPS Control API"
+        }
+      ]
     },
     {
       "id": "guard",
@@ -76,7 +100,17 @@
       "type": "security",
       "icon": "lock",
       "label": "Watchdog & Cap",
-      "sublabel": "max_session_usd \u00b7 STOP"
+      "sublabel": "max_session_usd \u00b7 STOP",
+      "explanation": "Dead-Man Switch watchdog continuously checks max_session_usd ($5.00 default), idle drain timeout, and runtime caps, triggering DELETE /v2/pods/{id} automatically.",
+      "href": "runpod_batch_lifecycle.html",
+      "sources": [
+        {
+          "path": "app/services/runpod/watchdog.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Dead-Man Switch"
+        }
+      ]
     },
     {
       "id": "openrouter",
@@ -85,7 +119,16 @@
       "type": "cloud",
       "icon": "ai",
       "label": "OpenRouter API",
-      "sublabel": "LLM \u00b7 Critic \u00b7 API fallback"
+      "sublabel": "LLM \u00b7 Critic \u00b7 API fallback",
+      "explanation": "Handles script LLMs, Casting Director, Director Critique, and optional API failover for stills, video, and TTS while keeping API keys strictly on the CPU host.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/openrouter.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "OpenRouter backend"
+        }
+      ]
     },
     {
       "id": "r2",
@@ -94,7 +137,17 @@
       "type": "messagebus",
       "icon": "bucket",
       "label": "Cloudflare R2",
-      "sublabel": "10 GB free \u00b7 $0 egress"
+      "sublabel": "10 GB free \u00b7 $0 egress",
+      "explanation": "Cloudflare R2 (10 GB free tier, $0 egress) moves secret-free job manifests and outputs between your CPU host and RunPod, then auto-cleans after sync (cleanup_remote=True).",
+      "href": "runpod_and_compute_hub_modules.html",
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "end_line": 46,
+          "label": "R2 transit guard"
+        }
+      ]
     },
     {
       "id": "drive",
@@ -103,7 +156,16 @@
       "type": "messagebus",
       "icon": "sync",
       "label": "Google Drive Sync",
-      "sublabel": "rclone (excl models/**)"
+      "sublabel": "rclone (excl models/**)",
+      "explanation": "Optional Google Drive mailbox sync for free Colab notebooks via zero-tunnel rclone\u2014never exposes public HTTP ports inside Colab.",
+      "sources": [
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Colab Drive mailbox"
+        }
+      ]
     },
     {
       "id": "colab",
@@ -112,7 +174,16 @@
       "type": "cloud",
       "icon": "bot",
       "label": "Colab Hub (Opt)",
-      "sublabel": "Free T4 / TPU v5e-1"
+      "sublabel": "Free T4 / TPU v5e-1",
+      "explanation": "Optional free T4/TPU v5e-1 or Pro L4/A100 lane. TPU accepts llm_batch/hello_gpu/python_script only; enqueue_if_offline=False by default.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/colab_hub.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ColabHub backend"
+        }
+      ]
     },
     {
       "id": "rp_worker",
@@ -121,7 +192,23 @@
       "type": "cloud",
       "icon": "terminal",
       "label": "runpod_worker.py",
-      "sublabel": "Dead-Man Switch \u00b7 trap EXIT"
+      "sublabel": "Dead-Man Switch \u00b7 trap EXIT",
+      "explanation": "Runs inside the ephemeral Spot pod, polling R2 for secret-free jobs, executing up to 11 GPU stages, uploading outputs, and self-deleting on EXIT trap.",
+      "href": "runpod_batch_lifecycle.html",
+      "sources": [
+        {
+          "path": "docker/runpod_worker/runpod_worker.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "runpod_worker.py"
+        },
+        {
+          "path": "docker/runpod_worker/bootstrap.sh",
+          "line": 1,
+          "end_line": 18,
+          "label": "EXIT trap DELETE"
+        }
+      ]
     },
     {
       "id": "comfy",
@@ -130,7 +217,16 @@
       "type": "cloud",
       "icon": "server",
       "label": "ComfyUI 127.0.0.1",
-      "sublabel": "FLUX.1 \u00b7 Wan 2.2 \u00b7 Repairs"
+      "sublabel": "FLUX.1 \u00b7 Wan 2.2 \u00b7 Repairs",
+      "explanation": "Localhost-only ComfyUI (127.0.0.1) inside the GPU pod runs FLUX.1, Wan 2.2 I2V/Lightning, and ControlNet workflows without ever exposing a public port.",
+      "sources": [
+        {
+          "path": "app/services/studio_media/comfyui.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "ComfyUI client"
+        }
+      ]
     },
     {
       "id": "tts_ls",
@@ -139,7 +235,16 @@
       "type": "cloud",
       "icon": "ai",
       "label": "Qwen3-TTS / MuseTalk",
-      "sublabel": "Apache 2.0 voice \u00b7 lip-sync"
+      "sublabel": "Apache 2.0 voice \u00b7 lip-sync",
+      "explanation": "Apache 2.0 Qwen3-TTS generates character voices and MuseTalk performs Cinema lip-sync on the GPU pod. Local laptop XTTS is removed.",
+      "sources": [
+        {
+          "path": "app/services/cinema/lipsync_router.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "lipsync_router"
+        }
+      ]
     },
     {
       "id": "whisper",
@@ -148,7 +253,16 @@
       "type": "cloud",
       "icon": "search",
       "label": "faster-whisper",
-      "sublabel": "large-v3-turbo subtitles"
+      "sublabel": "large-v3-turbo subtitles",
+      "explanation": "faster-whisper large-v3-turbo transcribes rendered dialogue on the GPU pod for timing verification and subtitle/QC checks.",
+      "sources": [
+        {
+          "path": "app/services/runpod/batch_planner.py",
+          "line": 1,
+          "end_line": 18,
+          "label": "Batch stages"
+        }
+      ]
     }
   ],
   "cards": [

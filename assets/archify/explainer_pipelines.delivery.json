@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "aa5efe4c-ebc1-49fc-b9e9-2836644102c5",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_pipelines.html",
+  "specification": {
+    "sha256": "82095ae460b876565093130ec499b20a8a786456ffc64ae15534b31fe58d86ed",
+    "bytes": 4419
+  },
+  "artifact": {
+    "sha256": "0b1eab094ae4d4990937ea1d046200e13c475e903508b841d12a0080fab69781",
+    "bytes": 2438394
+  },
+  "explainer": {
+    "preparedSha256": "9ba57290871db9bd6c1d482bffc9ef2d2756a90f2e8bf4bff6aae36b2cb47f5a",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "shorts_src",
+        "path": "app/pipelines/shorts_pipeline.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "8cbd23836a9074ef7bfd050708be5e7cd489f962705d57488219693eb3453e4e",
+        "bytes": 511
+      },
+      {
+        "kind": "repository",
+        "id": "long_src",
+        "path": "app/pipelines/long_video_pipeline.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "d403220717c7378c83e029b634931b8f4d1c66632eddf9febf1eb5c2d874df60",
+        "bytes": 529
+      },
+      {
+        "kind": "repository",
+        "id": "movie_src",
+        "path": "app/pipelines/movie_pipeline.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "7131740dba82d58d5472fba1804f1b111848d09e917d26cbc91e583789e41987",
+        "bytes": 335
+      },
+      {
+        "kind": "repository",
+        "id": "trace_src",
+        "path": "app/services/observability/run_trace.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "b531ee4332e010fb84df267f79a9ff5d4766e313c6780f2c9a0f6f3ade3ebcbd",
+        "bytes": 491
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "shorts-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/shorts_pipeline_flow.workflow.json",
+        "relativePath": "candidates/shorts_pipeline_flow.workflow.json",
+        "sha256": "40fc8df88219faf7b6e2da6e6596fa66d7f0cd4d38dec3dd2ff3395353af1c8b",
+        "bytes": 7219
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "long-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/longform_pipeline_flow.workflow.json",
+        "relativePath": "candidates/longform_pipeline_flow.workflow.json",
+        "sha256": "55f518f3eedf0fd34060248ae0337dddef3413af7027d85ff534b42f207b34fd",
+        "bytes": 6667
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "movie-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/movie_pipeline_flow.workflow.json",
+        "relativePath": "candidates/movie_pipeline_flow.workflow.json",
+        "sha256": "2c8e36c7679522e360695b2144c35921c083e1858b85b7a7bece21d188475ad1",
+        "bytes": 8217
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "life-lc",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/pipeline_execution_lifecycle.lifecycle.json",
+        "relativePath": "candidates/pipeline_execution_lifecycle.lifecycle.json",
+        "sha256": "ec3067b148eafce48a80274f25e222430ad4746961e12a396d419264fa9d961f",
+        "bytes": 6036
+      }
+    ]
+  }
+}

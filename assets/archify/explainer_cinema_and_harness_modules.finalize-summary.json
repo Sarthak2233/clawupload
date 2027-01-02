@@ -1,0 +1,747 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+    "sha256": "bfc5ddc11cd38f3c834bdaa5f16994fe3d9f34f4cad923d178f29756ba5c8baa",
+    "bytes": 2943
+  },
+  "artifact": {
+    "path": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+    "sha256": "5b79f4b2c24f062786a37e3991e57f7414ec9f77f8a6d5a9aa21ef395be841a3",
+    "bytes": 2216941
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 639,
+        "component": "cin-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"QC & Repair (4 modules in qc/)\" is 9.6px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1137,
+        "component": "hrn-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"QC & Repair (4 modules in qc/)\" is 9.6px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1137,
+        "component": "hrn-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "hrn-arch",
+          "minimum": 9.60249255952381,
+          "body": 14.5,
+          "ratio": 0.6622408661740559,
+          "smallest": {
+            "text": "QC & Repair (4 modules in qc/)",
+            "size": 9.60249255952381
+          },
+          "rect": {
+            "width": 1182,
+            "height": 586.625
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "586.625px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1231,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "10 20 1354 672",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1638.65625,
+            "bottom": 2226.265625,
+            "width": 1182,
+            "height": 587.609375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "brief_compiler",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "director",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "screenplay",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "manifest",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            },
+            {
+              "id": "continuity_profile",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03347778320312,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "capability_resolver",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03347778320312,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "model_router",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03350830078125,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "approvals",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.033447265625,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "crew_graph",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "review_loop",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "comfyui_client",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "infra_health",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            },
+            {
+              "id": "shot_reviewer",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "runtime_qc",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "vision_critic",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "repair",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-text",
+      "severity": "error",
+      "message": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1137,
+        "component": "hrn-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Native diagram text is below its viewport reading floor (10px; 75% of body at 1440).",
+        "example": "Increase the diagram panel span until projected node text reaches 75% of body text.",
+        "measurement": {
+          "component": "hrn-arch",
+          "minimum": 9.60249255952381,
+          "body": 14.5,
+          "ratio": 0.6622408661740559,
+          "smallest": {
+            "text": "QC & Repair (4 modules in qc/)",
+            "size": 9.60249255952381
+          },
+          "rect": {
+            "width": 1182,
+            "height": 586.625
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "586.625px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1231,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "10 20 1354 672",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 1638.65625,
+            "bottom": 2226.265625,
+            "width": 1182,
+            "height": 587.609375
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "brief_compiler",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "director",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "screenplay",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "manifest",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1677.066162109375,
+              "bottom": 1739.9189453125,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            },
+            {
+              "id": "continuity_profile",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03347778320312,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "capability_resolver",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03347778320312,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "model_router",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.03350830078125,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "approvals",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1801.025634765625,
+              "bottom": 1863.8782958984375,
+              "width": 199.033447265625,
+              "height": 62.8526611328125
+            },
+            {
+              "id": "crew_graph",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "review_loop",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "comfyui_client",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "infra_health",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 1963.39501953125,
+              "bottom": 2026.247802734375,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            },
+            {
+              "id": "shot_reviewer",
+              "left": 75.19884490966797,
+              "right": 274.2323226928711,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "runtime_qc",
+              "left": 380.7326965332031,
+              "right": 579.7661743164062,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03347778320312,
+              "height": 62.852783203125
+            },
+            {
+              "id": "vision_critic",
+              "left": 711.5822143554688,
+              "right": 910.61572265625,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.03350830078125,
+              "height": 62.852783203125
+            },
+            {
+              "id": "repair",
+              "left": 1011.00537109375,
+              "right": 1210.038818359375,
+              "top": 2125.764404296875,
+              "bottom": 2188.6171875,
+              "width": 199.033447265625,
+              "height": 62.852783203125
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Increase the diagram panel span until projected node text reaches 75% of body text."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1137,
+        "component": "hrn-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-keyboard",
+      "severity": "error",
+      "message": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1644,
+        "component": "uni-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "An active control is outside sequential keyboard focus or lacks its semantic role.",
+        "example": "Use a native button/link/input with visible focus and keyboard activation."
+      },
+      "supportedFixes": [
+        "Use a native button/link/input with visible focus and keyboard activation."
+      ]
+    },
+    {
+      "code": "explainer/browser-readability",
+      "severity": "error",
+      "message": "Rendered text \"standalone · limited_series · episodic\" is 9.12px, below 10px.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1644,
+        "component": "uni-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "Rendered text \"standalone · limited_series · episodic\" is 9.12px, below 10px.",
+        "example": "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      },
+      "supportedFixes": [
+        "Give the diagram panel more columns (or pair it with @steps), split wide workflows with phase rows, or omit redundant linear edge labels so rendered text stays at or above 10px."
+      ]
+    },
+    {
+      "code": "explainer/browser-diagram-fit",
+      "severity": "error",
+      "message": "The native preview cannot fit its complete graph at the required text size.",
+      "subject": {
+        "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.archify.md",
+        "line": 1644,
+        "component": "uni-arch",
+        "artifact": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.html",
+        "viewport": {
+          "width": 1280,
+          "height": 900,
+          "theme": "light"
+        }
+      },
+      "evidence": {
+        "reason": "The native preview cannot fit its complete graph at the required text size.",
+        "example": "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size.",
+        "measurement": {
+          "component": "uni-arch",
+          "minimum": 9.120133196721312,
+          "body": 14.5,
+          "ratio": 0.6289747032221594,
+          "smallest": {
+            "text": "standalone · limited_series · episodic",
+            "size": 9.120133196721312
+          },
+          "rect": {
+            "width": 1182,
+            "height": 556.328125
+          },
+          "computed": {
+            "width": "1182px",
+            "height": "556.328px"
+          },
+          "fit": "insufficient",
+          "requiredWidth": 1297,
+          "minimumText": 10,
+          "minWidth": "0px",
+          "viewBox": "16 20 1296 610",
+          "preview": {
+            "left": 49,
+            "right": 1231,
+            "top": 2832.65625,
+            "bottom": 3388.984375,
+            "width": 1182,
+            "height": 556.328125
+          },
+          "scrollWidth": 1182,
+          "clientWidth": 1182,
+          "nodes": [
+            {
+              "id": "story_modes",
+              "left": 70.9036865234375,
+              "right": 278.84271240234375,
+              "top": 2872.784912109375,
+              "bottom": 2943.921875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "schema",
+              "left": 362.7479553222656,
+              "right": 570.68701171875,
+              "top": 2872.784912109375,
+              "bottom": 2943.921875,
+              "width": 207.93905639648438,
+              "height": 71.136962890625
+            },
+            {
+              "id": "registry",
+              "left": 681.95263671875,
+              "right": 889.8916625976562,
+              "top": 2872.784912109375,
+              "bottom": 2943.921875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "series",
+              "left": 1001.1572875976562,
+              "right": 1209.0963134765625,
+              "top": 2872.784912109375,
+              "bottom": 2943.921875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "memory",
+              "left": 70.9036865234375,
+              "right": 278.84271240234375,
+              "top": 3078.89990234375,
+              "bottom": 3150.036865234375,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "portrait",
+              "left": 362.7479553222656,
+              "right": 570.68701171875,
+              "top": 3078.89990234375,
+              "bottom": 3150.036865234375,
+              "width": 207.93905639648438,
+              "height": 71.136962890625
+            },
+            {
+              "id": "location_plate",
+              "left": 681.95263671875,
+              "right": 889.8916625976562,
+              "top": 3078.89990234375,
+              "bottom": 3150.036865234375,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "voice_seed",
+              "left": 1001.1572875976562,
+              "right": 1209.0963134765625,
+              "top": 3078.89990234375,
+              "bottom": 3150.036865234375,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "voice_fallback",
+              "left": 70.9036865234375,
+              "right": 278.84271240234375,
+              "top": 3285.014892578125,
+              "bottom": 3356.15185546875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "universe_store",
+              "left": 362.7479553222656,
+              "right": 570.68701171875,
+              "top": 3285.014892578125,
+              "bottom": 3356.15185546875,
+              "width": 207.93905639648438,
+              "height": 71.136962890625
+            },
+            {
+              "id": "canon_assets",
+              "left": 681.95263671875,
+              "right": 889.8916625976562,
+              "top": 3285.014892578125,
+              "bottom": 3356.15185546875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            },
+            {
+              "id": "episode_log",
+              "left": 1001.1572875976562,
+              "right": 1209.0963134765625,
+              "top": 3285.014892578125,
+              "bottom": 3356.15185546875,
+              "width": 207.93902587890625,
+              "height": 71.136962890625
+            }
+          ],
+          "outsidePreview": []
+        }
+      },
+      "supportedFixes": [
+        "Use a wider panel span, split wide flows into phase lanes, or simplify parallel branches so the complete diagram fits at readable text size."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 38,
+    "shown": 8,
+    "truncated": true,
+    "omittedByCode": {
+      "explainer/browser-keyboard": 9,
+      "explainer/browser-readability": 4,
+      "explainer/browser-diagram-fit": 8,
+      "explainer/browser-diagram-text": 9
+    }
+  },
+  "evidence": {
+    "receipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.finalize.json",
+    "summaryReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.finalize-summary.json",
+    "browserCheckReceipt": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_and_harness_modules.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.5.0",
+    "availableVersion": "3.5.0",
+    "releaseNotes": null,
+    "checkedAt": "2027-01-01T13:25:09.821Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 21675,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

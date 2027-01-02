@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RunPod, Compute Hub & Studio Media Service Modules",
+    "locale": "en",
+    "output": "assets/archify/runpod_and_compute_hub_modules.html",
+    "parentHref": "distributed_gpu_topology.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
+    "legend": {
+      "entries": {
+        "security": { "label": "Wallet & API Guards" },
+        "backend": { "label": "Core Spine & Planner" },
+        "messagebus": { "label": "Async Mailbox Transit" },
+        "database": { "label": "Typed Manifests" },
+        "cloud": { "label": "External Cloud / API" }
+      }
+    }
+  },
+  "layout": { "mode": "grid" },
+  "boundaries": [
+    {
+      "id": "b_runpod",
+      "kind": "security-group",
+      "label": "RunPod Ephemeral (app/services/runpod/ · volumeInGb=0)",
+      "wraps": ["rp_watchdog", "rp_api_client", "rp_planner_bridge", "rp_r2_mailbox"]
+    },
+    {
+      "id": "b_hub",
+      "kind": "region",
+      "label": "Colab Hub Mailbox (app/services/compute_hub/)",
+      "wraps": ["hub_models", "hub_client", "hub_llm_hook"]
+    },
+    {
+      "id": "b_studio_media",
+      "kind": "region",
+      "label": "Studio Media Spine (app/services/studio_media/)",
+      "wraps": ["sm_api", "sm_protocol", "sm_router", "sm_placeholder", "sm_openrouter", "sm_colab_hub", "sm_comfyui", "sm_comfy_client"]
+    }
+  ],
+  "components": [
+    {
+      "id": "rp_watchdog",
+      "row": 0,
+      "col": 0,
+      "type": "security",
+      "icon": "lock",
+      "label": "RunPod Watchdog",
+      "sublabel": "watchdog.py",
+      "explanation": "Protects your cloud wallet by capping each GPU pod's runtime and dollar spend, then terminating it automatically on limit or drain. Technical module: app/services/runpod/watchdog.py defines RunPodWatchdog and build_default_watchdog(). Forces volume_in_gb=0 on PodSpec, keeps an atomic session spend ledger, and calls terminate_pod() via check_and_enforce().",
+      "sources": [
+        { "path": "app/services/runpod/watchdog.py", "line": 192, "end_line": 209, "label": "PodSpec volume_in_gb=0" },
+        { "path": "app/services/runpod/watchdog.py", "line": 218, "end_line": 232, "label": "finish & enforce cap" }
+      ],
+      "href": "runpod_batch_lifecycle.html"
+    },
+    {
+      "id": "rp_api_client",
+      "row": 0,
+      "col": 1,
+      "type": "security",
+      "icon": "gateway",
+      "label": "RunPod API Client",
+      "sublabel": "api_client.py (REST v2)",
+      "explanation": "Talks exclusively to RunPod REST API v2 and blocks stopping an ephemeral pod so you never pay idle disk charges. Technical module: app/services/runpod/api_client.py defines RunPodApiError, PodSpec, load_runpod_profiles(), pick_gpu_candidate(), and RunPodApiClient. Invariant: stop_pod() raises ValueError for ephemeral pods; terminate_pod() calls DELETE /v2/pods/{id}.",
+      "sources": [
+        { "path": "app/services/runpod/api_client.py", "line": 186, "end_line": 200, "label": "stop_pod ephemeral guard" },
+        { "path": "app/services/runpod/api_client.py", "line": 201, "end_line": 213, "label": "terminate_pod DELETE v2" }
+      ],
+      "href": "runpod_batch_lifecycle.html"
+    },
+    {
+      "id": "rp_planner_bridge",
+      "row": 0,
+      "col": 2,
+      "type": "backend",
+      "icon": "queue",
+      "label": "Batch Planner & Bridge",
+      "sublabel": "batch_planner · producer_bridge",
+      "explanation": "Groups pending GPU jobs by stage so each model loads once without VRAM thrashing, then enqueues full drafts or dirty-shot repairs to the mailbox. Technical modules: app/services/runpod/batch_planner.py (sort_jobs_by_stage, BatchPlan, build_batch_plan) and app/services/runpod/producer_bridge.py (enqueue_movie_batch, sync_movie_outputs).",
+      "sources": [
+        { "path": "app/services/runpod/batch_planner.py", "line": 40, "end_line": 58, "label": "sort_jobs_by_stage" },
+        { "path": "app/services/runpod/producer_bridge.py", "line": 22, "end_line": 40, "label": "enqueue_movie_batch" }
+      ],
+      "href": "runpod_batch_lifecycle.html"
+    },
+    {
+      "id": "rp_r2_mailbox",
+      "row": 0,
+      "col": 3,
+      "type": "messagebus",
+      "icon": "bucket",
+      "label": "R2 & Local Mailbox",
+      "sublabel": "r2_mailbox.py",
+      "explanation": "Transfers job specs and rendered clips through zero-egress Cloudflare R2 or a local directory while rejecting any secret keys inside manifests. Technical module: app/services/runpod/r2_mailbox.py defines SecretInMailboxError, MailboxProtocol, LocalMailbox (degrades to writable=False on PermissionError so polling never 500s), R2Mailbox, and build_mailbox().",
+      "sources": [
+        { "path": "app/services/runpod/r2_mailbox.py", "line": 28, "end_line": 40, "label": "SecretInMailboxError" },
+        { "path": "app/services/runpod/r2_mailbox.py", "line": 56, "end_line": 72, "label": "LocalMailbox read-only" },
+        { "path": "app/services/runpod/r2_mailbox.py", "line": 206, "end_line": 220, "label": "R2Mailbox S3 client" }
+      ]
+    },
+    {
+      "id": "hub_models",
+      "row": 1,
+      "col": 0,
+      "type": "database",
+      "icon": "doc",
+      "label": "Hub Models",
+      "sublabel": "compute_hub/models.py",
+      "explanation": "Defines the shared JSON records passed through the Google Drive mailbox between the host and an optional free Colab worker. Technical module: app/services/compute_hub/models.py defines utc_now_iso(), HubHeartbeat (online, gpu, accelerator, vram_gb, capabilities), HubJob, and HubResult.",
+      "sources": [
+        { "path": "app/services/compute_hub/models.py", "line": 16, "end_line": 30, "label": "HubHeartbeat dataclass" },
+        { "path": "app/services/compute_hub/models.py", "line": 31, "end_line": 40, "label": "HubJob dataclass" }
+      ]
+    },
+    {
+      "id": "hub_client",
+      "row": 1,
+      "col": 1,
+      "type": "messagebus",
+      "icon": "sync",
+      "label": "Hub Mailbox Client",
+      "sublabel": "compute_hub/client.py",
+      "explanation": "Sends and polls zero-tunnel Colab jobs over Drive with strict secret checks, honoring TPU task limits and defaulting enqueue_if_offline=False. Technical module: app/services/compute_hub/client.py defines SecretInManifestError, hub_enabled(), skip_local_ai(), failover_to_openrouter(), budget_mode(), tpu_media_policy(), tts_engine(), and ComputeHubClient.",
+      "sources": [
+        { "path": "app/services/compute_hub/client.py", "line": 50, "end_line": 60, "label": "SecretInManifestError" }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
+    },
+    {
+      "id": "hub_llm_hook",
+      "row": 1,
+      "col": 2,
+      "type": "backend",
+      "icon": "ai",
+      "label": "Hub LLM Hook",
+      "sublabel": "compute_hub/llm_hook.py",
+      "explanation": "Lets scripts optionally try the free Colab GPU/TPU for LLM text first, then immediately fall back to OpenRouter if Colab is offline or unrouted. Technical module: app/services/compute_hub/llm_hook.py defines try_hub_llm(), recording every route decision through services.observability.run_trace.emit_route_decision().",
+      "sources": [
+        { "path": "app/services/compute_hub/llm_hook.py", "line": 15, "end_line": 33, "label": "try_hub_llm failover" }
+      ]
+    },
+    {
+      "id": "cloud_targets",
+      "row": 1,
+      "col": 3,
+      "type": "cloud",
+      "icon": "globe",
+      "label": "Cloud & Free Compute",
+      "sublabel": "RunPod v2 · R2 · Colab Drive",
+      "explanation": "External compute and transit targets reached only over explicit outbound API or mailbox calls—no public control port is exposed on the VPS. RunPod REST API v2 launches ephemeral GPU pods (volumeInGb=0), Cloudflare R2 carries temporary clips (10 GB free tier, $0 egress), and Google Drive syncs optional Colab T4 / TPU v5e-1 jobs."
+    },
+    {
+      "id": "sm_api",
+      "row": 2,
+      "col": 0,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "Studio Media API",
+      "sublabel": "studio_media/api.py",
+      "explanation": "Tiny stable import surface re-exporting the visual backend interface and resolver so Cinema pipelines stay decoupled from vendor implementations. Technical module: app/services/studio_media/api.py exports __all__ = ['VisualBackend', 'resolve_visual_backend'].",
+      "sources": [
+        { "path": "app/services/studio_media/api.py", "line": 1, "end_line": 6, "label": "Public API re-export" }
+      ],
+      "href": "studio_catalog_and_media.html"
+    },
+    {
+      "id": "sm_protocol",
+      "row": 2,
+      "col": 1,
+      "type": "backend",
+      "icon": "doc",
+      "label": "VisualBackend Protocol",
+      "sublabel": "studio_media/protocol.py",
+      "explanation": "Defines the shared contract every visual generator must implement so Cinema can swap between OpenRouter, Colab Hub, ComfyUI, and placeholders cleanly. Technical module: app/services/studio_media/protocol.py defines VisualBackend.",
+      "sources": [
+        { "path": "app/services/studio_media/protocol.py", "line": 6, "end_line": 24, "label": "VisualBackend protocol" }
+      ]
+    },
+    {
+      "id": "sm_router",
+      "row": 2,
+      "col": 2,
+      "type": "backend",
+      "icon": "filter",
+      "label": "Visual Router",
+      "sublabel": "studio_media/router.py",
+      "explanation": "Reads CLAWUPLOAD_CINEMA_VISUAL_BACKEND and picks the active backend, automatically falling back to placeholder stills if an API key is missing. Technical module: app/services/studio_media/router.py defines resolve_visual_backend() dispatching colab_hub, openrouter, comfyui (requires COMFYUI_BASE_URL), or placeholder.",
+      "sources": [
+        { "path": "app/services/studio_media/router.py", "line": 17, "end_line": 35, "label": "resolve_visual_backend" }
+      ],
+      "href": "studio_catalog_and_media.html"
+    },
+    {
+      "id": "sm_placeholder",
+      "row": 2,
+      "col": 3,
+      "type": "backend",
+      "icon": "tool",
+      "label": "Placeholder Backend",
+      "sublabel": "studio_media/placeholder.py",
+      "explanation": "Draws instant $0 offline preview frames when no API key or GPU backend is configured so tests and dry runs stay fast and free. Technical module: app/services/studio_media/placeholder.py defines write_placeholder_still() and PlaceholderVisualBackend.",
+      "sources": [
+        { "path": "app/services/studio_media/placeholder.py", "line": 31, "end_line": 49, "label": "PlaceholderVisualBackend" }
+      ]
+    },
+    {
+      "id": "sm_openrouter",
+      "row": 3,
+      "col": 0,
+      "type": "cloud",
+      "icon": "ai",
+      "label": "OpenRouter Visual",
+      "sublabel": "studio_media/openrouter.py",
+      "explanation": "Calls the shared publish OpenRouter image and video generators for Cinema stills and clips when routed to the API lane. Technical module: app/services/studio_media/openrouter.py defines OpenRouterVisualBackend, falling back to write_placeholder_still() if OPENROUTER_API_KEY is absent.",
+      "sources": [
+        { "path": "app/services/studio_media/openrouter.py", "line": 13, "end_line": 31, "label": "OpenRouterVisualBackend" }
+      ]
+    },
+    {
+      "id": "sm_colab_hub",
+      "row": 3,
+      "col": 1,
+      "type": "backend",
+      "icon": "bot",
+      "label": "Colab Hub Visual",
+      "sublabel": "studio_media/colab_hub.py",
+      "explanation": "Submits Cinema still and clip jobs to the free Colab mailbox first and fails over seamlessly to OpenRouter or placeholder if Colab is offline or times out. Technical module: app/services/studio_media/colab_hub.py defines ColabHubVisualBackend wrapping ComputeHubClient with allow_failover from failover_to_openrouter().",
+      "sources": [
+        { "path": "app/services/studio_media/colab_hub.py", "line": 22, "end_line": 38, "label": "ColabHubVisualBackend" }
+      ]
+    },
+    {
+      "id": "sm_comfyui",
+      "row": 3,
+      "col": 2,
+      "type": "backend",
+      "icon": "server",
+      "label": "ComfyUI Visual",
+      "sublabel": "studio_media/comfyui.py",
+      "explanation": "Adapter implementing VisualBackend on top of a local or pod-side ComfyUI server (127.0.0.1:8188). Technical module: app/services/studio_media/comfyui.py defines ComfyUIVisualBackend delegating graph injection and polling to comfyui_client.py.",
+      "sources": [
+        { "path": "app/services/studio_media/comfyui.py", "line": 6, "end_line": 24, "label": "ComfyUIVisualBackend" }
+      ]
+    },
+    {
+      "id": "sm_comfy_client",
+      "row": 3,
+      "col": 3,
+      "type": "backend",
+      "icon": "terminal",
+      "label": "ComfyUI HTTP Client",
+      "sublabel": "studio_media/comfyui_client.py",
+      "explanation": "Injects prompts into a ComfyUI API workflow template, queues the render, polls for completion, and downloads the first output image. Technical module: app/services/studio_media/comfyui_client.py defines inject_prompt(), queue_prompt(), wait_for_output(), download_first_image(), and generate_still_via_comfy().",
+      "sources": [
+        { "path": "app/services/studio_media/comfyui_client.py", "line": 100, "end_line": 117, "label": "generate_still_via_comfy" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "r1", "from": "rp_watchdog", "to": "rp_api_client", "label": "Enforce cap / DELETE", "variant": "security" },
+    { "id": "r2", "from": "rp_planner_bridge", "to": "rp_r2_mailbox", "label": "Stage-ordered jobs", "variant": "emphasis" },
+    { "id": "r3", "from": "rp_api_client", "to": "cloud_targets", "label": "REST v2 pods", "variant": "security" },
+    { "id": "r4", "from": "rp_r2_mailbox", "to": "cloud_targets", "label": "S3 / R2 transit", "variant": "emphasis" },
+    { "id": "r5", "from": "hub_models", "to": "hub_client", "label": "Typed JSON" },
+    { "id": "r6", "from": "hub_llm_hook", "to": "hub_client", "label": "Try llm_batch", "variant": "dashed" },
+    { "id": "r7", "from": "hub_client", "to": "cloud_targets", "label": "Drive mailbox", "variant": "dashed" },
+    { "id": "r8", "from": "sm_api", "to": "sm_router", "label": "resolve_visual_backend", "variant": "emphasis" },
+    { "id": "r9", "from": "sm_router", "to": "sm_protocol", "label": "Contract" },
+    { "id": "r10", "from": "sm_router", "to": "sm_placeholder", "label": "Offline / default" },
+    { "id": "r11", "from": "sm_router", "to": "sm_openrouter", "label": "openrouter" },
+    { "id": "r12", "from": "sm_router", "to": "sm_colab_hub", "label": "colab_hub", "variant": "emphasis" },
+    { "id": "r13", "from": "sm_router", "to": "sm_comfyui", "label": "comfyui" },
+    { "id": "r14", "from": "sm_colab_hub", "to": "hub_client", "label": "Enqueue & poll", "variant": "emphasis" },
+    { "id": "r15", "from": "sm_colab_hub", "to": "sm_openrouter", "label": "Offline failover", "variant": "dashed" },
+    { "id": "r16", "from": "sm_comfyui", "to": "sm_comfy_client", "label": "HTTP :8188", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "RunPod Ephemeral Wallet Safety",
+      "items": [
+        "api_client.py targets REST v2 only; stop_pod() raises ValueError for ephemeral pods.",
+        "watchdog.py enforces volume_in_gb=0, max_session_usd caps, and DELETE /v2/pods/{id}."
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Secret-Free Mailboxes & Read-Only Fallback",
+      "items": [
+        "r2_mailbox.py raises SecretInMailboxError and client.py raises SecretInManifestError on forbidden keys.",
+        "LocalMailbox degrades to writable=False on PermissionError so status polling never throws HTTP 500."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Pluggable Studio Media Spine",
+      "items": [
+        "Callers import only services.studio_media.api (VisualBackend, resolve_visual_backend).",
+        "colab_hub fails over cleanly to OpenRouter or placeholder stills when Colab Hub is offline."
+      ]
+    }
+  ]
+}

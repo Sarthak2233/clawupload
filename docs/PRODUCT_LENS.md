@@ -78,7 +78,7 @@ Script approval defaults **on** (`CLAWUPLOAD_REQUIRE_SCRIPT_APPROVAL`); pairing 
 
 | Layer | Location | Audience |
 |-------|----------|----------|
-| **Agent playbooks** | `.cursor/skills/`, `.agents/skills/right-interaction` | How engineers operate this repo (TDD, verify, harness) |
+| **Agent playbooks** | `.agents/skills/`, `.agents/rules/` | How engineers operate this repo (TDD, verify, harness, auto-doc-sync) |
 | **Runtime prompts** | `app/configs/prompts.yaml` | Pipeline LLMs at generation time |
 | **Routing** | `harness/state/AGENT_ROUTING.md` | What to read first; custom studio—no third-party skill catalog |
 

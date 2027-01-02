@@ -1,0 +1,274 @@
+{
+  "title": "Director Critic & Surgical Re-Edit Loop (CinemaReviewLoop) Diagram",
+  "viewBox": "0 0 1150 528",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "sample",
+      "label": "Frame Sampler",
+      "kind": "backend",
+      "sublabel": "start/mid/end JPGs",
+      "context": "CPU Review ($0)",
+      "details": [
+        "Frame Sampler",
+        "start/mid/end JPGs"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "edge:4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Frame sampling"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "Vision Critic",
+      "kind": "cloud",
+      "sublabel": "edit_notes_v{p}.json",
+      "context": "CPU Review ($0)",
+      "details": [
+        "Vision Critic",
+        "edit_notes_v{p}.json"
+      ],
+      "incoming": [
+        "edge:4"
+      ],
+      "outgoing": [
+        "edge:2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "Vision critic"
+        }
+      ]
+    },
+    {
+      "id": "patch",
+      "label": "FFmpeg Patcher",
+      "kind": "backend",
+      "sublabel": "scene_XXX_patched.mp4",
+      "context": "CPU Review ($0)",
+      "details": [
+        "FFmpeg Patcher",
+        "scene_XXX_patched.mp4"
+      ],
+      "incoming": [
+        "edge:2"
+      ],
+      "outgoing": [
+        "edge:3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/ffmpeg_patcher.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "ffmpeg_patcher"
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "label": "GPU Cost Gate",
+      "kind": "security",
+      "sublabel": "dirty_shots vs cap",
+      "context": "Safety Gates",
+      "details": [
+        "GPU Cost Gate",
+        "dirty_shots vs cap"
+      ],
+      "incoming": [
+        "edge:3"
+      ],
+      "outgoing": [
+        "edge:1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/provider_cost_gate.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "provider_cost_gate"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "label": "Repair Gate",
+      "kind": "security",
+      "sublabel": "interrupt() pause",
+      "context": "Safety Gates",
+      "details": [
+        "Repair Gate",
+        "interrupt() pause"
+      ],
+      "incoming": [
+        "edge:1"
+      ],
+      "outgoing": [
+        "edge:0"
+      ],
+      "sources": [
+        {
+          "path": "app/services/production_harness/review_loop.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Review interrupt"
+        }
+      ]
+    },
+    {
+      "id": "rerender",
+      "label": "Re-render Dirty",
+      "kind": "cloud",
+      "sublabel": "ComfyUI / RunPod",
+      "context": "Targeted GPU",
+      "details": [
+        "Re-render Dirty",
+        "ComfyUI / RunPod"
+      ],
+      "incoming": [
+        "edge:0"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/movie_assembler.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Selective re-render"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:0",
+      "key": "0",
+      "from": "approve",
+      "to": "rerender",
+      "label": "approved",
+      "animated": true
+    },
+    {
+      "id": "edge:1",
+      "key": "1",
+      "from": "cost",
+      "to": "approve",
+      "label": "within cap",
+      "animated": true
+    },
+    {
+      "id": "edge:2",
+      "key": "2",
+      "from": "critic",
+      "to": "patch",
+      "label": "CPU notes ($0)",
+      "animated": true
+    },
+    {
+      "id": "edge:3",
+      "key": "3",
+      "from": "patch",
+      "to": "cost",
+      "label": "GPU notes?",
+      "animated": true
+    },
+    {
+      "id": "edge:4",
+      "key": "4",
+      "from": "sample",
+      "to": "critic",
+      "label": "frames",
+      "animated": true
+    }
+  ],
+  "lanes": [
+    {
+      "id": "lane-0",
+      "label": "CPU Review ($0)",
+      "x": 40,
+      "y": 52,
+      "width": 1094,
+      "height": 104
+    },
+    {
+      "id": "lane-1",
+      "label": "Safety Gates",
+      "x": 40,
+      "y": 176,
+      "width": 1094,
+      "height": 104
+    },
+    {
+      "id": "lane-2",
+      "label": "Targeted GPU",
+      "x": 40,
+      "y": 300,
+      "width": 1094,
+      "height": 104
+    }
+  ],
+  "frames": [
+    {
+      "id": "lane-0",
+      "kind": "lane",
+      "label": "CPU Review ($0)",
+      "x": 40,
+      "y": 52,
+      "width": 1094,
+      "height": 104
+    },
+    {
+      "id": "lane-1",
+      "kind": "lane",
+      "label": "Safety Gates",
+      "x": 40,
+      "y": 176,
+      "width": 1094,
+      "height": 104
+    },
+    {
+      "id": "lane-2",
+      "kind": "lane",
+      "label": "Targeted GPU",
+      "x": 40,
+      "y": 300,
+      "width": 1094,
+      "height": 104
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Logic"
+    },
+    {
+      "kind": "security",
+      "label": "Gate / error"
+    },
+    {
+      "kind": "cloud",
+      "label": "Cloud service"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

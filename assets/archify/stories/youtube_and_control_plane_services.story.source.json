@@ -1,0 +1,672 @@
+{
+  "title": "YouTube, Control Plane, Observability & Utils Modules Diagram",
+  "viewBox": "0 0 1336 682",
+  "sequence": false,
+  "choreography": "relay",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "yt_scopes_auth",
+      "label": "YouTube Auth & Scopes",
+      "kind": "security",
+      "sublabel": "scopes.py · auth.py",
+      "context": "YouTube Publishing (app/services/youtube/)",
+      "details": [
+        "YouTube Auth & Scopes",
+        "scopes.py · auth.py"
+      ],
+      "incoming": [
+        "y1"
+      ],
+      "outgoing": [
+        "y3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/youtube/scopes.py",
+          "line": 15,
+          "endLine": 25,
+          "label": "scopes_for_credentials"
+        },
+        {
+          "path": "app/services/youtube/auth.py",
+          "line": 189,
+          "endLine": 204,
+          "label": "validate_youtube_auth_config"
+        }
+      ]
+    },
+    {
+      "id": "yt_oauth_connect",
+      "label": "OAuth Connect Flow",
+      "kind": "security",
+      "sublabel": "oauth_connect.py",
+      "context": "YouTube Publishing (app/services/youtube/)",
+      "details": [
+        "OAuth Connect Flow",
+        "oauth_connect.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/youtube/oauth_connect.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "Channel-scoped OAuth flow"
+        },
+        {
+          "path": "app/services/youtube/oauth_connect.py",
+          "line": 44,
+          "endLine": 60,
+          "label": "build_authorization_url"
+        }
+      ]
+    },
+    {
+      "id": "yt_upload_playlist",
+      "label": "Uploader & Playlists",
+      "kind": "cloud",
+      "sublabel": "uploader · playlist_manager",
+      "context": "YouTube Publishing (app/services/youtube/)",
+      "details": [
+        "Uploader & Playlists",
+        "uploader ·playlist_manager"
+      ],
+      "incoming": [
+        "y3",
+        "y13"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 11,
+          "endLine": 22,
+          "label": "upload_to_youtube"
+        },
+        {
+          "path": "app/services/youtube/playlist_manager.py",
+          "line": 159,
+          "endLine": 173,
+          "label": "resolve_or_create_playlist"
+        }
+      ]
+    },
+    {
+      "id": "routing_presets",
+      "label": "Routing Presets",
+      "kind": "backend",
+      "sublabel": "routing_presets.py",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Routing Presets",
+        "routing_presets.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "endLine": 139,
+          "label": "preset_routes & catalog"
+        },
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 142,
+          "endLine": 150,
+          "label": "compile_effective_routing"
+        }
+      ]
+    },
+    {
+      "id": "effective_config",
+      "label": "Effective Config",
+      "kind": "backend",
+      "sublabel": "effective_config.py",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Effective Config",
+        "effective_config.py"
+      ],
+      "incoming": [
+        "y4",
+        "y5",
+        "y15"
+      ],
+      "outgoing": [
+        "y7",
+        "y12"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 242,
+          "endLine": 260,
+          "label": "resolve_setting_with_source"
+        },
+        {
+          "path": "app/services/control_plane/effective_config.py",
+          "line": 626,
+          "endLine": 644,
+          "label": "build_effective_config"
+        }
+      ]
+    },
+    {
+      "id": "channel_cp",
+      "label": "Channel Discovery & Lists",
+      "kind": "backend",
+      "sublabel": "channel_discovery · channel_playlists",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Channel Discovery & Lists",
+        "channel_discovery ·channel_playlists"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y5",
+        "y6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/channel_discovery.py",
+          "line": 35,
+          "endLine": 46,
+          "label": "discover_channels"
+        },
+        {
+          "path": "app/services/control_plane/channel_playlists.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "Per-channel playlists.yaml"
+        }
+      ]
+    },
+    {
+      "id": "graph_inspector",
+      "label": "Graph Inspector",
+      "kind": "backend",
+      "sublabel": "graph_inspector.py",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Graph Inspector",
+        "graph_inspector.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y9"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 173,
+          "endLine": 179,
+          "label": "Safe ID & graph DB path"
+        },
+        {
+          "path": "app/services/control_plane/graph_inspector.py",
+          "line": 617,
+          "endLine": 635,
+          "label": "inspect_workflow_graph"
+        }
+      ]
+    },
+    {
+      "id": "run_and_status",
+      "label": "Runs, Studio & Setup",
+      "kind": "backend",
+      "sublabel": "run_registry · studio/setup_status",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Runs, Studio & Setup",
+        "run_registry ·studio/setup_status"
+      ],
+      "incoming": [
+        "y9",
+        "y14"
+      ],
+      "outgoing": [
+        "y10",
+        "y11"
+      ],
+      "sources": [
+        {
+          "path": "app/services/control_plane/run_registry.py",
+          "line": 18,
+          "endLine": 26,
+          "label": "RunRecord dataclass"
+        },
+        {
+          "path": "app/services/control_plane/studio_status.py",
+          "line": 52,
+          "endLine": 70,
+          "label": "build_studio_status"
+        },
+        {
+          "path": "app/services/control_plane/setup_status.py",
+          "line": 603,
+          "endLine": 621,
+          "label": "build_setup_checklist"
+        }
+      ]
+    },
+    {
+      "id": "cost_estimator",
+      "label": "Vertical Cost Estimator",
+      "kind": "backend",
+      "sublabel": "vertical_cost_estimator.py",
+      "context": "Control Plane (app/services/control_plane/)",
+      "details": [
+        "Vertical Cost Estimator",
+        "vertical_cost_estimator.py"
+      ],
+      "incoming": [
+        "y7",
+        "y8"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/control_plane/vertical_cost_estimator.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "Estimator pricing contract"
+        },
+        {
+          "path": "app/services/control_plane/vertical_cost_estimator.py",
+          "line": 51,
+          "endLine": 69,
+          "label": "estimate_vertical_cost"
+        }
+      ]
+    },
+    {
+      "id": "channel_creds",
+      "label": "Channel Credentials",
+      "kind": "security",
+      "sublabel": "channel_credentials.py",
+      "context": "Storage & Observability (storage/ + observability/)",
+      "details": [
+        "Channel Credentials",
+        "channel_credentials.py"
+      ],
+      "incoming": [
+        "y2",
+        "y6"
+      ],
+      "outgoing": [
+        "y1"
+      ],
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 66,
+          "endLine": 84,
+          "label": "channel_dir & normalize"
+        }
+      ]
+    },
+    {
+      "id": "metadata_store",
+      "label": "Metadata Store",
+      "kind": "database",
+      "sublabel": "metadata_store.py",
+      "context": "Storage & Observability (storage/ + observability/)",
+      "details": [
+        "Metadata Store",
+        "metadata_store.py"
+      ],
+      "incoming": [
+        "y10"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/storage/metadata_store.py",
+          "line": 1,
+          "endLine": 19,
+          "label": "ensure_storage_paths"
+        }
+      ]
+    },
+    {
+      "id": "run_trace",
+      "label": "Run Trace (JSONL)",
+      "kind": "database",
+      "sublabel": "observability/run_trace.py",
+      "context": "Storage & Observability (storage/ + observability/)",
+      "details": [
+        "Run Trace (JSONL)",
+        "observability/run_trace.py"
+      ],
+      "incoming": [
+        "y11"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 86,
+          "endLine": 103,
+          "label": "ActiveRunTrace paths"
+        },
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "endLine": 218,
+          "label": "emit_event & route"
+        }
+      ]
+    },
+    {
+      "id": "openrouter_utils",
+      "label": "OpenRouter & Pricing",
+      "kind": "backend",
+      "sublabel": "openrouter · openrouter_pricing",
+      "context": "Shared Utilities (app/utils/)",
+      "details": [
+        "OpenRouter & Pricing",
+        "openrouter ·openrouter_pricing"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y8",
+        "y15"
+      ],
+      "sources": [
+        {
+          "path": "app/utils/openrouter.py",
+          "line": 14,
+          "endLine": 32,
+          "label": "Headers & error class"
+        },
+        {
+          "path": "app/utils/openrouter_pricing.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "30-min live pricing cache"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint_util",
+      "label": "Pipeline Checkpoint",
+      "kind": "database",
+      "sublabel": "utils/checkpoint.py",
+      "context": "Shared Utilities (app/utils/)",
+      "details": [
+        "Pipeline Checkpoint",
+        "utils/checkpoint.py"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y14"
+      ],
+      "sources": [
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 19,
+          "endLine": 37,
+          "label": "PipelineCheckpoint fields"
+        },
+        {
+          "path": "app/utils/checkpoint.py",
+          "line": 41,
+          "endLine": 58,
+          "label": "mark_stage & save"
+        }
+      ]
+    },
+    {
+      "id": "options_utils",
+      "label": "Option Resolvers",
+      "kind": "backend",
+      "sublabel": "audio_options · long_scene_options",
+      "context": "Shared Utilities (app/utils/)",
+      "details": [
+        "Option Resolvers",
+        "audio_options ·long_scene_options"
+      ],
+      "incoming": [
+        "y12"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/utils/audio_options.py",
+          "line": 11,
+          "endLine": 28,
+          "label": "MusicPathError & resolve"
+        },
+        {
+          "path": "app/utils/long_scene_options.py",
+          "line": 7,
+          "endLine": 14,
+          "label": "Scene count bounds"
+        }
+      ]
+    },
+    {
+      "id": "exec_utils",
+      "label": "Execution Utilities",
+      "kind": "backend",
+      "sublabel": "parallel · retry · run_cleanup",
+      "context": "Shared Utilities (app/utils/)",
+      "details": [
+        "Execution Utilities",
+        "parallel · retry ·run_cleanup"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "y13"
+      ],
+      "sources": [
+        {
+          "path": "app/utils/parallel.py",
+          "line": 12,
+          "endLine": 28,
+          "label": "run_parallel"
+        },
+        {
+          "path": "app/utils/retry.py",
+          "line": 9,
+          "endLine": 24,
+          "label": "retry decorator"
+        },
+        {
+          "path": "app/utils/run_cleanup.py",
+          "line": 1,
+          "endLine": 14,
+          "label": "clear_pipeline_temps"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "y1",
+      "key": "0",
+      "from": "channel_creds",
+      "to": "yt_scopes_auth",
+      "animated": true
+    },
+    {
+      "id": "y2",
+      "key": "1",
+      "from": "yt_oauth_connect",
+      "to": "channel_creds",
+      "label": "Store token",
+      "animated": true
+    },
+    {
+      "id": "y3",
+      "key": "2",
+      "from": "yt_scopes_auth",
+      "to": "yt_upload_playlist",
+      "label": "OAuth creds",
+      "animated": true
+    },
+    {
+      "id": "y4",
+      "key": "3",
+      "from": "routing_presets",
+      "to": "effective_config",
+      "label": "Compiled routes",
+      "animated": true
+    },
+    {
+      "id": "y5",
+      "key": "4",
+      "from": "channel_cp",
+      "to": "effective_config",
+      "label": "Channel overrides",
+      "animated": true
+    },
+    {
+      "id": "y6",
+      "key": "5",
+      "from": "channel_cp",
+      "to": "channel_creds",
+      "animated": true
+    },
+    {
+      "id": "y7",
+      "key": "6",
+      "from": "effective_config",
+      "to": "cost_estimator",
+      "animated": true
+    },
+    {
+      "id": "y8",
+      "key": "7",
+      "from": "openrouter_utils",
+      "to": "cost_estimator",
+      "label": "Live pricing",
+      "animated": true
+    },
+    {
+      "id": "y9",
+      "key": "8",
+      "from": "graph_inspector",
+      "to": "run_and_status",
+      "label": "Paused state",
+      "animated": true
+    },
+    {
+      "id": "y10",
+      "key": "9",
+      "from": "run_and_status",
+      "to": "metadata_store",
+      "label": "Output paths",
+      "animated": true
+    },
+    {
+      "id": "y11",
+      "key": "10",
+      "from": "run_and_status",
+      "to": "run_trace",
+      "animated": true
+    },
+    {
+      "id": "y12",
+      "key": "11",
+      "from": "effective_config",
+      "to": "options_utils",
+      "label": "StudioState flags",
+      "animated": true
+    },
+    {
+      "id": "y13",
+      "key": "12",
+      "from": "exec_utils",
+      "to": "yt_upload_playlist",
+      "animated": true
+    },
+    {
+      "id": "y14",
+      "key": "13",
+      "from": "checkpoint_util",
+      "to": "run_and_status",
+      "label": "Stage status",
+      "animated": true
+    },
+    {
+      "id": "y15",
+      "key": "14",
+      "from": "openrouter_utils",
+      "to": "effective_config",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "region",
+      "label": "YouTube Publishing (app/services/youtube/)",
+      "x": 22,
+      "y": 38,
+      "width": 264,
+      "height": 400
+    },
+    {
+      "id": "1",
+      "kind": "region",
+      "label": "Control Plane (app/services/control_plane/)",
+      "x": 360,
+      "y": 38,
+      "width": 607,
+      "height": 400
+    },
+    {
+      "id": "2",
+      "kind": "security-group",
+      "label": "Storage & Observability (storage/ + observability/)",
+      "x": 1032.123855667742,
+      "y": 38,
+      "width": 281.7522886645161,
+      "height": 400
+    },
+    {
+      "id": "3",
+      "kind": "region",
+      "label": "Shared Utilities (app/utils/)",
+      "x": 22,
+      "y": 508,
+      "width": 1283,
+      "height": 116
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "backend",
+      "label": "Control Plane & Utils"
+    },
+    {
+      "kind": "database",
+      "label": "Local State & Traces"
+    },
+    {
+      "kind": "cloud",
+      "label": "YouTube Data API"
+    },
+    {
+      "kind": "security",
+      "label": "OAuth & Secrets"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

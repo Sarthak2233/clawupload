@@ -1,0 +1,341 @@
+{
+  "title": "Cinema Look Bible, DoP & Model Routing Dataflow Diagram",
+  "viewBox": "0 0 853 453",
+  "sequence": false,
+  "choreography": "stream",
+  "defaultAction": "trace",
+  "nodes": [
+    {
+      "id": "bible",
+      "label": "Universe YAML",
+      "kind": "database",
+      "sublabel": "LookBible · Sound",
+      "tag": "canon",
+      "context": "01 / Canon & Bible",
+      "details": [
+        "Universe YAML",
+        "LookBible · Sound",
+        "canon"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "f1",
+        "f6"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/schema.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Universe schema"
+        }
+      ]
+    },
+    {
+      "id": "chars",
+      "label": "Chars & Locations",
+      "kind": "database",
+      "sublabel": "traits · props · TOD",
+      "tag": "refs",
+      "context": "01 / Canon & Bible",
+      "details": [
+        "Chars & Locations",
+        "traits · props · TOD",
+        "refs"
+      ],
+      "incoming": [],
+      "outgoing": [
+        "f2"
+      ],
+      "sources": [
+        {
+          "path": "app/services/universe/registry.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Universe registry"
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "label": "Screenwriter LLM",
+      "kind": "cloud",
+      "sublabel": "gemini-3.1-flash-lite",
+      "tag": "story",
+      "context": "02 / AI Story / DoP",
+      "details": [
+        "Screenwriter LLM",
+        "gemini-3.1-flash-lite",
+        "story"
+      ],
+      "incoming": [
+        "f1"
+      ],
+      "outgoing": [
+        "f3"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Shot planner"
+        }
+      ]
+    },
+    {
+      "id": "dop",
+      "label": "DoP Coverage",
+      "kind": "cloud",
+      "sublabel": "WS · MCU · CU · lens",
+      "tag": "camera",
+      "context": "02 / AI Story / DoP",
+      "details": [
+        "DoP Coverage",
+        "WS · MCU · CU · lens",
+        "camera"
+      ],
+      "incoming": [
+        "f4"
+      ],
+      "outgoing": [
+        "f5"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/shot_planner.py",
+          "line": 19,
+          "endLine": 36,
+          "label": "DoP coverage"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "label": "SceneState Ledger",
+      "kind": "backend",
+      "sublabel": "weather · wardrobe · 180",
+      "tag": "state",
+      "context": "03 / Deterministic Lock",
+      "details": [
+        "SceneState Ledger",
+        "weather · wardrobe · 180",
+        "state"
+      ],
+      "incoming": [
+        "f2",
+        "f3"
+      ],
+      "outgoing": [
+        "f4"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/scene_state.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "SceneStateLedger"
+        }
+      ]
+    },
+    {
+      "id": "compiler",
+      "label": "Prompt Compiler",
+      "kind": "backend",
+      "sublabel": "$0 pos/neg + LUT",
+      "tag": "locked",
+      "context": "03 / Deterministic Lock",
+      "details": [
+        "Prompt Compiler",
+        "$0 pos/neg + LUT",
+        "locked"
+      ],
+      "incoming": [
+        "f5",
+        "f6"
+      ],
+      "outgoing": [
+        "f7"
+      ],
+      "sources": [
+        {
+          "path": "app/services/cinema/prompt_compiler.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "PromptCompiler"
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "label": "ComfyUI / API",
+      "kind": "external",
+      "sublabel": "FLUX · Wan 2.2 · Seed",
+      "tag": "pixels",
+      "context": "04 / Render & Critic",
+      "details": [
+        "ComfyUI / API",
+        "FLUX · Wan 2.2 · Seed",
+        "pixels"
+      ],
+      "incoming": [
+        "f7"
+      ],
+      "outgoing": [
+        "f8"
+      ],
+      "sources": [
+        {
+          "path": "app/services/studio_media/router.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Media router"
+        }
+      ]
+    },
+    {
+      "id": "critic",
+      "label": "Director Critic",
+      "kind": "security",
+      "sublabel": "edit_notes vs DoP",
+      "tag": "review",
+      "context": "04 / Render & Critic",
+      "details": [
+        "Director Critic",
+        "edit_notes vs DoP",
+        "review"
+      ],
+      "incoming": [
+        "f8"
+      ],
+      "outgoing": [],
+      "sources": [
+        {
+          "path": "app/services/cinema/director_critic.py",
+          "line": 1,
+          "endLine": 18,
+          "label": "Director critic"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "f1",
+      "key": "0",
+      "from": "bible",
+      "to": "writer",
+      "label": "theme & tone",
+      "animated": true
+    },
+    {
+      "id": "f2",
+      "key": "1",
+      "from": "chars",
+      "to": "ledger",
+      "label": "refs",
+      "animated": true
+    },
+    {
+      "id": "f3",
+      "key": "2",
+      "from": "writer",
+      "to": "ledger",
+      "label": "state_changes",
+      "animated": true
+    },
+    {
+      "id": "f4",
+      "key": "3",
+      "from": "ledger",
+      "to": "dop",
+      "label": "180° axis",
+      "animated": true
+    },
+    {
+      "id": "f5",
+      "key": "4",
+      "from": "dop",
+      "to": "compiler",
+      "label": "shot specs",
+      "animated": true
+    },
+    {
+      "id": "f6",
+      "key": "5",
+      "from": "bible",
+      "to": "compiler",
+      "label": "palette",
+      "animated": true
+    },
+    {
+      "id": "f7",
+      "key": "6",
+      "from": "compiler",
+      "to": "render",
+      "label": "locked prompt",
+      "animated": true
+    },
+    {
+      "id": "f8",
+      "key": "7",
+      "from": "render",
+      "to": "critic",
+      "label": "qc",
+      "animated": true
+    }
+  ],
+  "lanes": [],
+  "frames": [
+    {
+      "id": "0",
+      "kind": "stage",
+      "label": "Canon & Bible",
+      "x": 16,
+      "y": 46,
+      "width": 168,
+      "height": 333
+    },
+    {
+      "id": "1",
+      "kind": "stage",
+      "label": "AI Story / DoP",
+      "x": 231,
+      "y": 46,
+      "width": 168,
+      "height": 333
+    },
+    {
+      "id": "2",
+      "kind": "stage",
+      "label": "Deterministic Lock",
+      "x": 446,
+      "y": 46,
+      "width": 168,
+      "height": 333
+    },
+    {
+      "id": "3",
+      "kind": "stage",
+      "label": "Render & Critic",
+      "x": 661,
+      "y": 46,
+      "width": 168,
+      "height": 333
+    }
+  ],
+  "phases": [],
+  "legend": [
+    {
+      "kind": "database",
+      "label": "data store"
+    }
+  ],
+  "repository": {
+    "url": "git@github-personal:Sarthak2233/clawupload.git",
+    "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+    "shortRevision": "a9f460e",
+    "label": "github-personal:Sarthak2233/clawupload.git",
+    "linkMode": "local-only"
+  }
+}

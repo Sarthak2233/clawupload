@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3668522f-6a2c-465a-97be-dad103365ae6",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.archify.md",
+  "output": "/home/sarakb/projects/clawupload/assets/archify/explainer_cinema_agentic.html",
+  "specification": {
+    "sha256": "c8b74df9cec0a5694a3540ac8740ea59b808bef4678e1539cf794842652103f1",
+    "bytes": 3932
+  },
+  "artifact": {
+    "sha256": "cc6b0e1f4c830a347723f45e2beafc9e980398658a297fb853771ca21b51630a",
+    "bytes": 2311340
+  },
+  "explainer": {
+    "preparedSha256": "925c8cb16b5c555fdeb750aed28c6f5aa7825eff4af395a520a81ec16a65f64f",
+    "dependencies": [
+      {
+        "kind": "repository",
+        "id": "crew_src",
+        "path": "app/services/production_harness/crew_graph.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "a3fd26452513bc061ab90e2db32e930003aad8f5a15f38f25bc82438499578fa",
+        "bytes": 664
+      },
+      {
+        "kind": "repository",
+        "id": "rev_src",
+        "path": "app/services/production_harness/review_loop.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "43554ffca2431c44ddb2a26c323c71c2725b79e8af3bc007a43b63f9e60958c1",
+        "bytes": 661
+      },
+      {
+        "kind": "repository",
+        "id": "cast_src",
+        "path": "app/services/cinema/casting_director.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "32c886692406d1313b82e19fd22755f6248728f1ba26a3bea9a54132cace8e5a",
+        "bytes": 556
+      },
+      {
+        "kind": "repository",
+        "id": "seq_src",
+        "path": "app/services/cinema/sequel_memory.py",
+        "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83",
+        "sha256": "c7a3b8fb826cdf2e32afa8f0877e2487855292c88ad6d6af75efe76c57bdba65",
+        "bytes": 574
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "lg-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/langgraph_workflow_tracker.workflow.json",
+        "relativePath": "candidates/langgraph_workflow_tracker.workflow.json",
+        "sha256": "3ee67e616a9c0335e60e53ac7056b0378f882711d98cc04580123a61ec0dc7b4",
+        "bytes": 11642
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "cast-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/casting_room_and_plot_mandates.workflow.json",
+        "relativePath": "candidates/casting_room_and_plot_mandates.workflow.json",
+        "sha256": "12078dc9e366c5a3a791b48281b16c024140013eb758313a9d8ebf456bafa14f",
+        "bytes": 5985
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "critic-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/director_critic_and_reedit_loop.workflow.json",
+        "relativePath": "candidates/director_critic_and_reedit_loop.workflow.json",
+        "sha256": "69425f1ff69428c176f914f79227c88a245f98bfe126eef14b01a2bd60a3073d",
+        "bytes": 5217
+      },
+      {
+        "kind": "diagram-spec",
+        "id": "seq-wf",
+        "path": "/home/sarakb/projects/clawupload/assets/archify/candidates/sequel_memory_and_release_gate.workflow.json",
+        "relativePath": "candidates/sequel_memory_and_release_gate.workflow.json",
+        "sha256": "5b072527754a14504fff0214fe496425c8ab67af0a29249bead3de3a153d7d43",
+        "bytes": 6269
+      }
+    ]
+  }
+}

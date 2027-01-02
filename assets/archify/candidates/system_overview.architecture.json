@@ -6,6 +6,11 @@
     "locale": "en",
     "output": "assets/archify/system_overview.html",
     "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github-personal:Sarthak2233/clawupload.git",
+      "link_mode": "local-only",
+      "revision": "a9f460ec9e84c4d3c485b84dad8012c1f3de9a83"
+    },
     "legend": {
       "entries": {
         "frontend": {
@@ -27,7 +32,9 @@
     }
   },
   "layout": {
-    "mode": "grid"
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 72
   },
   "boundaries": [
     {
@@ -62,7 +69,8 @@
       "type": "frontend",
       "icon": "person",
       "label": "Creator",
-      "sublabel": "Desktop / Phone"
+      "sublabel": "Desktop / Phone",
+      "explanation": "You operate ClawUpload from a desktop browser or phone over private Tailscale. Everything expensive (video rendering, lip-sync, GPU pods) stays paused behind explicit approval gates until you trigger it."
     },
     {
       "id": "cli",
@@ -71,7 +79,17 @@
       "type": "backend",
       "icon": "terminal",
       "label": "Studio CLI",
-      "sublabel": "./run.sh -> cli/main.py"
+      "sublabel": "./run.sh -> cli/main.py",
+      "explanation": "The command-line control surface runs every pipeline, catalog check, RunPod command, channel claim, and universe chat directly without needing the web UI. Technical entry: app/cli/main.py (via ./run.sh) exposes subcommands for shorts, long, movie, universe, produce, catalog, hub, runpod, topics, channels, and runs.",
+      "sources": [
+        {
+          "path": "app/cli/main.py",
+          "line": 1,
+          "end_line": 40,
+          "label": "CLI entry"
+        }
+      ],
+      "href": "codebase_module_dependency_tree.html"
     },
     {
       "id": "openrouter",
@@ -80,7 +98,17 @@
       "type": "cloud",
       "icon": "ai",
       "label": "OpenRouter API",
-      "sublabel": "LLMs \u00b7 Critic \u00b7 Fallback"
+      "sublabel": "LLMs \u00b7 Critic \u00b7 Fallback",
+      "explanation": "OpenRouter handles fast low-cost text writing, Director Critique, and optional API failover for images, video, and TTS while your cloud GPU stays OFF ($0/hr). API keys never leave the host or enter RunPod/R2 job manifests.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 121,
+          "end_line": 141,
+          "label": "Preset routes"
+        }
+      ],
+      "href": "unified_voice_and_pricing_routing.html"
     },
     {
       "id": "youtube",
@@ -89,7 +117,17 @@
       "type": "cloud",
       "icon": "globe",
       "label": "YouTube Data API",
-      "sublabel": "per-channel OAuth"
+      "sublabel": "per-channel OAuth",
+      "explanation": "Uploads finished Shorts, Long videos, and Cinema episodes directly to the selected YouTube channel using its own isolated OAuth token. Technical module: app/services/youtube/uploader.py reads channel-scoped credentials only.",
+      "sources": [
+        {
+          "path": "app/services/youtube/uploader.py",
+          "line": 1,
+          "end_line": 35,
+          "label": "YouTube uploader"
+        }
+      ],
+      "href": "youtube_and_control_plane_services.html"
     },
     {
       "id": "pwa",
@@ -98,7 +136,17 @@
       "type": "frontend",
       "icon": "mobile",
       "label": "React PWA",
-      "sublabel": "client/src (/app/)"
+      "sublabel": "client/src (/app/)",
+      "explanation": "The installable mobile-friendly studio web app serves a modern landing page at / and the 12-screen Control Plane at /app/. Technical entry: client/src/App.tsx mounts scoped channel context, Dashboard, Content & Queues, Create, Cinema Studio, Workflows, Health & Farmer, Setup, Guide, Settings, Secrets, and Connection.",
+      "sources": [
+        {
+          "path": "client/src/App.tsx",
+          "line": 1,
+          "end_line": 45,
+          "label": "PWA router"
+        }
+      ],
+      "href": "frontend_pwa_and_landing_architecture.html"
     },
     {
       "id": "auth",
@@ -107,7 +155,17 @@
       "type": "security",
       "icon": "lock",
       "label": "Bearer & Env Guard",
-      "sublabel": "require_bearer \u00b7 401"
+      "sublabel": "require_bearer \u00b7 401",
+      "explanation": "Every /v1/* API call requires a Bearer token before reading state, launching jobs, or exposing secrets presence flags. Technical guard: require_bearer() in app/control_api/main.py returns HTTP 401 on missing or mismatched tokens.",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 30,
+          "end_line": 55,
+          "label": "Bearer guard"
+        }
+      ],
+      "href": "backend_request_sequence.html"
     },
     {
       "id": "api",
@@ -116,7 +174,33 @@
       "type": "backend",
       "icon": "gateway",
       "label": "Control API",
-      "sublabel": "FastAPI :8080"
+      "sublabel": "FastAPI :8080",
+      "explanation": "The single HTTP/WebSocket backend connects the React PWA to every pipeline, LangGraph checkpoint inspector, Casting Room chat, RunPod controller, and per-channel settings store. Technical entry: FastAPI app in app/control_api/main.py serving /v1/* routes on port 8080.",
+      "sources": [
+        {
+          "path": "app/control_api/main.py",
+          "line": 25,
+          "end_line": 60,
+          "label": "FastAPI app"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "control_plane_and_state.html",
+          "label": "Control Plane & Precedence",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "backend_request_sequence.html",
+          "label": "Request & Worker Sequence",
+          "diagram_type": "sequence"
+        },
+        {
+          "href": "youtube_and_control_plane_services.html",
+          "label": "Control Plane Modules",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "routing",
@@ -125,7 +209,28 @@
       "type": "backend",
       "icon": "filter",
       "label": "Routing Presets",
-      "sublabel": "4 presets \u00b7 8 tasks"
+      "sublabel": "4 presets \u00b7 8 tasks",
+      "explanation": "One unified router decides where every task (llm, critic, image, video, voice, lipsync, transcribe, repair) executes so settings never contradict each other. Technical invariant: default preset budget_batch_runpod with precedence env override > channel profile > active preset > YAML default.",
+      "sources": [
+        {
+          "path": "app/services/control_plane/routing_presets.py",
+          "line": 142,
+          "end_line": 175,
+          "label": "compile_effective_routing"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "control_plane_and_state.html",
+          "label": "Unified Precedence Map",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "unified_voice_and_pricing_routing.html",
+          "label": "Voice & Pricing Dataflow",
+          "diagram_type": "dataflow"
+        }
+      ]
     },
     {
       "id": "redis",
@@ -134,7 +239,17 @@
       "type": "backend",
       "icon": "queue",
       "label": "Redis & Celery",
-      "sublabel": "Shorts Farmer jobs"
+      "sublabel": "Shorts Farmer jobs",
+      "explanation": "The background queue runs scheduled Shorts Farmer uploads on a timer without blocking the web UI or API server. Technical modules: app/services/queue/tasks.py executes run_shorts_pipeline_task isolated per channel scope.",
+      "sources": [
+        {
+          "path": "app/services/queue/tasks.py",
+          "line": 20,
+          "end_line": 50,
+          "label": "Celery task"
+        }
+      ],
+      "href": "scheduler_and_farmer_architecture.html"
     },
     {
       "id": "pipelines",
@@ -143,7 +258,38 @@
       "type": "backend",
       "icon": "server",
       "label": "3 Pipelines",
-      "sublabel": "Shorts \u00b7 Long \u00b7 Movie"
+      "sublabel": "Shorts \u00b7 Long \u00b7 Movie",
+      "explanation": "Three strictly separated verticals keep cheap daily videos simple while giving Cinema full agentic control. Shorts (9:16) and Long (16:9) stay deterministic; Cinema runs two checkpointed LangGraph graphs (CinemaCrewGraph + CinemaReviewLoop) with Casting Room and sequel memory.",
+      "sources": [
+        {
+          "path": "app/pipelines/shorts_pipeline.py",
+          "line": 1,
+          "end_line": 35,
+          "label": "Shorts pipeline"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "shorts_pipeline_flow.html",
+          "label": "Shorts Pipeline (9:16)",
+          "diagram_type": "workflow"
+        },
+        {
+          "href": "longform_pipeline_flow.html",
+          "label": "Long-Form Pipeline (16:9)",
+          "diagram_type": "workflow"
+        },
+        {
+          "href": "movie_pipeline_flow.html",
+          "label": "Movie / Cinema Pipeline (24p)",
+          "diagram_type": "workflow"
+        },
+        {
+          "href": "pipeline_execution_lifecycle.html",
+          "label": "Execution Lifecycle",
+          "diagram_type": "lifecycle"
+        }
+      ]
     },
     {
       "id": "db",
@@ -152,7 +298,39 @@
       "type": "database",
       "icon": "database",
       "label": "SQLite & Traces",
-      "sublabel": "catalog \u00b7 cinema_graph \u00b7 JSONL"
+      "sublabel": "catalog \u00b7 cinema_graph \u00b7 JSONL",
+      "explanation": "All persistent metadata lives locally in zero-ops files: a 14-table SQLite catalog (output/clawupload_studio.db), LangGraph checkpoints (output/cinema_graph.db), studio state JSON, and secret-free JSONL run traces (output/traces/). Tests isolate DBs via memory:// or CLAWUPLOAD_CATALOG_DSN.",
+      "sources": [
+        {
+          "path": "app/services/studio_catalog/backends/sqlite/connection.py",
+          "line": 1,
+          "end_line": 35,
+          "label": "Catalog SQLite DSN"
+        },
+        {
+          "path": "app/services/observability/run_trace.py",
+          "line": 201,
+          "end_line": 235,
+          "label": "Trace JSONL writer"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "storage_engines_and_persistence.html",
+          "label": "All Storage Engines",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "storage_and_database_schema.html",
+          "label": "14-Table SQLite ERD",
+          "diagram_type": "erd"
+        },
+        {
+          "href": "studio_catalog_and_media.html",
+          "label": "Catalog & Sensors",
+          "diagram_type": "architecture"
+        }
+      ]
     },
     {
       "id": "creds",
@@ -161,7 +339,23 @@
       "type": "security",
       "icon": "key",
       "label": "Channel Creds",
-      "sublabel": "output/channels/<CH>/ (0600)"
+      "sublabel": "output/channels/<CH>/ (0600)",
+      "explanation": "Every YouTube channel owns its own isolated credential folder (OAuth secrets, OpenRouter key, RunPod/R2 keys at mode 0600, playlists, and env.json). GET endpoints return redacted presence booleans only; subprocesses receive scoped env via build_channel_process_env().",
+      "sources": [
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 231,
+          "end_line": 250,
+          "label": "0600 secret write"
+        },
+        {
+          "path": "app/services/storage/channel_credentials.py",
+          "line": 426,
+          "end_line": 455,
+          "label": "build_channel_process_env"
+        }
+      ],
+      "href": "channel_isolation_and_secrets.html"
     },
     {
       "id": "ffmpeg",
@@ -170,7 +364,17 @@
       "type": "backend",
       "icon": "tool",
       "label": "FFmpeg Local",
-      "sublabel": "stitch \u00b7 $0 CPU edits"
+      "sublabel": "stitch \u00b7 $0 CPU edits",
+      "explanation": "Local CPU FFmpeg handles final stitching, audio mixing, aspect framing, and $0 surgical Cinema patches (writing scene_XXX_patched.mp4 without overwriting originals). Technical module: app/services/video/composer.py.",
+      "sources": [
+        {
+          "path": "app/services/video/composer.py",
+          "line": 122,
+          "end_line": 155,
+          "label": "create_video"
+        }
+      ],
+      "href": "content_media_video_audio_services.html"
     },
     {
       "id": "r2",
@@ -179,7 +383,17 @@
       "type": "cloud",
       "icon": "bucket",
       "label": "Cloudflare R2",
-      "sublabel": "10 GB free \u00b7 auto-clean"
+      "sublabel": "10 GB free \u00b7 auto-clean",
+      "explanation": "R2 is a temporary $0-egress transit mailbox between your CPU host and ephemeral RunPod GPUs\u2014never permanent storage. Technical invariants: cleanup_remote=True deletes objects after local sync, skip_if_done=True survives Spot preemptions, and SecretInMailboxError blocks API keys from manifests.",
+      "sources": [
+        {
+          "path": "app/services/runpod/r2_mailbox.py",
+          "line": 28,
+          "end_line": 55,
+          "label": "R2 mailbox guard"
+        }
+      ],
+      "href": "runpod_and_compute_hub_modules.html"
     },
     {
       "id": "colab",
@@ -188,7 +402,17 @@
       "type": "cloud",
       "icon": "sync",
       "label": "Colab Hub (Opt)",
-      "sublabel": "Drive mailbox \u00b7 T4/TPU"
+      "sublabel": "Drive mailbox \u00b7 T4/TPU",
+      "explanation": "An optional zero-tunnel Google Drive mailbox lets you run free T4/TPU or Pro L4/A100 notebooks for batch jobs. LocalMailbox degrades gracefully to read-only (writable=False) on PermissionError so status polling never crashes with HTTP 500 when Docker owns compute_hub/.",
+      "sources": [
+        {
+          "path": "app/services/compute_hub/client.py",
+          "line": 312,
+          "end_line": 330,
+          "label": "Read-only degrade"
+        }
+      ],
+      "href": "runpod_and_compute_hub_modules.html"
     },
     {
       "id": "runpod",
@@ -197,7 +421,33 @@
       "type": "cloud",
       "icon": "server",
       "label": "RunPod Ephemeral",
-      "sublabel": "4090/5090/L40S/H100 Spot"
+      "sublabel": "4090/5090/L40S/H100 Spot",
+      "explanation": "Rent a Spot GPU only for heavy image, video, voice, lip-sync, and repair batches, then destroy it automatically. Wallet-safety invariants: REST API v2 only, volumeInGb=0, DELETE /v2/pods/{id} (stop_pod raises ValueError for ephemeral), max_session_usd=5.0, Dead-Man Switch watchdog, and EXIT trap self-terminate.",
+      "sources": [
+        {
+          "path": "app/services/runpod/api_client.py",
+          "line": 158,
+          "end_line": 200,
+          "label": "Ephemeral pod safety"
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "distributed_gpu_topology.html",
+          "label": "Distributed GPU Topology",
+          "diagram_type": "architecture"
+        },
+        {
+          "href": "runpod_batch_lifecycle.html",
+          "label": "RunPod Batch Lifecycle",
+          "diagram_type": "lifecycle"
+        },
+        {
+          "href": "runpod_and_compute_hub_modules.html",
+          "label": "RunPod & Hub Modules",
+          "diagram_type": "architecture"
+        }
+      ]
     }
   ],
   "cards": [
@@ -237,14 +487,12 @@
       "id": "r3",
       "from": "auth",
       "to": "api",
-      "label": "Allow",
       "variant": "emphasis"
     },
     {
       "id": "r4",
       "from": "cli",
       "to": "pipelines",
-      "label": "Invoke",
       "variant": "default"
     },
     {
@@ -265,14 +513,13 @@
       "id": "r7",
       "from": "api",
       "to": "redis",
-      "label": "Schedule",
+      "label": "Queue",
       "variant": "dashed"
     },
     {
       "id": "r8",
       "from": "redis",
       "to": "pipelines",
-      "label": "Run worker",
       "variant": "dashed"
     },
     {
@@ -286,28 +533,25 @@
       "id": "r10",
       "from": "pipelines",
       "to": "db",
-      "label": "Catalog & Trace",
       "variant": "default"
     },
     {
       "id": "r11",
       "from": "pipelines",
       "to": "creds",
-      "label": "Scope keys",
       "variant": "security"
     },
     {
       "id": "r12",
       "from": "pipelines",
       "to": "r2",
-      "label": "Enqueue jobs",
       "variant": "emphasis"
     },
     {
       "id": "r13",
       "from": "r2",
       "to": "runpod",
-      "label": "Poll & upload",
+      "label": "Jobs",
       "variant": "emphasis"
     },
     {
@@ -321,14 +565,13 @@
       "id": "r15",
       "from": "pipelines",
       "to": "ffmpeg",
-      "label": "Assemble MP4",
+      "label": "Stitch",
       "variant": "default"
     },
     {
       "id": "r16",
       "from": "ffmpeg",
       "to": "youtube",
-      "label": "Upload",
       "variant": "emphasis"
     }
   ]

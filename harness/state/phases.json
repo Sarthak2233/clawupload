@@ -668,12 +668,12 @@
       "microcontrollers": [],
       "deliverables": [
         "AGENTS.md 1.1",
-        ".cursor/rules cinema-*",
+        ".agents/rules cinema-*",
         "docker universes volume"
       ],
       "touches": [
         "AGENTS.md",
-        ".cursor/",
+        ".agents/",
         "docker-compose.yml"
       ],
       "acceptance": [
